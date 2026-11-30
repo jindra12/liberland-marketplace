@@ -9,6 +9,10 @@ export const PUBLIC_FETCH_MAX_BYTES = 2 * 1024 * 1024
 export const PUBLIC_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 export const MARKETPLACE_ACCESS_SCOPE = 'marketplace:access'
 export const CART_SECRET_HEADER = 'x-cart-secret'
+/** Legacy BSON-keyed tribes resolved per relationship batch; IDs past the cap stay unresolved. */
+export const LEGACY_IDENTITY_BATCH_LIMIT = 100
+/** How long the newest stored legacy tribe ObjectId is reused before it is read again. */
+export const LEGACY_IDENTITY_CUTOFF_TTL_MS = 60_000
 export const OAUTH_SCOPES = [
   'openid',
   'profile',

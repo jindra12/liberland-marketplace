@@ -139,6 +139,19 @@ describe('Browser OAuth client registration and PKCE', () => {
     expect((await request('/oauth2/token', refreshInput)).status).toBe(401)
   })
 
+  it('keeps the JWT plugin to id_token signing and never mints session JWTs', async () => {
+    const user = await registerMongoOAuthGrant(payload)
+    const session = await request('/get-session', undefined, user.cookie)
+    expect(session.status).toBe(200)
+    expect(session.headers.get('set-auth-jwt')).toBeNull()
+    const current: { user: { id: string } } = await session.json()
+    expect(current.user.id).toBe(user.userId)
+    const minted = await request('/token', undefined, user.cookie)
+    expect(minted.status).toBe(404)
+    expect(await minted.text()).not.toMatch(/eyJ/)
+    expect((await request('/token')).status).toBe(404)
+  })
+
   it('keeps invalid bearer tokens anonymous and still supports the verified browser session', async () => {
     const user = await registerMongoOAuthGrant(payload)
     const invalid = await readCurrentUser('Bearer invalid-opaque-token')

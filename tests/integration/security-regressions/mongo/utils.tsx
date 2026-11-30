@@ -14,21 +14,42 @@ import { mock } from 'vitest-mock-extended'
 import { sellerOrderGraphQLMutations } from '@/graphql/sellerOrders'
 import { verifyAuthenticationMailbox } from '../../../unit/security-regressions/authentication/utils'
 
-export const createMongoSecurityFixture = async () => {
-  const database = await MongoMemoryServer.create({
+// Hosts without /usr/bin/mongod (e.g. Windows) can point the suite at a disposable
+// standalone server instead: SECURITY_FIXTURE_MONGO_URL=mongodb://127.0.0.1:27019
+const createFixtureDatabase = async () => {
+  const externalURL = process.env.SECURITY_FIXTURE_MONGO_URL
+  if (externalURL) {
+    const url = new URL(externalURL)
+    url.pathname = `/security_regressions_${randomUUID().replace(/-/g, '')}`
+    return { uri: url.toString(), stop: async () => {} }
+  }
+  const server = await MongoMemoryServer.create({
     binary: { systemBinary: '/usr/bin/mongod', version: '8.0.34' },
     instance: { dbName: 'security_regressions', args: ['--wiredTigerCacheSizeGB', '0.25'] },
   })
+  return {
+    uri: server.getUri(),
+    stop: async () => {
+      await server.stop()
+    },
+  }
+}
+
+export const createMongoSecurityFixture = async () => {
+  const database = await createFixtureDatabase()
   const runtime: { payload?: Awaited<ReturnType<typeof getPayloadAuth>> } = {}
   afterAll(async () => {
     try {
+      if (process.env.SECURITY_FIXTURE_MONGO_URL) {
+        await runtime.payload?.db.connection.dropDatabase()
+      }
       await runtime.payload?.destroy()
     } finally {
       await database.stop()
       vi.unstubAllEnvs()
     }
   })
-  vi.stubEnv('DATABASE_URL', database.getUri())
+  vi.stubEnv('DATABASE_URL', database.uri)
   vi.stubEnv('PAYLOAD_SECRET', 'disposable-security-test-payload-secret')
   vi.stubEnv('BETTER_AUTH_SECRET', 'disposable-security-test-auth-secret')
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://backend.example')

@@ -200,7 +200,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "699d9cbeabd211e082f42c76"
+        "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "# Web3 &amp; Crypto Development — From Smart Contracts to Full Ecosystem Delivery\n\nBuilding in Web3 is hard. The stakes are high, the tech moves fast, and one bad design decision can cost millions. We've been in the trenches — shipping protocols, auditing contracts, and designing tokenomics that actually hold up under pressure.\n\nWhether you need a single Solidity dev or an entire technical leadership team, we scale to fit your project.\n\n## What We Build\n\n- **Smart contracts** — secure, gas-optimized, and battle-tested on EVM chains\n- **Substrate &amp; ink! development** — custom parachains, pallets, and Polkadot-native smart contracts\n- **Cross-chain bridges** — trustless and secure asset and message passing between ecosystems\n- **DeFi protocols** — lending, DEXs, staking, vaults, and novel financial primitives\n- **Token launches &amp; NFT infrastructure** — from contract to mint to marketplace\n- **DAOs &amp; governance systems** — on-chain voting, treasury management, and modular governance frameworks\n\n## Deep Expertise Where It Matters\n\n- **Solidity &amp; EVM** — Ethereum, Polygon, Arbitrum, Optimism, BSC, and beyond\n- **Substrate &amp; ink!** — parachain development, runtime logic, and Polkadot ecosystem tooling\n- **Ecosystem design** — protocol architecture that scales without breaking\n- **Incentive alignment &amp; tokenomics** — mechanism design that drives sustainable growth, not just short-term hype\n- **Security-first development** — we write code that's built to be audited, not patched after an exploit\n\n## Flexible Engagement Models\n\nWe adapt to what your project actually needs:\n\n- **Individual developers** — plug senior Web3 engineers directly into your existing team\n- **Dedicated squads** — a full dev team embedded in your project, shipping fast\n- **Fractional CTO / Technical Lead** — we take ownership of the entire technical vision and delivery, from architecture to mainnet launch\n- **End-to-end project delivery** — hand us the whitepaper, we hand you the protocol. Autonomous delivery with transparent communication every step of the way\n\n## Why Teams Choose Us\n\nWe've seen what works and what doesn't in this space. We'll tell you if your architecture won't scale, if your tokenomics have a death spiral baked in, or if there's a simpler way to get to mainnet. We're not here to bill hours — we're here to ship things that last.\n\nWe bring the same rigor to a proof-of-concept as we do to a production protocol managing real user funds.\n\n---\n\n**Let's talk about your project** — whether you're at whitepaper stage or mid-build and need reinforcements.\n\n📩 **Reach out for a free technical consultation at vertexobrt@gmail.**",
       "_status": "published",
@@ -355,7 +355,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a5649f1fa42489653643a7"
+        "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "A different project/operations management, AI-first.",
       "_status": "published",
@@ -527,7 +527,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acd44882761f5f68f0ed"
+        "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Privacy-first encrypted messenger where every message is a Zcash shielded transaction. No sign-up or phone number required. Built on ZMSG Protocol v4 with end-to-end ECDH + AES-256-GCM encryption.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -1720,7 +1720,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acd94882761f5f68f2bf"
+        "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Bold high-definition 3D lion print hoodie blending fierce style with cozy comfort. Soft, breathable fabric for streetwear lovers.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -1815,7 +1815,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acda4882761f5f68f2e5"
+        "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Galaxy-themed unisex hoodie featuring quality trending design. Comfortable fit.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -1926,7 +1926,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acdb4882761f5f68f30b"
+        "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Cryptocurrency-themed stylish T-shirt for Bitcoin and crypto enthusiasts. High-quality materials, perfect fit.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -2021,7 +2021,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acdb4882761f5f68f331"
+        "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Stylish activewear with striking blue galaxy print. Sleek silhouette for yoga, workouts, or casual wear. Flexibility, support, and breathability.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -2132,7 +2132,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acdc4882761f5f68f357"
+        "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Comfortable and unique yoga set for active and fitness wear. True-to-size fit.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -2594,7 +2594,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8ace74882761f5f68f433"
+        "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Designed for the discerning individual who values both form and function. The Inaugural sets the standard for excellence. Cotton DTG printed, regular unisex fit.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -2715,7 +2715,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8ace94882761f5f68f459"
+        "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Timeless elegance and enduring style. Each piece in the Classic collection is a testament to quality. Cotton DTG printed with neck labels.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -2831,7 +2831,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8aceb4882761f5f68f47f"
+        "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Beautifully designed decorative map art — a piece of exploration and elegance. Cotton DTG printed.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -2936,7 +2936,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acee4882761f5f68f4a5"
+        "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Classic unisex jersey tee featuring the Liberland Crest. Soft Airlume combed cotton by Bella+Canvas. Ribbed knit collars, tapered shoulders.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -3041,7 +3041,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acf04882761f5f68f4cb"
+        "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Thick blend hoodie with kangaroo pocket and color-matched drawstring. Double-lined hood, tear-away label. 10% of profits donated to Liberland.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -3889,7 +3889,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acf54882761f5f68f612"
+        "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "4-hour unconventional phonics program for reading and spelling. Simple for students, adults, and educators. 22 lessons, 143 students enrolled.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -4016,7 +4016,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acf64882761f5f68f638"
+        "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "Daily phonics booster and spelling support for ages 6-12. Systematic evidence-based literacy covering phonemic awareness, phonics, and fluency. 4-week program, 10 lessons.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -4138,7 +4138,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8acf74882761f5f68f65e"
+        "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "Engaging daily grammar instruction for ages 6-12. Available as 1-month subscription. 10 lessons.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -4749,7 +4749,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8ad014882761f5f68f755"
+        "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Converts IP assets into structured financial instruments (bonds, equity-linked notes) for global investors. Includes IP Value Assessed Debentures and Future Royalties Debentures.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -5832,7 +5832,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8ad094882761f5f68f911"
+        "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Grid-tie balcony solar system with SP800W pure sine wave micro inverter and 2x 400Wp PV panels. Smartphone app monitoring, on-grid power selling, zero power feed option.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -5937,7 +5937,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8ad0a4882761f5f68f937"
+        "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Ocean-inspired electric sedan, iF Design Award winner. 230kW power, 570km range, Blade LFP battery 82.5kWh. Includes free test drive and 1000 kWh chip card bonus.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -6059,7 +6059,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8ad0c4882761f5f68f95d"
+        "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "Ocean-inspired electric SUV with sporty styling, extended wheelbase. 230kW, 482km range, Revolion Blade LFP 82.5kWh. Free test drive and 1000 kWh chip card bonus.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -6175,7 +6175,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8ad0d4882761f5f68f983"
+        "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "4th-gen hybrid solar air conditioning with DC inverter VRF technology. Split system with direct DC solar panel connection (MC4) and AC grid connection. Free cooling and heating from solar.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -6280,7 +6280,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8ad0e4882761f5f68f9a9"
+        "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Off-grid PV water heating system. Direct use of solar panels to power electric boilers, radiators, heating mats. 6x 410Wp panels.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -6394,7 +6394,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8ad134882761f5f68f9f4"
+        "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Libertarian gathering at Ark Village, Apatin, Serbia. Aug 14-17, 2026. Joint event by Liberland and Anarchapulco. Three days of speakers, networking, workshops. Culminates with excursion day to Liberland by boat, bike, or foot.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -6596,7 +6596,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8ad154882761f5f68fa8e"
+        "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Social platform for finding people nearby, meeting new people, chatting, and dating. Angular-based web application.\n\n*Pulled from blockchain.liberland.org by Claude*",
       "properties": [
@@ -8802,7 +8802,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8afc44882761f5f690422"
+        "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Private Pilot License training near Budapest on new Garmin glass cockpit aircraft. EASA-compliant modular course with experienced instructors. Enables you to fly single-engine piston aircraft across Europe.\n\n*Catalogued by Claude*",
       "properties": [
@@ -8872,7 +8872,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8afc54882761f5f690448"
+        "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Light Aircraft Pilot License training at Tökol Airport near Budapest. Train with experienced instructors on modern, safe aircraft. A more accessible entry point to European aviation than the full PPL.\n\n*Catalogued by Claude*",
       "properties": [
@@ -9509,7 +9509,7 @@
         "currency": "EUR"
       },
       "image": {
-        "$oid": "69a8afd84882761f5f6905cf"
+        "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Whole-body cryopreservation service. Immediate standby, stabilization, and transport after legal death, followed by long-term storage in liquid nitrogen at the European Biostasis Foundation in Switzerland.\n\n*Catalogued by Claude*",
       "properties": [
@@ -10144,7 +10144,7 @@
         "currency": "USD"
       },
       "image": {
-        "$oid": "69a8afe24882761f5f690795"
+        "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Full access to the Revolution Against Aging and Death festival, September 4-6, 2026 in Scottsdale, AZ. All keynote talks, breakout sessions, exhibition hall, and networking events.\n\n*Catalogued by Claude*",
       "properties": [
@@ -10451,7 +10451,7 @@
       "orderable": true,
       "cryptoAddresses": {},
       "image": {
-        "$oid": "69c5576a1f3f15d84d89d072"
+        "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "test",
       "completenessScore": 2,

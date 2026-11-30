@@ -100,7 +100,9 @@ export const cryptoAddressesField = ({
     label,
     type: 'group',
     hooks: {
-      // Payload traverses group children after this hook and requires an object.
+      // Payload traverses group children after these hooks and requires an object.
+      // Clients send `null` to clear the optional wallet; store that as an empty wallet.
+      beforeValidate: [({ value }) => (value === null ? { chain: null, address: null } : value)],
       afterRead: [({ value }) => value ?? {}],
     },
     admin: {

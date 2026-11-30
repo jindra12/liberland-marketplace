@@ -1,6 +1,6 @@
 import type { CollectionConfig, Payload, PayloadRequest } from 'payload'
 import { adminOnly, isAdminUser } from '@/access/admin'
-import { createAuthMiddleware } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { z } from 'zod'
 import { getCurrentAuthContext } from '@better-auth/core/context'
 import { MARKETPLACE_ACCESS_SCOPE } from '@/security/constants'
@@ -58,6 +58,16 @@ export const restrictAuthenticationCollection = (options: {
     update: adminOnly,
     delete: adminOnly,
   },
+})
+
+/**
+ * The JWT plugin is only here to sign OIDC id_tokens with JWKS. Its `/token` endpoint would mint a
+ * server-signed JWT for any browser session, which no client needs and nothing should start trusting.
+ */
+export const rejectSessionJwtEndpoint = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === '/token') {
+    throw new APIError('NOT_FOUND')
+  }
 })
 
 /** The legacy provider issues a new grant on refresh; retire the consumed grant only on success. */
