@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequire } from 'node:module'
-import { ObjectId, type Document } from 'mongodb'
+import { Collection, ObjectId, type Document } from 'mongodb'
 import { createLocalReq } from 'payload'
 import { configToSchema } from '@payloadcms/graphql'
 import type { User } from '@/payload-types'
+import { LEGACY_IDENTITY_BATCH_LIMIT } from '@/security/constants'
 import { createMongoSecurityFixture } from './mongo/utils'
 
 // Payload's external GraphQL package uses the CommonJS entry, so use the same instance.
@@ -148,7 +149,8 @@ describe('legacy tribe detail lookups', () => {
   })
 
   it('prefers an existing string ID over a legacy ObjectId with identical text', async () => {
-    const id = new ObjectId()
+    // Older than the newest legacy row, so the lookup really reaches the legacy fallback.
+    const id = ObjectId.createFromTime(legacyId.getTimestamp().getTime() / 1000 - 60)
     await identities.insertMany([
       { _id: id, name: 'Legacy shadow', createdAt: timestamp, updatedAt: timestamp },
       {
@@ -165,6 +167,13 @@ describe('legacy tribe detail lookups', () => {
         overrideAccess: false,
       }),
     ).toMatchObject({ name: 'Canonical string record' })
+    const batch = await payload.find({
+      collection: 'identities',
+      pagination: false,
+      overrideAccess: false,
+      where: { id: { in: [id.toHexString()] } },
+    })
+    expect(batch.docs.map((doc) => doc.name)).toEqual(['Canonical string record'])
   })
 
   it('combines legacy and modern relationship batches without duplicates, missing records or extra fields', async () => {
@@ -277,5 +286,116 @@ describe('legacy tribe detail lookups', () => {
     expect(stored?._id).toEqual(legacyId)
     expect(stored).not.toHaveProperty('id')
     expect(await identities.findOne({ _id: legacyId.toHexString() })).toBeNull()
+  })
+})
+
+// Missing IDs that still fall inside the legacy ObjectId range, so each one is a real candidate.
+const missingLegacyIds = (count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    ObjectId.createFromTime(1_600_000_000 + index).toHexString(),
+  )
+
+/** Driver-level reads of the tribes collection; the driver routes findOne through find. */
+const countIdentityReads = async <T>(run: () => Promise<T>) => {
+  const prototype: Collection<Document> = Object.getPrototypeOf(identities)
+  const find = vi.spyOn(prototype, 'find')
+  try {
+    const result = await run()
+    const reads = find.mock.contexts.filter(
+      (context) =>
+        context instanceof Collection && context.collectionName === identities.collectionName,
+    ).length
+    return { result, reads }
+  } finally {
+    find.mockRestore()
+  }
+}
+
+describe('legacy tribe lookup cost and query semantics', () => {
+  it('answers a large anonymous GraphQL batch with a bounded number of reads', async () => {
+    const ids = [legacyId.toHexString(), ...missingLegacyIds(3000)]
+    const schema = configToSchema(payload.config).schema
+    const req = await createLocalReq({}, payload)
+    const { result, reads } = await countIdentityReads(() =>
+      graphql({
+        schema,
+        source: `query Batch($ids: [String]) { Identities(pagination: false, where: { id: { in: $ids } }) { totalDocs docs { id name } } }`,
+        variableValues: { ids },
+        contextValue: { req },
+      }),
+    )
+    expect(result.errors).toBeUndefined()
+    expect(result.data).toMatchObject({
+      Identities: { totalDocs: 1, docs: [{ id: legacyId.toHexString(), name: 'Legacy tribe' }] },
+    })
+    // Payload's own find, at most one legacy bound probe, and one `$in` read for every candidate.
+    expect(reads).toBeLessThanOrEqual(3)
+  })
+
+  it('resolves only the first legacy candidates of an oversized batch, in request order', async () => {
+    const filler = missingLegacyIds(LEGACY_IDENTITY_BATCH_LIMIT)
+    const find = (ids: string[]) =>
+      payload.find({
+        collection: 'identities',
+        pagination: false,
+        overrideAccess: false,
+        where: { id: { in: ids } },
+      })
+    expect((await find([...filler, legacyId.toHexString()])).docs).toEqual([])
+    expect((await find([legacyId.toHexString(), ...filler])).docs.map((doc) => doc.id)).toEqual([
+      legacyId.toHexString(),
+    ])
+  })
+
+  it('honours other id operators instead of re-adding excluded legacy records', async () => {
+    const legacy = legacyId.toHexString()
+    const excluded = await payload.find({
+      collection: 'identities',
+      pagination: false,
+      overrideAccess: false,
+      where: { id: { in: [legacy], not_equals: legacy } },
+    })
+    expect(excluded.docs).toEqual([])
+    const notIn = await payload.find({
+      collection: 'identities',
+      pagination: false,
+      overrideAccess: false,
+      where: { id: { in: [legacy, modernId], not_in: [legacy] } },
+    })
+    expect(notIn.docs.map((doc) => doc.id)).toEqual([modernId])
+  })
+
+  it('looks up newly created tribe IDs without probing for legacy records', async () => {
+    const fresh = await payload.create({ collection: 'identities', data: { name: 'Fresh tribe' } })
+    const legacy = await countIdentityReads(() =>
+      payload.findByID({
+        collection: 'identities',
+        id: legacyId.toHexString(),
+        overrideAccess: false,
+      }),
+    )
+    expect(legacy.result).toMatchObject({ name: 'Legacy tribe' })
+    expect(legacy.reads).toBeLessThanOrEqual(3)
+    const current = await countIdentityReads(() =>
+      payload.findByID({ collection: 'identities', id: fresh.id, overrideAccess: false }),
+    )
+    expect(current.result).toMatchObject({ id: fresh.id, name: 'Fresh tribe' })
+    expect(current.reads).toBe(1)
+  })
+})
+
+describe('Tribe IDs', () => {
+  it('generates a fresh ObjectId-shaped Tribe ID and rejects a duplicate one', async () => {
+    const created = await payload.create({
+      collection: 'identities',
+      data: { name: 'Generated tribe' },
+    })
+    expect(ObjectId.isValid(created.id)).toBe(true)
+    await expect(
+      payload.create({ collection: 'identities', data: { id: modernId, name: 'Duplicate tribe' } }),
+    ).rejects.toThrow()
+    expect(
+      await payload.count({ collection: 'identities', where: { name: { equals: 'Duplicate tribe' } } }),
+    ).toMatchObject({ totalDocs: 0 })
   })
 })

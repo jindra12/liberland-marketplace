@@ -1,5 +1,5 @@
 diff --git a/dist/collections/operations/deleteByID.js b/dist/collections/operations/deleteByID.js
-index d92b0f0c70465e9b2c7a6801a2fe6b6ddda88478..43bf0c1d3e03e97ec7515bbc68cd19e031d33047 100644
+index d92b0f0c70465e9b2c7a6801a2fe6b6ddda88478..a823ebe70e382805d1a779734daa09ee3caf5090 100644
 --- a/dist/collections/operations/deleteByID.js
 +++ b/dist/collections/operations/deleteByID.js
 @@ -134,6 +134,9 @@ export const deleteByIDOperation = async (incomingArgs)=>{
@@ -13,7 +13,7 @@ index d92b0f0c70465e9b2c7a6801a2fe6b6ddda88478..43bf0c1d3e03e97ec7515bbc68cd19e0
          // Add collection property for auth collections
          // /////////////////////////////////////
 diff --git a/dist/database/migrations/readMigrationFiles.js b/dist/database/migrations/readMigrationFiles.js
-index 47cafc52d13b9abca2557a7e6f6221b200a060ae..223eb39140b71109277d5f17101791a2c538f811 100644
+index 47cafc52d13b9abca2557a7e6f6221b200a060ae..d2fafcede13231a42cef468cd2edd41224254876 100644
 --- a/dist/database/migrations/readMigrationFiles.js
 +++ b/dist/database/migrations/readMigrationFiles.js
 @@ -1,6 +1,11 @@
@@ -37,8 +37,25 @@ index 47cafc52d13b9abca2557a7e6f6221b200a060ae..223eb39140b71109277d5f17101791a2
          const migration = 'default' in migrationModule ? migrationModule.default : migrationModule;
          const result = {
              name: path.basename(filePath).split('.')[0],
+diff --git a/dist/index.js b/dist/index.js
+index b7d148d72130f2b32db198382531af118bf06512..e7c003ce4fb8a50a1efc3694bb0bd6f466930ee4 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -632,6 +632,12 @@ if (!_cached) {
+         }
+     } catch (e) {
+         cached.promise = null;
++        // A failed first init never ran onInit. Drop the cache entry so the next attempt is treated as
++        // a first init; otherwise `alreadyCachedSameConfig` sets `disableOnInit` and onInit (plugin
++        // setup such as better-auth) is skipped for the life of the process.
++        if (!cached.payload && _cached.get(options.key ?? 'default') === cached) {
++            _cached.delete(options.key ?? 'default');
++        }
+         e.payloadInitError = true;
+         throw e;
+     }
 diff --git a/dist/uploads/safeFetch.js b/dist/uploads/safeFetch.js
-index 013adce81b6174ed4509eb9f7b42423228790a66..0c47a9482b6c47bf6c054852cd30630d921d57f3 100644
+index 013adce81b6174ed4509eb9f7b42423228790a66..d9abbea8bd6eb738621a90a4ef9081e6e779180c 100644
 --- a/dist/uploads/safeFetch.js
 +++ b/dist/uploads/safeFetch.js
 @@ -1,6 +1,8 @@

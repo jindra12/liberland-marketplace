@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import type { Payload } from 'payload'
+import { APIError, type Payload } from 'payload'
 import type { ChainPoolRate, OrderCryptoPrice, SupportedChain } from '../types'
 import { quantizeNativeAmount } from '../nativeAmount'
 import { withTimeout } from '../timeout'
@@ -207,13 +207,17 @@ export const buildOrderCryptoPricesFromCache = async ({
     missingChains = unavailableChains(cacheValue)
   }
 
+  // Public 503s so checkout explains why it is unavailable instead of a masked 500.
   if (!cacheValue) {
-    throw new Error('Crypto rate cache is empty. Please retry in a few seconds.')
+    throw new APIError('Crypto rate cache is empty. Please retry in a few seconds.', 503, null, true)
   }
 
   if (missingChains.length > 0) {
-    throw new Error(
+    throw new APIError(
       `Fresh verified crypto rates unavailable for ${missingChains.join(', ')}. New pools require a 30-minute observation window; check the crypto-rate refresh logs.`,
+      503,
+      null,
+      true,
     )
   }
 

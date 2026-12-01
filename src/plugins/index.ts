@@ -27,6 +27,7 @@ import { sendAuthEmail } from '@/utilities/sendAuthEmail'
 import {
   restrictAuthenticationCollection,
   getFrontendOIDCClients,
+  rejectSessionJwtEndpoint,
   retireExchangedRefreshToken,
   revokeOAuthGrantsForUser,
 } from './utils'
@@ -67,7 +68,7 @@ export const plugins: Plugin[] = [
       secret: betterAuthSecret,
       baseURL: process.env.NEXT_PUBLIC_SERVER_URL,
       trustedOrigins: getTrustedBrowserOrigins(),
-      hooks: { after: retireExchangedRefreshToken },
+      hooks: { before: rejectSessionJwtEndpoint, after: retireExchangedRefreshToken },
       session: { cookieCache: { enabled: false } },
       emailAndPassword: {
         enabled: true,
@@ -123,7 +124,9 @@ export const plugins: Plugin[] = [
         },
       },
       plugins: [
+        // Signs OIDC id_tokens only: no session JWT header, and `/token` is refused in hooks.before.
         jwt({
+          disableSettingJwtHeader: true,
           jwt: { issuer: `${process.env.NEXT_PUBLIC_SERVER_URL}/api/auth` },
           jwks: { keyPairConfig: { alg: 'RS256' } },
         }),
