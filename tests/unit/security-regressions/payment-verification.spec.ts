@@ -14,16 +14,21 @@ vi.mock('@/crypto/verification/ethereum', () => ({ verifyEthereumNativeTransfer:
 
 // A direct wallet transfer has no paid Thirdweb checkout session, so verification checks the chain.
 const withoutCheckoutSession = (payload: DeepMockProxy<Payload>) =>
-  payload.find.mockResolvedValue({
-    docs: [],
-    hasNextPage: false,
-    hasPrevPage: false,
-    limit: 1,
-    page: 1,
-    pagingCounter: 1,
-    totalDocs: 0,
-    totalPages: 0,
-  } satisfies PaginatedDocs<CheckoutSession>)
+  payload.find.mockImplementation(async (options) => {
+    if (options.collection !== 'checkout-sessions') {
+      throw new Error(`Unexpected payment verification lookup: ${options.collection}`)
+    }
+    return {
+      docs: [],
+      hasNextPage: false,
+      hasPrevPage: false,
+      limit: 1,
+      page: 1,
+      pagingCounter: 1,
+      totalDocs: 0,
+      totalPages: 0,
+    } satisfies PaginatedDocs<CheckoutSession>
+  })
 
 describe('Order payment verification boundaries', () => {
   beforeEach(() => {
@@ -129,7 +134,10 @@ describe('Order payment verification boundaries', () => {
 
   it.each([
     { name: 'rejects a late payment against a two-day-old quote', timely: false },
-    { name: 'accepts an on-time payment even when finality is checked two days later', timely: true },
+    {
+      name: 'accepts an on-time payment even when finality is checked two days later',
+      timely: true,
+    },
   ])('$name', async (scenario) => {
     const payload = mockDeep<Payload>()
     withoutCheckoutSession(payload)
@@ -137,7 +145,8 @@ describe('Order payment verification boundaries', () => {
     const address = `0x${'11'.repeat(20)}`
     const oldTimestamp = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
     vi.mocked(verifyEthereumNativeTransfer).mockResolvedValue({
-      chain: 'ethereum', ok: true,
+      chain: 'ethereum',
+      ok: true,
       observedTimestampMs: scenario.timely ? Date.parse(oldTimestamp) + 1000 : Date.now(),
     })
     payload.findByID.mockResolvedValue(
