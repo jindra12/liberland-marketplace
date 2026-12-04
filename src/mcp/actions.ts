@@ -176,3 +176,8 @@ export const updateSellerOrderProductRejected = async (authorization: string | u
   })
   return result.updateSellerOrderProductRejected
 }
+
+export const transferCompany = async (authorization: string | undefined, companyId: string, newOwnerId: string) => {
+  const result = await executeGraphQL({ authorization, query: 'mutation TransferCompanyOwnership($id: String!, $newOwner: String!) { transferCompanyOwnership(id: $id, newOwner: $newOwner) { company { id name } previousOwner { id name } newOwner { id name } products jobs ventures } }', variables: { id: companyId, newOwner: newOwnerId } })
+  return result.transferCompanyOwnership
+}
