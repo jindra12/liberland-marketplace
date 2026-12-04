@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mock, mockDeep } from 'vitest-mock-extended'
-import type { Payload, PayloadRequest, CollectionBeforeChangeHook } from 'payload'
-import type { Product } from '@/payload-types'
+import { mock, mockDeep, type DeepMockProxy } from 'vitest-mock-extended'
+import type { Payload, PayloadRequest, CollectionBeforeChangeHook, PaginatedDocs } from 'payload'
+import type { CheckoutSession, Product } from '@/payload-types'
 import { lockOrderCryptoPricesOnCreate } from '@/hooks/lockOrderCryptoPricesOnCreate'
 import type { OrderWithPaymentProofs } from '@/crypto/order'
 import { getPayloadInstance } from '@/crypto/payload'
@@ -11,6 +11,19 @@ import { verifyEthereumNativeTransfer } from '@/crypto/verification/ethereum'
 vi.mock('@/crypto/payload', () => ({ getPayloadInstance: vi.fn() }))
 // Mock chain I/O only: the real order reader, grouping, and price selection run.
 vi.mock('@/crypto/verification/ethereum', () => ({ verifyEthereumNativeTransfer: vi.fn() }))
+
+// A direct wallet transfer has no paid Thirdweb checkout session, so verification checks the chain.
+const withoutCheckoutSession = (payload: DeepMockProxy<Payload>) =>
+  payload.find.mockResolvedValue({
+    docs: [],
+    hasNextPage: false,
+    hasPrevPage: false,
+    limit: 1,
+    page: 1,
+    pagingCounter: 1,
+    totalDocs: 0,
+    totalPages: 0,
+  } satisfies PaginatedDocs<CheckoutSession>)
 
 describe('Order payment verification boundaries', () => {
   beforeEach(() => {
@@ -67,6 +80,7 @@ describe('Order payment verification boundaries', () => {
         ],
       })
       req.payload.findByID.mockResolvedValue(order)
+      withoutCheckoutSession(req.payload)
       vi.mocked(getPayloadInstance).mockResolvedValue(req.payload)
       vi.mocked(verifyEthereumNativeTransfer).mockResolvedValue({
         chain: 'ethereum',
@@ -82,6 +96,7 @@ describe('Order payment verification boundaries', () => {
 
   it('combines case-equivalent Ethereum hashes before comparing the total payment amount', async () => {
     const payload = mockDeep<Payload>()
+    withoutCheckoutSession(payload)
     vi.mocked(getPayloadInstance).mockResolvedValue(payload)
     const hash = `0x${'ab'.repeat(32)}`
     const address = `0x${'11'.repeat(20)}`
@@ -117,6 +132,7 @@ describe('Order payment verification boundaries', () => {
     { name: 'accepts an on-time payment even when finality is checked two days later', timely: true },
   ])('$name', async (scenario) => {
     const payload = mockDeep<Payload>()
+    withoutCheckoutSession(payload)
     vi.mocked(getPayloadInstance).mockResolvedValue(payload)
     const address = `0x${'11'.repeat(20)}`
     const oldTimestamp = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
