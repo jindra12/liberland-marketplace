@@ -43,6 +43,9 @@ export const withMcpAccountRequest = <T>(
   run: () => Promise<T>,
 ): Promise<T> => accountRequests.run(request, run)
 
+/** The verified Poppy account request for this call, when the adapter supplied one. */
+export const getMcpAccountRequest = (): PayloadRequest | undefined => accountRequests.getStore()
+
 export const executeGraphQL = async <T = Record<string, McpJsonValue | undefined>>({
   authorization,
   query,
