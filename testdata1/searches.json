@@ -12,9 +12,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "b8cf911ca14e3b6e44c69901"
-      }
+      "value": "b8cf911ca14e3b6e44c69901"
     },
     "meta": {
       "title": "Liberland (testdata1)"
@@ -36,9 +34,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "093bd5fdb4e856d1fa161e73"
-      }
+      "value": "093bd5fdb4e856d1fa161e73"
     },
     "meta": {
       "title": "Prospera (testdata1)"
@@ -60,9 +56,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "00a9e08343303a60a3445637"
-      }
+      "value": "00a9e08343303a60a3445637"
     },
     "meta": {},
     "categories": [],
@@ -81,9 +75,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "5284e63fe4bce942a81f815a"
-      }
+      "value": "5284e63fe4bce942a81f815a"
     },
     "meta": {},
     "categories": [],
@@ -102,9 +94,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "fdefd56784f17a9a3efdaa6e"
-      }
+      "value": "fdefd56784f17a9a3efdaa6e"
     },
     "meta": {},
     "categories": [],
@@ -144,9 +134,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "9a5e94a545877d17e4d92fa1"
-      }
+      "value": "9a5e94a545877d17e4d92fa1"
     },
     "meta": {},
     "categories": [],
@@ -312,9 +300,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "ae6bf4ab6019084ac586e9c0"
-      }
+      "value": "ae6bf4ab6019084ac586e9c0"
     },
     "meta": {
       "title": "Radical Longevity (testdata1)"

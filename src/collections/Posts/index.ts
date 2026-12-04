@@ -13,6 +13,7 @@ import { markdownField } from '@/fields/markdownField'
 import { populateAuthors } from './hooks/populateAuthors'
 import { setPostAuthors } from './hooks/setPostAuthors'
 import { setAiPublicationKey } from './hooks/setAiPublicationKey'
+import { computeHotScore } from './hooks/computeHotScore'
 import { revalidateDelete, revalidatePost } from './hooks/revalidatePost'
 import { requireOwnCompany } from '@/hooks/requireOwnCompany'
 import { requireVerifiedEmailToPublish } from '@/hooks/requireVerifiedEmailToPublish'
@@ -226,6 +227,20 @@ export const Posts: CollectionConfig<'posts'> = {
       relationTo: 'users',
     },
     completenessScoreField,
+    {
+      name: 'hotScore',
+      type: 'number',
+      defaultValue: 0,
+      index: true,
+      admin: {
+        hidden: true,
+        readOnly: true,
+      },
+      access: {
+        create: () => false,
+        update: () => false,
+      },
+    },
     // This field is only used to populate the user data via the `populateAuthors` hook
     // This is because the `user` collection has access control locked to protect user privacy
     // GraphQL will also not return mutated user data that differs from the underlying schema
@@ -272,6 +287,7 @@ export const Posts: CollectionConfig<'posts'> = {
           'meta.image',
         ],
       }),
+      computeHotScore,
     ],
     afterChange: [revalidatePost],
     afterRead: [populateAuthors],

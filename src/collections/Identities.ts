@@ -88,6 +88,19 @@ export const Identities: CollectionConfig = {
       label: 'Description',
     }),
     {
+      name: 'connectedTribes',
+      label: 'Connected tribes',
+      type: 'relationship',
+      relationTo: 'identities',
+      hasMany: true,
+      index: true,
+      filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
+      admin: {
+        description:
+          "Content from these tribes also appears on this tribe's homepage, ranked a little below this tribe's own.",
+      },
+    },
+    {
       name: 'itemCount',
       type: 'number',
       defaultValue: 0,
