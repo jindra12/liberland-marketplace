@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { MCP_MAX_TOOL_INPUT_ELEMENTS } from '@/security/constants'
+import { MCP_MAX_TOOL_INPUT_ELEMENTS, PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
 import { getEntityCatalog, getEntityDefinition, getEntitySchema } from './catalog'
 import { executeGraphQL, getGraphQLArgumentType } from './graphql'
 import {
@@ -11,6 +11,9 @@ import {
   setCartItemQuantityForMcp,
 } from './cart'
 import { getPayloadEntitySchema } from './schema'
+import { uploadMediaForMcp } from './media'
+import { MCP_MEDIA_BASE64_MAX_LENGTH, MCP_MEDIA_SOURCE_URL_MAX_LENGTH } from './constants'
+import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import {
   createPost,
   createReply,
@@ -578,6 +581,27 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
   )
 
   server.registerTool(
+    'upload_media',
+    {
+      description: `Upload an image to this backend's media library as the authenticated user. Pass the returned id as the image field (heroImage for posts) of create_entity or update_entity. Give either sourceUrl, a public http(s) image URL the backend downloads (up to ${PUBLIC_IMAGE_MAX_BYTES / 1024 / 1024} MB), or base64 with filename and mimeType (up to about ${Math.floor((MCP_MEDIA_BASE64_MAX_LENGTH * 3) / 4 / 1024)} KB, because MCP requests are size-capped; use sourceUrl for larger images). Accepts JPEG, PNG, WebP, GIF, AVIF and SVG; the stored type is detected from the file content.`,
+      inputSchema: {
+        sourceUrl: z
+          .url({ protocol: /^https?$/ })
+          .max(MCP_MEDIA_SOURCE_URL_MAX_LENGTH)
+          .optional(),
+        base64: z.base64().max(MCP_MEDIA_BASE64_MAX_LENGTH).optional(),
+        filename: z.string().min(1).max(255).optional(),
+        mimeType: z
+          .string()
+          .regex(/^image\/[\w.+-]+$/)
+          .optional(),
+        alt: z.string().max(TEXT_INPUT_MAX_LENGTH).optional(),
+      },
+    },
+    async (args) => result(await uploadMediaForMcp(authorization, args)),
+  )
+
+  server.registerTool(
     'transfer_company',
     {
       description:
@@ -695,6 +719,7 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
           'create',
           'update',
           'delete',
+          'upload_media',
           'transfer_company',
           'cart_get',
           'cart_add_item',

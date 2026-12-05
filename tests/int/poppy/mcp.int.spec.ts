@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Payload } from 'payload'
 import type { CompanyMcp } from '@datalayer/personal-agent-protocol/server'
+import sharp from 'sharp'
 import { createPoppyMcp, requiredPoppyScope } from '@/poppy/mcp/utils'
 import { revokePoppyAccountGrants } from '@/poppy/accounts/utils'
 import { openPoppyStore } from '@/poppy/store/utils'
@@ -126,6 +127,38 @@ describe('Poppy access through existing Payload MCP tools', () => {
     expect((await holder.payload!.findByID({ collection: 'users', id: accounts[1] })).phone).toBe(
       'Bob',
     )
+  })
+
+  it('uploads media as the Poppy account only with marketplace write permission and confirmation', async () => {
+    expect(requiredPoppyScope('upload_media', {})).toBe('marketplace:write')
+    const image = await sharp({ create: { background: '#3a3', channels: 3, height: 2, width: 2 } })
+      .png()
+      .toBuffer()
+    const upload = {
+      base64: image.toString('base64'),
+      filename: 'poppy.png',
+      mimeType: 'image/png',
+    }
+    const readOnly = await holder.mcp!.call(
+      'upload_media',
+      { ...upload, confirmation: true },
+      callContext(accounts[0], ['account:read']),
+    )
+    expect(readOnly.refusal?.[2]).toBe('marketplace:write')
+    const context = callContext(accounts[0], ['marketplace:write'])
+    expect((await holder.mcp!.call('upload_media', upload, context)).isError).toBe(true)
+    const confirmed = await holder.mcp!.call('upload_media', { ...upload, confirmation: true }, context)
+    expect(confirmed.isError, confirmed.text).toBe(false)
+    const [content] = JSON.parse(confirmed.text ?? '[]')
+    const media = await holder.payload!.findByID({
+      collection: 'media',
+      depth: 0,
+      id: JSON.parse(content.text).id,
+      overrideAccess: true,
+    })
+    expect(media.createdBy).toBe(accounts[0])
+    expect(media.mimeType).toBe('image/png')
+    await holder.payload!.delete({ collection: 'media', id: media.id, overrideAccess: true })
   })
 
   it('does not treat a pairwise user ID or banned account as an authorization grant', async () => {
