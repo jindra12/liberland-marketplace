@@ -1,4 +1,5 @@
 import type { CollectionBeforeChangeHook } from 'payload'
+import { ValidationError } from 'payload'
 
 import type { Post } from '@/payload-types'
 import { calculateHotScore } from '@/ranking/utils'
@@ -9,7 +10,21 @@ import { calculateHotScore } from '@/ranking/utils'
  */
 export const computeHotScore: CollectionBeforeChangeHook<Post> = ({ data, originalDoc }) => {
   const publishedAt =
-    data.publishedAt ?? originalDoc?.publishedAt ?? (data._status === 'published' ? new Date() : null)
+    data.publishedAt ??
+    originalDoc?.publishedAt ??
+    (data._status === 'published' ? new Date() : null)
+
+  if (
+    (data._status ?? originalDoc?._status) === 'published' &&
+    publishedAt &&
+    new Date(publishedAt).getTime() > Date.now()
+  ) {
+    throw new ValidationError({
+      errors: [
+        { path: 'publishedAt', message: 'A published post cannot have a future publication date.' },
+      ],
+    })
+  }
 
   return {
     ...data,

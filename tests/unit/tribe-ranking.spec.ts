@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { getAiRepostRecentWindowMs } from '@/ai/reposts/utils'
 import { calculateHotScore } from '@/ranking/utils'
-import { TRIBE_FEED_MAX_LIMIT, TRIBE_FEED_MAX_WINDOW, TRIBE_NETWORK_MAX_SIZE } from '@/tribes/constants'
+import { computeHotScore } from '@/collections/Posts/hooks/computeHotScore'
+import { ValidationError, type CollectionBeforeChangeHook } from 'payload'
+import { mock } from 'vitest-mock-extended'
+import {
+  TRIBE_FEED_MAX_LIMIT,
+  TRIBE_FEED_MAX_WINDOW,
+  TRIBE_NETWORK_MAX_SIZE,
+} from '@/tribes/constants'
 import {
   getTribeDistanceBonus,
   getTribeFeedWindow,
@@ -20,6 +27,21 @@ const now = new Date('2026-12-04T12:00:00.000Z')
 const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS)
 
 describe('calculateHotScore', () => {
+  it('does not reward a future publication timestamp', () => {
+    expect(calculateHotScore({ publishedAt: '2099-01-01', likeCount: 0 }, now)).toBe(
+      calculateHotScore({ publishedAt: now, likeCount: 0 }, now),
+    )
+  })
+
+  it('rejects publishing a future-dated post but permits a draft to schedule it', () => {
+    const args = mock<Parameters<CollectionBeforeChangeHook>[0]>({
+      data: { _status: 'published', publishedAt: '2099-01-01' },
+    })
+    expect(() => computeHotScore(args)).toThrow(ValidationError)
+    expect(() =>
+      computeHotScore({ ...args, data: { _status: 'draft', publishedAt: '2099-01-01' } }),
+    ).not.toThrow()
+  })
   it('ranks a newer post above an older one with the same likes', () => {
     expect(calculateHotScore({ likeCount: 3, publishedAt: daysAgo(0) })).toBeGreaterThan(
       calculateHotScore({ likeCount: 3, publishedAt: daysAgo(1) }),
@@ -47,6 +69,19 @@ describe('calculateHotScore', () => {
 })
 
 describe('tribe distance ranking', () => {
+  it('keeps tied documents in ID order across differently ordered page windows', () => {
+    const rank = (ids: string[], page: number) =>
+      rankTribeGroups({
+        getScore: (doc: RankedDoc) => doc.score,
+        groups: [{ distance: 0, docs: ids.map((id) => ({ id, score: 1 })), totalDocs: 3 }],
+        limit: 1,
+        page,
+        scoreField: 'hotScore',
+      })
+    expect(rank(['b', 'a'], 1).docs.map((item) => item.doc.id)).toEqual(['a'])
+    expect(rank(['c', 'b', 'a'], 2).docs.map((item) => item.doc.id)).toEqual(['b'])
+    expect(rank(['b', 'a', 'c'], 3).docs.map((item) => item.doc.id)).toEqual(['c'])
+  })
   it('halves the bonus with every hop away from the tribe', () => {
     expect(getTribeDistanceBonus({ distance: 0, scoreField: 'hotScore' })).toBe(2)
     expect(getTribeDistanceBonus({ distance: 1, scoreField: 'hotScore' })).toBe(1)

@@ -16,7 +16,8 @@ export type HotScoreSource = {
 export const calculateHotScore = (source: HotScoreSource, now: Date = new Date()): number => {
   const publishedAt = toDate(source.publishedAt) ?? toDate(source.createdAt) ?? now
   const likesSignal = Math.log2(1 + Math.max(0, source.likeCount ?? 0))
-  const freshnessSignal = publishedAt.getTime() / MS_PER_HOUR / HOT_SCORE_HOURS_PER_LIKE_DOUBLING
+  const freshnessSignal =
+    Math.min(publishedAt.getTime(), now.getTime()) / MS_PER_HOUR / HOT_SCORE_HOURS_PER_LIKE_DOUBLING
 
   return likesSignal + freshnessSignal
 }

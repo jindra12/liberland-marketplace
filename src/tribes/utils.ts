@@ -1,4 +1,10 @@
-import { APIError, type CollectionSlug, type DataFromCollectionSlug, type PayloadRequest, type Where } from 'payload'
+import {
+  APIError,
+  type CollectionSlug,
+  type DataFromCollectionSlug,
+  type PayloadRequest,
+  type Where,
+} from 'payload'
 
 import { toStringID } from '@/utilities/toStringID'
 
@@ -46,7 +52,11 @@ export const getTribeNetwork = async ({
     distance: number,
     network: TribeDistance[],
   ): Promise<TribeDistance[]> => {
-    if (!frontier.length || distance >= TRIBE_NETWORK_MAX_DISTANCE || network.length >= TRIBE_NETWORK_MAX_SIZE) {
+    if (
+      !frontier.length ||
+      distance >= TRIBE_NETWORK_MAX_DISTANCE ||
+      network.length >= TRIBE_NETWORK_MAX_SIZE
+    ) {
       return network
     }
 
@@ -73,7 +83,10 @@ export const getTribeNetwork = async ({
       ),
     ].slice(0, TRIBE_NETWORK_MAX_SIZE - network.length)
 
-    return visit(next, distance + 1, [...network, ...next.map((id) => ({ distance: distance + 1, id }))])
+    return visit(next, distance + 1, [
+      ...network,
+      ...next.map((id) => ({ distance: distance + 1, id })),
+    ])
   }
 
   return visit([tribeId], 0, [{ distance: 0, id: tribeId }])
@@ -96,7 +109,10 @@ export const groupTribesByDistance = (
         tribe.distance <= TRIBE_NETWORK_MAX_DISTANCE,
     )
     .reduce((distances, tribe) => {
-      return distances.set(tribe.id, Math.min(distances.get(tribe.id) ?? tribe.distance, tribe.distance))
+      return distances.set(
+        tribe.id,
+        Math.min(distances.get(tribe.id) ?? tribe.distance, tribe.distance),
+      )
     }, new Map<string, number>())
 
   return [...new Set(nearest.values())]
@@ -108,7 +124,10 @@ export const groupTribesByDistance = (
 }
 
 export const getTribeFeedWindow = (args: Pick<TribeFeedArgs, 'limit' | 'page'>) => {
-  const limit = Math.min(TRIBE_FEED_MAX_LIMIT, Math.max(1, Math.floor(args.limit ?? TRIBE_FEED_DEFAULT_LIMIT)))
+  const limit = Math.min(
+    TRIBE_FEED_MAX_LIMIT,
+    Math.max(1, Math.floor(args.limit ?? TRIBE_FEED_DEFAULT_LIMIT)),
+  )
   const page = Math.max(1, Math.floor(args.page ?? 1))
 
   return {
@@ -122,7 +141,7 @@ export const getTribeFeedWindow = (args: Pick<TribeFeedArgs, 'limit' | 'page'>) 
  * Each group arrives sorted by its stored score and shares one bonus, so the top `page * limit`
  * of every group always contains the top `page * limit` of the merged ranking.
  */
-export const rankTribeGroups = <TDoc>({
+export const rankTribeGroups = <TDoc extends { id: string | number }>({
   getScore,
   groups,
   limit,
@@ -145,7 +164,12 @@ export const rankTribeGroups = <TDoc>({
         score: getScore(doc) + getTribeDistanceBonus({ distance: group.distance, scoreField }),
       })),
     )
-    .sort((left, right) => right.score - left.score || left.distance - right.distance)
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        left.distance - right.distance ||
+        String(left.doc.id).localeCompare(String(right.doc.id), 'en'),
+    )
 
   return {
     docs: ranked.slice(start, start + limit),
@@ -166,7 +190,9 @@ const publishedWhere: Where = {
 const buildTribeWhere = (collection: TribeRankedSlug, ids: string[]): Where => {
   switch (collection) {
     case 'companies':
-      return { and: [{ identity: { in: ids } }, publishedWhere, { isPrivate: { not_equals: true } }] }
+      return {
+        and: [{ identity: { in: ids } }, publishedWhere, { isPrivate: { not_equals: true } }],
+      }
     case 'jobs':
     case 'products':
       return { and: [{ companyIdentityId: { in: ids } }, publishedWhere] }
@@ -206,7 +232,7 @@ export const findTribeRankedDocs = async <TSlug extends TribeRankedSlug & Collec
         limit: window,
         overrideAccess: false,
         req,
-        sort: `-${scoreField}`,
+        sort: [`-${scoreField}`, 'id'],
         where: buildTribeWhere(collection, group.ids),
       })
 

@@ -1,5 +1,6 @@
 import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-mongodb'
-import { BSON, ObjectId, type AnyBulkWriteOperation, type Document } from 'mongodb'
+import { BSON, ObjectId, type Document } from 'mongodb'
+import pRetry from 'p-retry'
 import { buildVersionCollectionFields, type FlattenedBlock, type FlattenedField } from 'payload'
 
 const LOG_PREFIX = '[migration:migrate_legacy_tribe_ids]'
@@ -25,8 +26,10 @@ type MigrationContext = Pick<MigrateUpArgs, 'payload' | 'session'>
 
 type ReferenceTarget = {
   collectionName: string
-  paths: string[]
+  paths: ReferencePath[]
 }
+
+type ReferencePath = { path: string; polymorphic: boolean; many: boolean }
 
 const getDatabase = (payload: MigrationContext['payload']) => {
   const database = payload.db.connection.db
@@ -42,7 +45,9 @@ const resolveBlocks = (
 ): FlattenedBlock[] => [
   ...field.blocks,
   ...(field.blockReferences ?? []).flatMap((block) =>
-    typeof block === 'string' ? configBlocks.filter((candidate) => candidate.slug === block) : [block],
+    typeof block === 'string'
+      ? configBlocks.filter((candidate) => candidate.slug === block)
+      : [block],
   ),
 ]
 
@@ -51,7 +56,7 @@ export const getTribeReferencePaths = (
   fields: FlattenedField[],
   configBlocks: FlattenedBlock[],
   prefix = '',
-): string[] =>
+): ReferencePath[] =>
   fields.flatMap((field) => {
     switch (field.type) {
       case 'relationship':
@@ -60,12 +65,22 @@ export const getTribeReferencePaths = (
         if (!targets.includes(TRIBES)) {
           return []
         }
-        return [`${prefix}${field.name}${Array.isArray(field.relationTo) ? '.value' : ''}`]
+        return [
+          {
+            path: `${prefix}${field.name}`,
+            polymorphic: Array.isArray(field.relationTo),
+            many: Boolean(field.hasMany),
+          },
+        ]
       }
       case 'array':
       case 'group':
       case 'tab':
-        return getTribeReferencePaths(field.flattenedFields, configBlocks, `${prefix}${field.name}.`)
+        return getTribeReferencePaths(
+          field.flattenedFields,
+          configBlocks,
+          `${prefix}${field.name}.`,
+        )
       case 'blocks':
         return resolveBlocks(field, configBlocks).flatMap((block) =>
           getTribeReferencePaths(block.flattenedFields, configBlocks, `${prefix}${field.name}.`),
@@ -97,19 +112,45 @@ const getReferenceTargets = (payload: MigrationContext['payload']): ReferenceTar
   })
 
 /** Rewrites BSON ObjectIds that name a tribe as the tribe's string ID; other values, BSON types included, stay as stored. */
-export const replaceTribeObjectIDs = (value: StoredValue, tribeIDs: Set<string>): StoredValue => {
+const replaceTribeObjectIDs = (value: StoredValue, tribeIDs: Set<string>): StoredValue => {
   if (value instanceof ObjectId) {
     return tribeIDs.has(value.toHexString()) ? value.toHexString() : value
   }
   if (Array.isArray(value)) {
     return value.map((entry) => replaceTribeObjectIDs(entry, tribeIDs))
   }
-  if (!value || typeof value !== 'object' || value instanceof Date || '_bsontype' in value) {
+  return value
+}
+
+/** Follow only schema-declared relationship leaves; collection-local IDs may overlap. */
+export const replaceTribeReference = (
+  value: StoredValue,
+  segments: string[],
+  polymorphic: boolean,
+  tribeIDs: Set<string>,
+): StoredValue => {
+  if (Array.isArray(value)) {
+    return value.map((entry) => replaceTribeReference(entry, segments, polymorphic, tribeIDs))
+  }
+  if (!segments.length) {
+    if (!polymorphic) {
+      return replaceTribeObjectIDs(value, tribeIDs)
+    }
+    return value &&
+      typeof value === 'object' &&
+      !(value instanceof Date) &&
+      !(value instanceof ObjectId) &&
+      value.relationTo === TRIBES
+      ? { ...value, value: replaceTribeObjectIDs(value.value, tribeIDs) }
+      : value
+  }
+  if (!value || typeof value !== 'object' || value instanceof Date || value instanceof ObjectId) {
     return value
   }
-  return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [key, replaceTribeObjectIDs(entry, tribeIDs)]),
-  )
+  const [field, ...remaining] = segments
+  return field in value
+    ? { ...value, [field]: replaceTribeReference(value[field], remaining, polymorphic, tribeIDs) }
+    : value
 }
 
 const withoutID = (row: TribeRow): string => {
@@ -170,10 +211,19 @@ const convertReferences = async (
 ): Promise<number> => {
   const collection = getDatabase(payload).collection(target.collectionName)
   const objectIDs = [...tribeIDs].map((id) => new ObjectId(id))
-  const roots = [...new Set(target.paths.map((path) => path.split('.')[0]))]
+  const roots = [...new Set(target.paths.map(({ path }) => path.split('.')[0]))]
   const rows = await collection
     .find(
-      { $or: target.paths.map((path) => ({ [path]: { $in: objectIDs } })) },
+      {
+        $or: target.paths.map(({ path, polymorphic, many }) => {
+          if (!polymorphic) {
+            return { [path]: { $in: objectIDs } }
+          }
+          return many
+            ? { [path]: { $elemMatch: { relationTo: TRIBES, value: { $in: objectIDs } } } }
+            : { [`${path}.relationTo`]: TRIBES, [`${path}.value`]: { $in: objectIDs } }
+        }),
+      },
       {
         limit: REFERENCE_BATCH_SIZE,
         projection: Object.fromEntries(roots.map((root) => [root, 1])),
@@ -185,25 +235,65 @@ const convertReferences = async (
     return 0
   }
 
-  const operations: AnyBulkWriteOperation[] = rows.map((row) => ({
-    updateOne: {
-      filter: { _id: row._id },
-      update: {
-        $set: Object.fromEntries(
+  const count = await rows.reduce<Promise<number>>(async (pending, row) => {
+    const previous = await pending
+    const changed = await pRetry(
+      async () => {
+        const current = await collection.findOne(
+          { _id: row._id },
+          { session, projection: Object.fromEntries(roots.map((root) => [root, 1])) },
+        )
+        if (!current) {
+          return 0
+        }
+        const next = Object.fromEntries(
           roots
-            .filter((root) => root in row)
-            .map((root) => [root, replaceTribeObjectIDs(row[root], tribeIDs)]),
-        ),
+            .filter((root) => root in current)
+            .map((root) => [
+              root,
+              target.paths
+                .filter((reference) => reference.path.split('.')[0] === root)
+                .reduce<StoredValue>(
+                  (value, reference) =>
+                    replaceTribeReference(
+                      value,
+                      reference.path.split('.').slice(1),
+                      reference.polymorphic,
+                      tribeIDs,
+                    ),
+                  current[root],
+                ),
+            ]),
+        )
+        if (
+          roots.every(
+            (root) => BSON.EJSON.stringify(next[root]) === BSON.EJSON.stringify(current[root]),
+          )
+        ) {
+          return 0
+        }
+        const updated = await collection.updateOne(
+          {
+            _id: row._id,
+            $and: roots.map((root) =>
+              root in current ? { [root]: { $eq: current[root] } } : { [root]: { $exists: false } },
+            ),
+          },
+          { $set: next },
+          { session },
+        )
+        if (!updated.matchedCount) {
+          throw new Error(
+            `${LOG_PREFIX} ${target.collectionName}: document changed during migration; retrying.`,
+          )
+        }
+        return updated.modifiedCount
       },
-    },
-  }))
-  const result = await collection.bulkWrite(operations, { session })
-  if (result.modifiedCount < rows.length) {
-    throw new Error(
-      `${LOG_PREFIX} ${target.collectionName}: ${rows.length - result.modifiedCount} rows still reference tribes by ObjectId after conversion.`,
+      { retries: 8, minTimeout: 5, maxTimeout: 100 },
     )
-  }
-  return rows.length + (await convertReferences({ payload, session }, target, tribeIDs))
+    return previous + changed
+  }, Promise.resolve(0))
+  return count + (await convertReferences({ payload, session }, target, tribeIDs))
 }
 
 /**

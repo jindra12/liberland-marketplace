@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { ObjectId, type Document } from 'mongodb'
+import { Collection, ObjectId, type Document } from 'mongodb'
 import { createLocalReq } from 'payload'
 import { down, up } from '@/migrations/20261204_150000_migrate_legacy_tribe_ids'
 import { createMongoSecurityFixture } from './mongo/utils'
@@ -22,6 +22,7 @@ const companies = database.collection<Row>(payload.db.collections.companies.coll
 const companyVersions = database.collection<Row>(payload.db.versions.companies.collection.name)
 const startups = database.collection<Row>(payload.db.collections.startups.collection.name)
 const searchIndex = database.collection<Row>(payload.db.collections.search.collection.name)
+const posts = database.collection<Row>(payload.db.collections.posts.collection.name)
 const shadowedTribes = database.collection<Row>('identities_legacy_shadowed')
 
 const liberland = new ObjectId()
@@ -49,11 +50,27 @@ beforeAll(async () => {
     },
     { _id: prospera, name: 'Prospera', createdAt: timestamp, updatedAt: timestamp },
     { _id: shadowed, name: 'Unreachable legacy row', createdAt: timestamp, updatedAt: timestamp },
-    { _id: shadowed.toHexString(), name: 'Readable twin', createdAt: timestamp, updatedAt: timestamp },
+    {
+      _id: shadowed.toHexString(),
+      name: 'Readable twin',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    },
     // A run that stopped after copying but before deleting left an identical string twin behind.
     { _id: interrupted, name: 'Half migrated', createdAt: timestamp, updatedAt: timestamp },
-    { _id: interrupted.toHexString(), name: 'Half migrated', createdAt: timestamp, updatedAt: timestamp },
-    { _id: modern, name: 'Modern tribe', connectedTribes: [liberland.toHexString()], createdAt: timestamp, updatedAt: timestamp },
+    {
+      _id: interrupted.toHexString(),
+      name: 'Half migrated',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    },
+    {
+      _id: modern,
+      name: 'Modern tribe',
+      connectedTribes: [liberland.toHexString()],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    },
   ])
   await companies.insertOne({
     _id: companyId,
@@ -68,7 +85,12 @@ beforeAll(async () => {
   await companyVersions.insertOne({
     _id: new ObjectId(),
     parent: companyId,
-    version: { name: 'Liberland company', identity: liberland, createdBy: ownerId, _status: 'published' },
+    version: {
+      name: 'Liberland company',
+      identity: liberland,
+      createdBy: ownerId,
+      _status: 'published',
+    },
     latest: true,
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -87,6 +109,20 @@ beforeAll(async () => {
     createdAt: timestamp,
     updatedAt: timestamp,
   })
+  await posts.insertOne({
+    _id: liberland,
+    relatedPosts: [
+      { relationTo: 'identities', value: liberland },
+      { relationTo: 'posts', value: liberland },
+    ],
+  })
+  await companyVersions.insertOne({
+    _id: new ObjectId(),
+    parent: companyId,
+    version: { identity: liberland, createdBy: liberland, name: 'Same-ID author' },
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  })
   await runMigration()
 })
 
@@ -101,13 +137,19 @@ describe('legacy tribe ID migration', () => {
       createdAt: timestamp,
       updatedAt: timestamp,
     })
-    expect(await tribes.findOne({ _id: interrupted.toHexString() })).toMatchObject({ name: 'Half migrated' })
+    expect(await tribes.findOne({ _id: interrupted.toHexString() })).toMatchObject({
+      name: 'Half migrated',
+    })
     expect(await shadowedTribes.findOne({ _id: interrupted })).toBeNull()
   })
 
   it('keeps an unreachable legacy row aside instead of overwriting its readable twin', async () => {
-    expect(await tribes.findOne({ _id: shadowed.toHexString() })).toMatchObject({ name: 'Readable twin' })
-    expect(await shadowedTribes.findOne({ _id: shadowed })).toMatchObject({ name: 'Unreachable legacy row' })
+    expect(await tribes.findOne({ _id: shadowed.toHexString() })).toMatchObject({
+      name: 'Readable twin',
+    })
+    expect(await shadowedTribes.findOne({ _id: shadowed })).toMatchObject({
+      name: 'Unreachable legacy row',
+    })
   })
 
   it('rewrites tribe references in documents, versions and the search index, and nothing else', async () => {
@@ -120,7 +162,9 @@ describe('legacy tribe ID migration', () => {
       parent: companyId,
       version: { identity: liberland.toHexString(), createdBy: ownerId },
     })
-    expect(await startups.findOne({ _id: startupId })).toMatchObject({ identity: prospera.toHexString() })
+    expect(await startups.findOne({ _id: startupId })).toMatchObject({
+      identity: prospera.toHexString(),
+    })
     expect(await searchIndex.findOne({ title: 'Liberland' })).toMatchObject({
       doc: { relationTo: 'identities', value: liberland.toHexString() },
     })
@@ -134,7 +178,10 @@ describe('legacy tribe ID migration', () => {
       overrideAccess: true,
     })
     expect(filtered.docs).toHaveLength(1)
-    expect(filtered.docs[0]?.identity).toMatchObject({ id: liberland.toHexString(), name: 'Liberland' })
+    expect(filtered.docs[0]?.identity).toMatchObject({
+      id: liberland.toHexString(),
+      name: 'Liberland',
+    })
 
     const updated = await payload.update({
       collection: 'identities',
@@ -147,6 +194,52 @@ describe('legacy tribe ID migration', () => {
     expect(await tribes.findOne({ _id: liberland.toHexString() })).toMatchObject({
       connectedTribes: [prospera.toHexString(), modern],
     })
+  })
+
+  it('preserves non-tribe references even when IDs overlap across collections', async () => {
+    expect(await posts.findOne({ _id: liberland })).toMatchObject({
+      relatedPosts: [
+        { relationTo: 'identities', value: liberland.toHexString() },
+        { relationTo: 'posts', value: liberland },
+      ],
+    })
+    expect(await companyVersions.findOne({ 'version.name': 'Same-ID author' })).toMatchObject({
+      version: { identity: liberland.toHexString(), createdBy: liberland },
+    })
+  })
+
+  it('retries a reference conversion without losing a concurrent edit', async () => {
+    await companies.updateOne(
+      { _id: companyId },
+      { $set: { identity: liberland, allowedIdentities: [prospera] } },
+    )
+    const update = Collection.prototype.updateOne
+    const edited = { value: false }
+    // The driver method needs its actual collection receiver for the real Mongo write.
+    const spy = vi.spyOn(Collection.prototype, 'updateOne').mockImplementation(async function (
+      this: Collection,
+      ...args
+    ) {
+      if (this.collectionName === companies.collectionName && !edited.value) {
+        edited.value = true
+        await update.call(
+          this,
+          { _id: companyId },
+          { $set: { allowedIdentities: [prospera, modern] } },
+        )
+      }
+      return update.apply(this, args)
+    })
+    try {
+      await runMigration()
+      expect(edited.value).toBe(true)
+      expect(await companies.findOne({ _id: companyId })).toMatchObject({
+        identity: liberland.toHexString(),
+        allowedIdentities: [prospera.toHexString(), modern],
+      })
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('does nothing when run again, and down leaves the string IDs in place', async () => {
