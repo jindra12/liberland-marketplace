@@ -6,6 +6,7 @@ import { notificationSubscriberCountField } from '@/fields/notificationSubscribe
 import { notificationSubscriptionStatusField } from '@/fields/notificationSubscriptionStatusField'
 import { serverURLField } from '@/fields/serverURLField'
 import { cryptoAddressesField } from '@/fields/cryptoAddressesField'
+import { galleryField } from '@/fields/galleryField'
 import { publishedOrOwnDocsOrAdmin } from '@/access/publishedOrOwnDocsOrAdmin'
 import { canCreateContentWithPublicCompany } from '@/access/publicCompanyAccess'
 import { requireVerifiedEmailToPublish } from '@/hooks/requireVerifiedEmailToPublish'
@@ -130,6 +131,7 @@ export const Companies: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
     },
+    galleryField(),
     markdownField({
       name: 'description',
       label: 'Description',
