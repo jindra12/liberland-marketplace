@@ -39,6 +39,7 @@ import { Subscribers } from './collections/Subscribers'
 import { analyticsGraphQLMutations } from './graphql/analytics'
 import { sellerOrderGraphQLMutations, sellerOrderGraphQLQueries } from './graphql/sellerOrders'
 import { permissionsGraphQLQueries } from './graphql/permissions'
+import { tribeGraphQLQueries } from './graphql/tribes'
 import {
   companyPaymentGraphQLMutations,
   companyPaymentGraphQLQueries,
@@ -334,6 +335,7 @@ export default buildConfig({
       ...permissionsGraphQLQueries(graphQL, context),
       ...sellerOrderGraphQLQueries(graphQL, context),
       ...userGraphQLQueries(graphQL, context),
+      ...tribeGraphQLQueries(graphQL, context),
     }),
   },
 })

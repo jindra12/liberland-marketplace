@@ -1,8 +1,6 @@
 [
   {
-    "_id": {
-      "$oid": "699af07de3cc9546fc95dd12"
-    },
+    "_id": "699af07de3cc9546fc95dd12",
     "createdAt": {
       "$date": "2026-02-22T12:03:09.6Z"
     },
@@ -22,9 +20,7 @@
     "itemCount": 140
   },
   {
-    "_id": {
-      "$oid": "699af106e3cc9546fc95ddc3"
-    },
+    "_id": "699af106e3cc9546fc95ddc3",
     "createdAt": {
       "$date": "2026-02-22T12:05:26.775Z"
     },
@@ -44,9 +40,7 @@
     "itemCount": 75
   },
   {
-    "_id": {
-      "$oid": "699af15ee3cc9546fc95deaf"
-    },
+    "_id": "699af15ee3cc9546fc95deaf",
     "createdAt": {
       "$date": "2026-02-22T12:06:54.448Z"
     },
@@ -66,9 +60,7 @@
     "itemCount": 0
   },
   {
-    "_id": {
-      "$oid": "699af288e3cc9546fc95df9d"
-    },
+    "_id": "699af288e3cc9546fc95df9d",
     "createdAt": {
       "$date": "2026-02-22T12:11:52.221Z"
     },
@@ -88,9 +80,7 @@
     "itemCount": 0
   },
   {
-    "_id": {
-      "$oid": "699af38ee3cc9546fc95e0e2"
-    },
+    "_id": "699af38ee3cc9546fc95e0e2",
     "createdAt": {
       "$date": "2026-02-22T12:16:14.645Z"
     },
@@ -110,9 +100,7 @@
     "itemCount": 0
   },
   {
-    "_id": {
-      "$oid": "699af625e3cc9546fc95e5be"
-    },
+    "_id": "699af625e3cc9546fc95e5be",
     "createdAt": {
       "$date": "2026-02-22T12:27:17.207Z"
     },
@@ -128,9 +116,7 @@
     "itemCount": 0
   },
   {
-    "_id": {
-      "$oid": "69a5d8051fa4248965364bed"
-    },
+    "_id": "69a5d8051fa4248965364bed",
     "createdAt": {
       "$date": "2026-03-02T18:33:41.078Z"
     },

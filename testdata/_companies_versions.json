@@ -16,9 +16,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "test1",
       "email": "do.ri.an.ste.rn.vukotic@gmail.com",
       "description": "test1's personal company",
@@ -54,9 +52,7 @@
       "email": "vertexobrt@gmail.com",
       "description": "Vertex is a Liberland-Croatian company specializing in IT development and AI consulting.",
       "_status": "published",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "image": {
         "$oid": "699af5aae3cc9546fc95e461"
       },
@@ -93,9 +89,7 @@
       "email": "infollsol@proton.me",
       "description": "LL Solutions &amp; Consulting (short LLsol or LL☀️) is a pure LL company operating exclusively on LL territory and its jurisdiction. Our extensive skills, experience, multi-lingual and multi-cultural staff, allow us to respond to the needs of each project.",
       "_status": "published",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "image": {
         "$oid": "699d9b52abd211e082f42c17"
       },
@@ -128,9 +122,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "Mirek Kaspar",
       "email": "k@e0.cz",
       "description": "Mirek Kaspar's personal company",
@@ -166,9 +158,7 @@
       "email": "liberstake@gmail.com",
       "description": "# Market Making, Cross-Chain Arbitrage &amp; Managed Staking\n\n## Connecting Liquidity. Stabilizing Markets. Generating Real Returns.\n\nLiberstake is a crypto-native trading and infrastructure company specializing in market making, cross-chain arbitrage, and managed staking services. We don't speculate — we profit by making markets more efficient, and everyone benefits.\n\n## What We Do\n\n### Market Making\n\nWe provide deep, consistent liquidity to token pairs across decentralized and centralized exchanges. The result: tighter spreads, lower slippage, and healthier order books for projects and their communities. Whether you're a new token looking to bootstrap liquidity or an established protocol that needs reliable volume, we keep your markets running smoothly.\n\n### Cross-Chain Arbitrage\n\nPrice discrepancies across chains and venues are inevitable. We close those gaps — fast. Our proprietary trading infrastructure identifies and executes profitable arbitrage opportunities across ecosystems, stabilizing prices and connecting fragmented liquidity in the process. Every trade we make leaves the market in a better state than we found it.\n\n### Managed Staking\n\nWe operate and manage staking positions across proof-of-stake networks, delivering consistent yields without the operational overhead. Our clients earn passive returns while we handle validator selection, risk management, and reward optimization.\n\n## Our Edge\n\n- **Profitable by design** — every trade we execute is a profitable trade. We generate volume and stabilize prices not through subsidies or wash trading, but through genuine market efficiency\n- **Cross-chain native** — we operate across EVM chains, Substrate networks, and major CEXs, bridging liquidity wherever it's fragmented\n- **Infrastructure, not speculation** — we're the plumbing that makes markets work. Projects partner with us because we make their ecosystems more liquid, more stable, and more attractive to users and investors alike\n\n## Our Roots\n\nLiberstake was born in Liberland and proudly holds the distinction of being the **first company listed on the Liberland Stock Market** and the **first fully profitable, dividend-paying pure Liberland company**. Our DNA is rooted in the principles of free markets, transparency, and sovereign finance — and that ethos drives everything we build.\n\nFrom a pioneering micro-nation to the global crypto markets, we've grown by doing one thing well: making markets work better.\n\n---\n\n📩 **Interested in market making, liquidity partnerships, or managed staking? Let's talk.** \n\n[Whatsapp](https://wa.me/+385923758682)\n\n[liberstake@gmail.com](liberstake@gmail.com)",
       "_status": "published",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "image": {
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
@@ -207,9 +197,7 @@
       "image": {
         "$oid": "699af22ae3cc9546fc95df25"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "_status": "published",
       "description": "- [RebelOps](https://rebelops.app) - a different project/operations management, AI-first.\n- App/Web development commissions.\n- 3D apps/games development commissions.\n- Video/Photo-graphy commissions.",
       "website": null
@@ -246,9 +234,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Stack4Me is a Startup for personalized supplement subscription that builds, delivers, and continuously optimizes a custom supplement stack tailored to your body, goals, and real-world results. You start with a detailed health and lifestyle questionnaire, and our algorithm designs a formula backed by peer-reviewed nutritional science. Every ingredient is selected for dosage, bioavailability, and how it interacts with the rest of your stack. You review it, tweak it if you want, and it ships to your door monthly.\n\n\nThrough daily check-ins in our app, you track energy, sleep, mood, and side effects — and every month, the algorithm uses that data to refine your stack. Ingredients that aren't delivering get swapped. Dosages get dialed in. What's working gets reinforced. The result is a supplement regimen that gets smarter the longer you use it.",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "_status": "published",
       "phone": null,
       "website": "https://nswap.io/startups/69a5dd911fa4248965364eef"
@@ -279,9 +265,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "Libby",
       "email": "x@l.iberland.io",
       "description": "Libby's personal company",
@@ -314,9 +298,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "Libby",
       "email": "x@li.berland.io",
       "description": "Libby's personal company",
@@ -891,9 +873,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "ZChat Privacy Technologies is a software development company specializing in privacy-enhancing communication technologies. The company develops and maintains ZChat Messenger, an open-source application that uses Zcash shielded transactions to enable private, censorship-resistant messaging. Unlike traditional messengers requiring phone numbers or email addresses, ZChat allows users to communicate using only cryptographic wallet addresses, ensuring no personal data collection. The company's core product implements the ZMSG Protocol for encoding encrypted messages within blockchain transactions, providing mathematical guarantees of sender, receiver, and content privacy. Won a $600 prize at the Zypherpunk Hackathon 2025.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -927,9 +907,7 @@
       "website": "https://boostnetic.xyz/",
       "email": "ahmad@boostnetic.xyz",
       "description": "Boostnetic is an AI-first automation studio that transforms operational workflows into scalable systems without requiring software developers. Global consulting and research firm specializing in digital transformation, AI solutions (including LLM integration), data engineering, and business intelligence. Registered in Liberland with EUR 10,000 initial capital.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -967,9 +945,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Founded in 2016 as a trading company. With expertise development, started offering Expertise-as-a-Service as well as turnkey solutions to SME customers. Infrastructure across Southeast Asia, Taiwan, and China with an international team of experts combined with local professionals.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1004,9 +980,7 @@
       "phone": "+1-780-983-0937",
       "email": "daryl@lucidigital.net",
       "description": "Building a new societal framework for the responsible integration of AI within human communities. Starting at the grassroots level by fostering human-to-human connections and establishing trust within local communities. Transitioning from Web2 into Web3 using decentralized identity (DID) systems to empower individuals with control over their digital selves. The company's LuciVerse platform orchestrates autonomous AI agents across multiple tiers.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1044,9 +1018,7 @@
         "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Fashion retailer and tech company specializing in contemporary street wear with embedded technologies to safeguard privacy, sovereignty and identity from centralized mass surveillance. Also involved in development of DApps and business empowerment for SMEs. Solutions make crypto more leveraged and Web3 business more portable.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1082,9 +1054,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "IT consulting and development company from Europe specializing in decentralized systems, automation, and user interface design.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1121,9 +1091,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "E-commerce merchandise company dedicated to promoting the ideals of Liberland. Mission is to create products that captivate and contribute to the greater good. 10% of profits support Liberland. Community design submission program where customers can submit designs and share profits.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1156,9 +1124,7 @@
       "name": "Liberland Software Foundation (LiberSoft)",
       "website": "https://libersoft.org",
       "description": "First non-profit organization founded in Liberland (2022). Dedicated to developing innovative open-source software with a focus on decentralized and secure solutions. Headquartered in Liberty City, Liberland. 2-10 employees.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "published"
     },
@@ -1195,9 +1161,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Cryptocurrency back-office solutions provider. Enables crypto operators to achieve their goals through compliance, banking, privacy tokens, and international structuring services. Focus on sovereignty through compliance.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1235,9 +1199,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Online learning platform specializing in phonics and literacy education. Uses proprietary methodologies (MEL chunk-byte learning, RAP systemic phonics, ARSA systems) to help all ages develop reading skills.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1273,9 +1235,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Wellness and alternative medicine company offering training in Qigong and Yoga — \"the science of human potential and development.\" Focus on health, internal strength, and body awareness rooted in Chinese medicine practices.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1311,9 +1271,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Financial technology company focused on revolutionizing financing through securitization of intellectual property (IP) assets. Enables startups and businesses to leverage intangible assets (patents, trademarks, copyrights) as an alternative to traditional equity-based financing, raising capital without diluting ownership. Tagline: \"Unlocking Innovation, Securing Value.\"\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1351,9 +1309,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Furious Nerd Productions is a film and television production company and publishing house based in Stewartstown, Pennsylvania. Evolved from \"Nerd Rage News,\" a nerd-oriented news blog that ran for nearly a decade. Founder Steve Wollett has 150+ film and TV credits; films have won awards in the USA, UK, France, Germany, Russia, and India. Executive producers include award-winning actress Bai Ling and Australian actor Vernon Wells (The Road Warrior, Commando).\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1387,9 +1343,7 @@
       "website": "https://fuck.it",
       "email": "support@fuck.it",
       "description": "Paradise Circus Inc. operates @fuck.it, a premium, invite-only, privacy-focused email service. Positioned as \"Email with Attitude\" — no ads, no tracking, no data mining. Delaware corporation headquartered in New York. The platform combines secure email with a digital art gallery showcasing emerging artists. Capped at 10,000 accounts in Phase One. Powered by Open-Xchange enterprise servers hosted in ISO 27001 certified German data centers, GDPR compliant.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1426,9 +1380,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "For-profit NGO committed to establishing a permanent settlement and developing the Liberland ecosystem, while constructively and peacefully cooperating with local authorities in Liberland, Croatia, and Serbia. Provides a portion of profit for non-profit purposes. Runs the Pioneer Program to boost the Liberland settlement economy.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1461,9 +1413,7 @@
       "name": "Sponsian Studios",
       "website": "https://sponsian.org",
       "description": "Second company registered on the Liberland Blockchain. Focuses on promoting freedom through financial products. Developing and deploying blockchain-based protocols and applications.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "published"
     },
@@ -1501,9 +1451,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Energy solutions provider specializing in photovoltaic power plants, PV panels, battery energy storage systems (BESS), and BYD electric cars.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1540,9 +1488,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "The world's first major shareholding libertarian gathering, with shares issued on the Liberland blockchain. After two years of financial success with Libercopulco (generating over 50% profit margins, 249 sold tickets), Liberpulco 2026 is scaling up. Initial investment $20,000, last year's profit $10,000 (50%+ ROI).\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1575,9 +1521,7 @@
       "name": "Tom Yum Swap",
       "website": "https://tomyum.xyz",
       "description": "Decentralized financial (DeFi) platform built on the Solana blockchain. Mission: \"turn liquidity into security\" through innovative deflationary tokenomics and token-burning mechanics using a Proof of Liquidity (PoL) model. Crypto to fiat exchange focused on Asia.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "published"
     },
@@ -1611,9 +1555,7 @@
       "website": "https://llsol.carrd.co/",
       "email": "infollsol@proton.me",
       "description": "Pure Liberland company operating exclusively on LL territory and its jurisdiction. Multi-lingual and multi-cultural staff providing consulting services to respond to diverse project needs.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1649,9 +1591,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Social platform that helps users find people nearby, meet new people, chat, and date.\n\n*Pulled from blockchain.liberland.org by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1689,9 +1629,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Global Alliance of Regenerative Medicine. Regenerative medicine clinic on Roatan dedicated to helping patients \"Live Life Healthier Longer\" through advanced stem cell therapy, gene therapy, and personalized longevity protocols. Founded by Olympic team physician Dr. Glenn Terry. Operates as a Contract Research Organization (CRO) with 2-year post-treatment follow-up. Featured in Netflix documentary \"Don't Die.\"\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1728,9 +1666,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Biotech company offering advanced rejuvenation through gene therapies in Prospera. Founded April 2024 with Infinita VC funding, mission to run 100 clinical trials within 10 years. Building multiple gene therapies to combat aging effects. Featured in MIT Technology Review.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1766,9 +1702,7 @@
         "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Network city in Prospera focused on longevity biotech, computation, and science. \"The City That Never Dies.\" Home to 89 permanent residents, 21 funded startups, $25M+ raised by residents. Notable visitors include Tim Draper, Brian Armstrong, Balaji Srinivasan, Naval Ravikant, Bryan Johnson, and Aubrey de Grey. Contact via Telegram: t.me/infinitacity\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1805,9 +1739,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "Architect of Prospera's Lump Sum Tax Regime for digital nomads. Helps globally mobile professionals secure legal $5,000 flat annual tax residency with remote onboarding. Directly collaborated with Prospera government on tax program design. Application form at nomadlayer.com/order.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1845,9 +1777,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "The everyday Bitcoin Lightning wallet, originally launched as \"Bitcoin Beach Wallet\" in El Zonte, El Salvador (2020). Provides reliable Bitcoin payments with Stablesats (USD-equivalent holdings), merchant POS, and earn-to-learn program. Built on Galoy open-source banking infrastructure.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -1883,9 +1813,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Non-custodial Bitcoin bridge enabling fast atomic swaps between Bitcoin base chain, Lightning Network, Liquid, and Rootstock without KYC or account creation. Uses hash time-locked contracts (HTLCs). Launched mainnet April 2019. The leading cross-layer Bitcoin bridge.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -1922,9 +1850,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Fintech enabling crypto-to-Visa prepaid card purchases for spending at 130M+ Visa merchants worldwide. Visa Fast Track partner, cards issued by Sutton Bank (FDIC). Founded 2018. Non-custodial, privacy-focused (no KYC for basic use).\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1961,9 +1887,7 @@
         "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Full-service Class B bank licensed by Roatan Financial Services Authority (RFSA). 100% full-reserve, multi-currency banking for entrepreneurs and network state citizens. Supports 140+ countries with digital asset wallet integration, international payments, and Web3 features.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -1999,9 +1923,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Open-source, non-custodial escrow infrastructure for stablecoin payments on Stellar blockchain. Enables milestone-based escrow without smart contract development. 0.3% fee on successful release. 8,000+ repo clones, 50+ open-source contributors, 15+ products building on platform.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -2039,9 +1961,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Professional full-service commercial registered agent in Prospera ZEDE. ~40 combined years of offshore financial services experience. Offers company formation, agent services, filing services, and ancillary services.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2079,9 +1999,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Bitcoin-focused organization on a mission to welcome 100 million people into Bitcoin through education, mining, and financial services. Operates Bitcoin Center Roatan and mining operations in Ethiopia. \"Mining Bitcoin to Educate the World.\"\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2119,9 +2037,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Peptide therapy and wellness clinic in Roatan. Founded January 2023 by pharmacist Dr. Nikki Javit (16+ years experience). Pharmacist-formulated, pre-mixed peptide treatments from cGMP-certified, FDA-registered facilities.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2157,9 +2073,7 @@
         "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Designs and deploys flexible robotic micro-factories for the construction industry. In partnership with Prospera and IAAC (Institute for Advanced Architecture of Catalonia), created a robotic micro-factory on Roatan that mills sustainably harvested local timber into parametric architectural components. Featured in Dezeen and Designboom. Expected to generate ~300 jobs.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -2196,9 +2110,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "Frontier technology innovation lab accelerating Latin America's deep tech ecosystem through research, education, acceleration, and capital. Produced the largest mapping of 2,500+ deep-tech startups in the region with Eric Schmidt's International Strategy Forum. Ethereum Foundation grant recipient.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2234,9 +2146,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "Legal engineering and technology services firm for network states. Founded 2023 in Prospera ZEDE. Designs Ricardian contracts, on-chain organizations, automates legal processes, and develops regulatory frameworks for crypto, biotech, and SEZ industries. Offices in Prospera, City of London, and British Columbia.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -2273,9 +2183,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Business incorporation platform for Prospera ZEDE. Streamlined all-inclusive eBusiness package with legal documents, digital signatures, legal representation, and registered agent services. 0% tax on global revenue.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2313,9 +2221,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Multidisciplinary professional services firm delivering legal, financial, and management expertise. Specializes in sovereign risk defense, investment structuring, international tax planning, digital assets, and corporate governance. Experts in U.S. and Honduras law including Prospera ZEDE rules.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2353,9 +2259,7 @@
         "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Global staff augmentation company that simplifies adding dedicated remote workers. SOC 2-compliant offices in India, Mexico, Honduras, and Philippines. Save up to 75% on labor costs. 10,000+ LinkedIn followers.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2393,9 +2297,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "First default arbitration services provider under the Constitution of Honduras, headquartered in Prospera ZEDE. Provides world-class arbitration and ADR with internationally credentialed senior arbiters including retired US judges. English and Spanish proceedings.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2430,9 +2332,7 @@
       "phone": "+234 903 699 9862",
       "email": "info@seso.global",
       "description": "Africa's premier property marketplace connecting diaspora communities with verified properties across Ghana, Nigeria, Liberia, South Africa, and Dubai. Founded 2019 after blockchain land registry research funded by Bill &amp; Melinda Gates Foundation. $15M+ in properties sold, 200+ developers on platform.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2469,9 +2369,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Honduran intellectual property law firm with 20+ years experience. Specializes in IP enforcement, trademarks, patents, copyrights, anti-counterfeiting, internet law, and criminal law in IP crimes. Regional coordination across Central America.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2509,9 +2407,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Luxury oceanfront boutique hotel in Pristine Bay, Roatan, on a crescent-shaped white sand beach adjacent to Black Pearl Golf Course. Modern-classic rooms and villas with private pools on the Mesoamerican Barrier Reef.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2548,9 +2444,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Expansive 300+ acre oceanfront luxury resort destination in French Harbour, Roatan. Private beach, infinity pools, water park, sports facilities, dining venues, and the 18-hole Black Pearl Golf Course designed by Pete Dye.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2588,9 +2482,7 @@
         "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "The tallest building on Roatan. Mixed-use residential, commercial, and retail tower in Prospera with 82 fully furnished apartments, office spaces, coworking, and retail. First residential units in the Prospera jurisdiction. Accepts cryptocurrency.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2627,9 +2519,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "B Corp-certified specialty coffee company — the only B Corp coffee company in Latin America. 12,000 sq ft flagship in Roatan (\"Central America's largest specialty coffee destination\") with roastery, luxury cafe, coffee omakase, and \"From the Roots\" fine dining by Chef Edwin Garcia.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2667,9 +2557,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "\"Home of the Deep Thinker.\" Premier scuba diving center on Roatan at Bitcoin Beach, Pristine Bay, and Las Verandas. PADI/SSI certifications from beginner to instructor. Accepts credit cards, Apple Pay, PayPal in 19+ currencies.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2706,9 +2594,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "White-glove car rental with contactless delivery, digital reservations, e-signatures, and real-time tracking. Fleet of SUVs, sedans, and minivans. 400+ satisfied customers, 5-star reviews. Accepts Bitcoin, Ethereum, USDC, and Infinita Credit Coins.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2746,9 +2632,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "U.S.-accredited, Montessori-inspired bilingual K-12 school in Pristine Bay, Roatan. Fosters independence, creativity, and fluency in English and Spanish within Prospera ZEDE.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2786,9 +2670,7 @@
         "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "Premium real estate, residency, and business formation concierge for Prospera ZEDE. Complimentary white-glove support for property search, legal due diligence, residency applications, company formation (24-hour turnaround), tax optimization, and banking. By Lyvena.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -2824,9 +2706,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Private NGO promoting Roatan as a premier travel destination. Authorized marketing and booking agent for Bay Islands tourism. Operates roatan.online marketplace connecting tourists with local operators.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -2863,9 +2743,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Insurer of Last Resort within Prospera ZEDE. Provides mandatory general liability insurance for residents and businesses. Integrated into the e-Prospera governance platform.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2902,9 +2780,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Collects and banks menstrual stem cells for research and future personalized wellness. Aims to reduce cost of 100M stem cells from $100,000 to $1,000 through non-invasive at-home collection. Pitched on \"Meet the Drapers.\" Currently R&amp;D stage.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2939,9 +2815,7 @@
       "phone": "+44 7384 860204",
       "email": "gleb.studios@gmail.com",
       "description": "Neurotechnology startup focused on whole brain uploading and digital brain simulation. Raising $500k pre-seed. Adviser: Anders Sandberg (Oxford, 30+ years brain emulation). Pre-product stage.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -2978,9 +2852,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Human augmentation and cybernetics company developing implantable biosensors and subdermal devices. Fabrication lab in Prospera. Moving biohacking \"from the fringes into regulated, accessible reality.\"\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3013,9 +2885,7 @@
       "name": "Fracta",
       "website": "https://www.fracta.city",
       "description": "Tokenized real estate investment platform for fractional ownership of Prospera properties. Minimum $100 investment. $2.5M+ TVL, 127+ active investors, 8.2% average annual ROI. Ownership on Base blockchain.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 2,
       "_status": "published"
     },
@@ -3048,9 +2918,7 @@
       "name": "BitBooks",
       "website": "https://bitbooks.com",
       "description": "\"Accounting for the Bitcoin Standard.\" Platform automating Bitcoin-denominated bookkeeping and purchasing power tracking. Premium domain. Early stage.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 2,
       "_status": "published"
     },
@@ -3086,9 +2954,7 @@
         "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Diplomatic consulting firm focused on global influence through diplomacy, education, and ethical innovation. Elite consulting, leadership formation, strategic nation branding, protocol training, and peacebuilding.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -3123,9 +2989,7 @@
       "phone": "+447887628486",
       "email": "support@pureservers.org",
       "description": "Budget VPS hosting with KVM virtualization in Germany. Unmetered 1Gbps bandwidth. Operated by MTK Global Ltd (London). 3.9/5 on Trustpilot.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3159,9 +3023,7 @@
       "website": "https://www.westy.com.br",
       "email": "contato@westy.com.br",
       "description": "Brazilian fintech offering corporate cards with up to 5% cashback on cloud/SaaS/ads spending. Zero FX fees, real-time tracking, unlimited virtual cards. Also WestyPay for invoicing with PIX integration.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -3198,9 +3060,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "Collaborative firm providing security, compliance, and commerce expertise to reduce risks for entrepreneurs. \"We work for you to work.\"\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3237,9 +3097,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "Web3 technology studio focused on social impact. Blockchain solutions for people, governments, and impact startups. Also AI solutions, custom software, and website design. Incorporated 2025 in Bangalore, India.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3277,9 +3135,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Modern residential village in Prospera for entrepreneurs and creators. Curated community with furnished units overlooking the Caribbean, smart home, cleaning, high-speed internet, coworking. $1,111/month.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -3313,9 +3169,7 @@
       "website": "https://nomad.homes",
       "email": "zach@nomad.homes",
       "description": "International coliving/coworking network (\"Nodes\") for digital nomads. Prospera Node: 30-unit community with diamond-shaped community building. License, rent, or buy-in options.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -3348,9 +3202,7 @@
       "name": "Darien Village",
       "website": "https://darienvillage.com",
       "description": "Purpose-driven residential development in Prospera's Beta District. 55 units across 5 buildings, walkable village-style. Investment units from $76,560. Target yields 7.35–9.60%.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 2,
       "_status": "published"
     },
@@ -3382,9 +3234,7 @@
       },
       "name": "Pete's Place",
       "description": "2-story golf-themed dining and entertainment venue at Pristine Bay with aqua driving range overlooking the Caribbean. Part of Pristine Bay resort.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 1,
       "_status": "published"
     },
@@ -3416,9 +3266,7 @@
       },
       "name": "Pristine Water Sports",
       "description": "Ocean adventure company at Pristine Bay. Guided snorkeling tours, fishing trips, sunset cruises, Cayos Cochinos day trips, nurse shark encounters, mangrove exploration, kayaking.\n\n*Catalogued from prospera.co/en/marketplace by Claude*",
-      "identity": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      },
+      "identity": "699af106e3cc9546fc95ddc3",
       "completenessScore": 1,
       "_status": "published"
     },
@@ -3456,9 +3304,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Skyhawk Aviation is a pilot training school based at Gödöllő Airport near Budapest, Hungary. They offer modular EASA flight training courses — LAPL (Light Aircraft Pilot License), PPL (Private Pilot License), and NVFR (Night Vision Flight Rating) — using some of the market's safest and most modern aircraft equipped with Garmin glass cockpit avionics. Training is led by experienced instructors and the school welcomes international students. Owned by a Liberlander.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -3493,9 +3339,7 @@
       "phone": "+1-800-352-2834",
       "email": "info@prioritypass.com",
       "description": "Priority Pass is the world's largest independent airport lounge access network, providing members entry to 1,800+ airport lounges and experiences in over 600 cities across 148 countries. Founded in 1992 and owned by the Collinson Group (UK). Offers three membership tiers — Standard, Standard Plus, and Prestige — with benefits including lounge access, dining, spa experiences, and airport services. Owned by a Liberlander.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3532,9 +3376,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Cryptospace is a cryptocurrency services company headquartered in San Pedro, California. Their cards division offers cryptocurrency credit/debit cards — the \"Cosmic Card\" — designed to bridge the gap between cryptocurrency holdings and everyday spending. The company also operates across SaaS, media, NFT, and outsourcing divisions. Owned by a Liberlander.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3572,9 +3414,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Neti is a Polish blockchain consulting and development company founded in 2010 in Rzeszów, Poland. Started as a software boutique specializing in JavaScript solutions and expanded into blockchain technology in 2019. Recognized as a Top 100 Blockchain Company for 2024–2025. Neti has partnered with Liberland and works across major blockchain ecosystems including Polkadot, Ethereum, Cosmos, Solana, and Hyperledger Fabric. Owned by a Liberlander.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -3611,9 +3451,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Europe's first cryonics company, providing emergency medical stabilization and long-term cryopreservation of the human body at -196°C immediately after legal death. Founded in 2020 by Dr. Emil Kendziorra and Fernando Azevedo Pinheiro. Collaborates with the European Biostasis Foundation in Rafz, Switzerland. Has cryopreserved 20 people and 10 pets, with 800+ signed up. Total contract value exceeds EUR 160M.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3648,9 +3486,7 @@
       "phone": "+1 (480) 905-1906",
       "email": "info@alcor.org",
       "description": "The world's oldest and largest cryonics organization, founded in 1972. A 501(c)(3) nonprofit that preserves human bodies and brains in liquid nitrogen after legal death. Approximately 1,000 members and ~117 patients preserved. State-of-the-art facilities in Scottsdale, Arizona.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3688,9 +3524,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "Nonprofit cooperative membership organization providing affordable cryonics services, founded April 4, 1976 by Robert Ettinger, \"the Father of Cryonics.\" Owns its 7,000 sq ft facility in Clinton Township, Michigan outright — no debt, no stockholders, no landlords.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -3727,9 +3561,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "A comprehensive anti-aging program integrating diet, exercise, sleep, and medical protocols, created by Bryan Johnson (founder of Braintree/Venmo, sold to PayPal for $800M). Johnson spent $2M+ annually testing rejuvenation protocols on himself, achieving measurable biological age reversal. The \"Don't Die\" movement advocates human survival and radical life extension. Featured in the Netflix documentary \"Don't Die.\"\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3763,9 +3595,7 @@
       "website": "https://lifespan.io",
       "email": "info@lifespan.io",
       "description": "Originally the SENS Research Foundation (Strategies for Engineered Negligible Senescence), founded in 2009 by Dr. Aubrey de Grey. In October 2024, SENS merged with LEAF to form the Lifespan Research Institute. Operates the Lifespan.io crowdfunding platform (raised $750,000+), publishes 1,000+ longevity articles, and runs the EARD conference and Longevity Investor Network.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -3802,9 +3632,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Nonprofit research foundation founded in October 2022 by Dr. Aubrey de Grey. Focused on empirically demonstrating the divide-and-conquer approach to treating age-related disease, achieving \"longevity escape velocity\" — the point where science extends life faster than time passes.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3841,9 +3669,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "The world's largest event focused on healthy human life extension. Annual gathering of scientists, researchers, entrepreneurs, and longevity enthusiasts. Produced by the Coalition for Radical Life Extension. 2026 edition: September 4-6 in Scottsdale, Arizona.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3880,9 +3706,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Nonprofit organization focused on educating, uniting, and activating people who support radical life extension. Umbrella coalition including the LEV Foundation, People Unlimited Inc., Maximum Life Foundation, and others. Produces RAADfest. Based in Scottsdale, Arizona.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3919,9 +3743,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Cellular rejuvenation programming company focused on restoring cell health to reverse disease, injury, and disabilities. Uses Yamanaka factors to reprogram cells to a youthful state. Launched in 2022 with $3 billion in funding — one of the largest biotech launches in history. Backed by Jeff Bezos. Initiated first human clinical trials in 2026.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3958,9 +3780,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Longevity biotech company aiming to extend average human lifespan by 10 years using epigenetic editing, cell replacement therapies, and AI-designed protein engineering (in partnership with OpenAI). Founded in 2022. Backed by $180M personal investment from Sam Altman. Raising $1 billion for clinical trials.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -3994,9 +3814,7 @@
       "website": "https://www.fountainlife.com",
       "email": "care@fountainlife.com",
       "description": "The world's most advanced longevity destination offering AI-guided diagnostics, restorative therapeutics, and dedicated care teams. Co-founded by Peter Diamandis, Tony Robbins, and Dr. William Kapp. Uses whole-body MRI with AI, cardiac scans, genetic sequencing, and GRAIL multi-cancer blood testing. Locations in Naples FL, Orlando, Dallas, Westchester NY, and Houston.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4033,9 +3851,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Alphabet (Google) subsidiary focused on the biology of aging, founded in 2013. Takes a data-driven approach to understanding mechanisms of aging. Continues independent research in immunology, oncology, and neuroscience at their South San Francisco campus.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4072,9 +3888,7 @@
         "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Clinical-stage veterinary medicine company developing the first-ever drugs specifically designed to extend dog healthspan and lifespan. Founded in 2019 by CEO Celine Halioua. The STAY clinical trial enrolled 1,000+ dogs at 70 US veterinary clinics. Received FDA acceptance of safety in early 2025/2026.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4108,9 +3922,7 @@
       "website": "https://www.vitalia.city",
       "email": "contact@vitalia.city",
       "description": "A pop-up longevity city experiment in Prospera, Honduras, leveraging the progressive legal framework for medical freedom and biotech innovation. Brought together longevity biotech founders, biohackers, and researchers to co-live and co-work while testing experimental treatments.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4147,9 +3959,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "AI-powered drug discovery company whose mission is to extend healthy, productive longevity for everyone. Founded in 2014. Combines AI and deep learning for target identification and therapeutic design. Dual HQ in Boston and Hong Kong. First AI-discovered drug entering Phase 2 clinical trials for idiopathic pulmonary fibrosis.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4186,9 +3996,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "Developing a novel partial epigenetic reprogramming (PER) platform targeting the underlying mechanisms of aging. FDA cleared the first-ever human trial of their epigenetic reprogramming therapy (ER-100) in early 2026, targeting optic neuropathies.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4222,9 +4030,7 @@
       "website": "https://www.cambrianbio.com",
       "email": "press@cambrianbio.com",
       "description": "Clinical-stage distributed development company building medicines to prevent diseases and lengthen healthspan. Founded in 2019. Operates as a portfolio of subsidiary \"PipeCos\" each targeting a different biological driver of aging. Raised $210M+ across 12+ pipeline programs.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4261,9 +4067,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Develops medicines to restore regenerative capacity by replenishing GDF11, a Harvard-discovered protein linked to age-related diseases. Scientific founders from Harvard Department of Stem Cell and Regenerative Biology. Raised $15M led by Prime Movers Lab.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4300,9 +4104,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Gene therapy company targeting the underpinning causes of aging. Founded in 2015 by CEO Elizabeth Parrish, \"Patient Zero\" — the first person to undergo gene therapy to reverse aging. Patented AAV-based and proprietary CMV gene therapy vector platform.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4339,9 +4141,7 @@
         "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "In vivo drug discovery company whose mission is to cure age-related diseases. Founded in 2018. Developed an innovative screening platform that tests thousands of gene therapies in living animals. Raised $60M from The Longevity Fund, Founders Fund, and Gigafund.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4378,9 +4178,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Biotechnology company developing therapies to reverse atherosclerosis and regenerate the thymus gland. Cholesterol Degrading Platform (CDP) achieved a 48% reversal of aortic plaque obstruction in a single preclinical treatment. Raised $2.15M seed led by Jim Mellon.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4417,9 +4215,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "The first cryonics company in Russia and Eurasia, founded in 2005. Has cryopreserved 104 people and 88 pets, with ~600 people signed up from 20+ countries. Storage facilities in Moscow and Voronezh.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4453,9 +4249,7 @@
       "website": "https://southerncryonics.com",
       "email": "contact@southerncryonics.com",
       "description": "Australian nonprofit providing cryopreservation services for the Southern Hemisphere. Facility in Holbrook, New South Wales, completed in February 2023. Has cryopreserved 3 patients, with 34 members.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4492,9 +4286,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Saudi Arabia's billion-dollar-a-year anti-aging initiative, established in 2018 via Royal Order. Chaired by Crown Prince Mohammed Bin Salman. The second-largest funder of geroscience on the planet. Launched $400M+ in research grants.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4528,9 +4320,7 @@
       "website": "https://www.humanlongevity.com",
       "email": "clientservices@humanlongevity.com",
       "description": "Genomics and cell therapy-based diagnostic and therapeutic company building the world's most comprehensive database on human genotypes and phenotypes using AI. Founded in 2013 by Craig Venter, Robert Hariri, and Peter Diamandis.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4564,9 +4354,7 @@
       "website": "https://age1.com",
       "email": "hello@age1.com",
       "description": "The first specialist venture capital fund created to invest only in companies extending human healthy lifespan, founded in 2011 by Laura Deming (Thiel Fellow). In 2023, launched age1 with $55M as the next-generation longevity fund.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4600,9 +4388,7 @@
       "website": "https://www.lifeextension.com",
       "email": "Privacy@LifeExtension.com",
       "description": "Privately owned vitamin and supplement company focused on science-backed longevity products, founded in 1980. 99% manufactured in the USA. 400+ products, all third-party tested and based on clinical trial evidence.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4639,9 +4425,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Public Benefit Corporation translating aging research into clinically studied consumer solutions, founded in 2018. Scientific advisors from Harvard, MIT, University of Liverpool, and the Salk Institute. Donates profits and equity to longevity nonprofits.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -4675,9 +4459,7 @@
       "website": "https://www.turn.bio",
       "email": "info@turn.bio",
       "description": "Cell rejuvenation company developing novel mRNA medicines for untreatable age-related conditions via epigenetic reprogramming. Founded in 2018. Proprietary ERA (Epigenetic Reprogramming of Age) methodology and eTurna RNA delivery system. Backed by Astellas Pharma.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4711,9 +4493,7 @@
       "website": "https://churchofperpetuallife.org",
       "email": "neal@churchofperpetuallife.org",
       "description": "The first brick-and-mortar transhumanist church, founded in 2013 by Bill Faloon and Saul Kent. A science-based, non-denominational community united by a commitment to radical life extension through biotechnology, nanotechnology, and AI.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4747,9 +4527,7 @@
       "website": "https://juvlabs.com",
       "email": "care@juvlabs.com",
       "description": "Develops therapies specializing in aging disorders and increasing human longevity. Founded in 2016 by Dr. Greg Bailey and Jim Mellon. Valued at ~$500M with ~$219M raised. Lead candidate is an oral PAI-1 inhibitor for fibrosis in Phase 1 trials.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "69a5d8051fa4248965364bed"
-      },
+      "identity": "69a5d8051fa4248965364bed",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -4779,9 +4557,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "Liberland X",
       "email": "x@liberland.io",
       "cryptoAddresses": {},
@@ -4819,9 +4595,7 @@
       "email": "vertex.o.brt@gmail.com",
       "cryptoAddresses": {},
       "description": "vertex.o.brt@gmail.com's personal company",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "draft"
     },
@@ -4855,9 +4629,7 @@
       "email": "huknofamla@necub.com",
       "cryptoAddresses": {},
       "description": "Liberstake's personal company",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "draft"
     },
@@ -4891,9 +4663,7 @@
       "email": "nodragopsi@necub.com",
       "cryptoAddresses": {},
       "description": "Liberstake 2's personal company",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "draft"
     },
@@ -4927,9 +4697,7 @@
       "email": "v.e.r.texobrt@gmail.com",
       "cryptoAddresses": {},
       "description": "v.e.r.texobrt@gmail.com's personal company",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "draft"
     },
@@ -4959,9 +4727,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "admin",
       "email": "qlnpfs.f1oz@dg75x9.com",
       "cryptoAddresses": {},
@@ -5003,9 +4769,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Community platform for professional global citizens, travelers, digital nomads, and entrepreneurs. Skychatters connects airline passengers before departure, letting them browse profiles, network, and coordinate travel plans. Features include flight-based matching, travel groups, community discussions, and ride-sharing coordination. Official Liberland partner — Liberland maintains a community presence on the platform. Based in Prague, Czech Republic. Available on iOS and Android.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -5042,9 +4806,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Privacy-first iOS app for tracking visa limits, residency thresholds, and travel history. Supports Schengen 90/180-day rolling windows, 183-day tax presence rules, per-stay restrictions, and custom fiscal-year thresholds. All calculations run on-device — no accounts, no servers storing your data. Features CSV import/export, interactive visited-countries map, iCloud sync (optional), and offline functionality. Ideal for digital nomads, e-residents, and frequent travelers managing multi-jurisdiction compliance.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -5081,9 +4843,7 @@
         "$oid": "699af2f9e3cc9546fc95e07d"
       },
       "description": "The national news source for the Free Republic of Liberland. Covers blockchain developments, foreign relations, governance updates, art &amp; culture, and the broader Liberland ecosystem. Provides independent reporting on micronation politics, cryptocurrency policy, and international diplomatic efforts. Active across Facebook, Instagram, Twitter/X, and YouTube.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -5120,9 +4880,7 @@
         "$oid": "699af5aae3cc9546fc95e461"
       },
       "description": "Liberland's official virtual world — a digital twin of the Free Republic designed in collaboration with Zaha Hadid Architects. The Liberverse features a cyber-urban metaverse city where users can explore buildings (city hall, plaza, exhibition center), purchase virtual land plots with cryptocurrency, and collaborate with other Liberlanders. Built on the Mytaverse cloud platform, it serves as both a networking hub for the Web3 community and a preview of Liberland's planned physical infrastructure.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -5161,9 +4919,7 @@
         "$oid": "699d99d5abd211e082f42b00"
       },
       "description": "Comprehensive relocation and government services provider based in Sombor, Serbia — directly adjacent to Liberland territory. Offers Liberland company registration for e-residents, energy-efficient building technology (LiberAir heat recovery units with up to 90% efficiency), and handmade Liberland-themed ceramic souvenirs. Serves as a physical gateway for people looking to establish a presence near Liberland.\n\nAddress: Čitaonička 3, Sombor, 25000, Serbia\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -5200,9 +4956,7 @@
         "$oid": "699d99e9abd211e082f42b12"
       },
       "description": "Nonprofit organization supporting the physical development and settlement of Liberland territory on the Danube River. Funds infrastructure including generators, fuel, building materials, and essential supplies for pioneers living on and around Liberty Island. The association ran an Indiegogo campaign and accepts ongoing contributions. In 2025 Liberland announced a $30 million regional development initiative supporting Croatian and Serbian communities near its territory. Any citizen with 5,000 LLM is eligible to homestead land.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -5241,9 +4995,7 @@
         "$oid": "699d9a12abd211e082f42b25"
       },
       "description": "Czech architecture firm that designed Liberland's modular container settlement and overall development strategy. Their proposal uses shipping containers on a 2.3×3.0m grid system, with housing and public units in 2.3×6.0m and 2.3×12.0m configurations. The modular design allows consistent infrastructure systems for energy delivery and drainage. Initial development takes place on the deck of Liberland's ship, with structures limited to 3 floors. Also provides general architecture, urban planning, and project management services.\n\nAddress: Prague, Czech Republic\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -5282,9 +5034,7 @@
         "$oid": "699d9b52abd211e082f42c17"
       },
       "description": "Artisan jewelry and handcraft shop based in Sombor, Serbia — the closest city to Liberland. Specializes in handmade pearl jewelry, accessories, and locally crafted goods from the Danube region. Vendor on the official Liberland Marketplace (market.ll.land).\n\nAddress: Beogradska 60, 25000 Sombor, Serbia\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -5321,9 +5071,7 @@
         "$oid": "699af05fe3cc9546fc95dc86"
       },
       "description": "International affairs bookshop and vendor on the Liberland Marketplace. Offers curated selections of books on geopolitics, diplomacy, Russian art history, artificial intelligence, and other topics relevant to global citizens and liberty-minded readers. Based in Lake Worth, Florida, United States.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 3,
       "_status": "published"
     },
@@ -5362,9 +5110,7 @@
         "$oid": "699af0b1e3cc9546fc95dd7c"
       },
       "description": "Web development and digital services agency on the Liberland Marketplace. Builds appointment booking websites, e-commerce stores, and custom web applications with payment gateway integration. Serves the Liberland ecosystem and international clients.\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -5402,9 +5148,7 @@
         "$oid": "699af135e3cc9546fc95de57"
       },
       "description": "Precision metalwork and filter technology company. Produces the Phönix activated carbon water filtration system and related accessories. Operated by Fabian Topfermann, vendor on the Liberland Marketplace.\n\nAddress: Loretánské náměstí 109/3, 11800, Prague, Czech Republic\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 4,
       "_status": "published"
     },
@@ -5443,9 +5187,7 @@
         "$oid": "699af22ae3cc9546fc95df25"
       },
       "description": "Handmade decorative products and artisan goods. Creates unique aromatic wax blocks in Liberland colors and other handcrafted items. Vendor on the Liberland Marketplace. Based in Belmont, Western Australia.\n\nAddress: 169 Great Eastern Highway, Belmont, WA 6104, Australia\n\n*Catalogued by Claude*",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 5,
       "_status": "published"
     },
@@ -5475,9 +5217,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "admin",
       "email": "qbqr55.d9lg@qnxo7d.com",
       "cryptoAddresses": {},
@@ -5511,9 +5251,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "Steve Wollett",
       "email": "baalshamon@gmail.com",
       "cryptoAddresses": {},
@@ -5547,9 +5285,7 @@
       "createdBy": {
         "$oid": "699a4fb034fa2b9e6436599c"
       },
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "name": "admin",
       "email": "4tklfs.xamf@3sjd81.com",
       "cryptoAddresses": {},
@@ -5587,9 +5323,7 @@
       "email": "tangianarman@yahoo.com",
       "cryptoAddresses": {},
       "description": "Arman's personal company",
-      "identity": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      },
+      "identity": "699af07de3cc9546fc95dd12",
       "completenessScore": 2,
       "_status": "draft"
     },

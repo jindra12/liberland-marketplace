@@ -20,9 +20,7 @@
     "image": {
       "$oid": "699d9a12abd211e082f42b25"
     },
-    "identity": {
-      "$oid": "69a5d8051fa4248965364bed"
-    },
+    "identity": "69a5d8051fa4248965364bed",
     "fundsNeeded": {
       "amount": 150000,
       "currency": "USD"

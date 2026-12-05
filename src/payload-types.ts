@@ -713,6 +713,7 @@ export interface Post {
   publishedAt?: string | null;
   authors?: (string | User)[] | null;
   completenessScore?: number | null;
+  hotScore?: number | null;
   populatedAuthors?:
     | {
         id?: string | null;
@@ -939,6 +940,10 @@ export interface Identity {
    * Supports Markdown with toolbar + preview. HTML is sanitized when rendered.
    */
   description?: string | null;
+  /**
+   * Content from these tribes also appears on this tribe's homepage, ranked a little below this tribe's own.
+   */
+  connectedTribes?: (string | Identity)[] | null;
   itemCount?: number | null;
   isSubscribed?: boolean | null;
   completenessScore?: number | null;
@@ -2910,6 +2915,7 @@ export interface PostsSelect<T extends boolean = true> {
   publishedAt?: T;
   authors?: T;
   completenessScore?: T;
+  hotScore?: T;
   populatedAuthors?:
     | T
     | {
@@ -3056,6 +3062,7 @@ export interface IdentitiesSelect<T extends boolean = true> {
   website?: T;
   image?: T;
   description?: T;
+  connectedTribes?: T;
   itemCount?: T;
   isSubscribed?: T;
   completenessScore?: T;
