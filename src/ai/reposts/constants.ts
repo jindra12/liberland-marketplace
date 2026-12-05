@@ -47,6 +47,7 @@ export const AI_REPOST_SOCIAL_DOMAINS = [
   'mergermarket.com',
   'morningstar.com',
   'nbcnews.com',
+  'newsletter.atlas.yachts',
   'news.ycombinator.com',
   'nikkei.com',
   'nytimes.com',
