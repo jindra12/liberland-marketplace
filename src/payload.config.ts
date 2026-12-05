@@ -53,6 +53,7 @@ import {
 import { hostedCheckoutGraphQLMutations, hostedCheckoutGraphQLQueries } from './payments/graphql'
 import { semanticSearchGraphQLQueries } from './ai/rag/graphql'
 import { userGraphQLMutations, userGraphQLQueries } from './graphql/users'
+import { companyOwnershipGraphQLMutations } from './graphql/companyOwnership'
 import { Reports } from './collections/Reports'
 import { InformationRequests } from './collections/InformationRequests'
 import { PoppyProtocolState } from './collections/PoppyProtocolState'
@@ -326,6 +327,7 @@ export default buildConfig({
       ...sellerOrderGraphQLMutations(graphQL, context),
       ...startupGraphQLMutations(graphQL, context),
       ...userGraphQLMutations(graphQL, context),
+      ...companyOwnershipGraphQLMutations(graphQL, context),
     }),
     queries: (graphQL, context) => ({
       ...hostedCheckoutGraphQLQueries(graphQL, context),
