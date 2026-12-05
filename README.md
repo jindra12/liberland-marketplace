@@ -31,6 +31,16 @@ It provides the collections, APIs, auth, payment, publishing, and syndication da
 
 ## Deployment
 
+### AI repost deduplication
+
+The bot compares a company's recent titles using Porter2 keyword stems before publishing.
+Numbers are retained, and partial keyword overlap alone never suppresses a post. Ambiguous
+paraphrases may publish twice; avoiding false suppression takes priority, with no extra AI calls.
+
+Duplicate checks and publication share a per-company `proper-lockfile` lock across Node workers
+on this host. Workers must share the temporary directory; independent hosts need a shared lock
+service before running publishers concurrently. MongoDB remains standalone.
+
 The repo includes deployment helpers for test installs and production rollout. See the scripts in the repository root for the current deployment flow.
 
 ### Database requirements
