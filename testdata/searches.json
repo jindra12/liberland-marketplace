@@ -12,9 +12,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "699af07de3cc9546fc95dd12"
-      }
+      "value": "699af07de3cc9546fc95dd12"
     },
     "meta": {
       "title": "Liberland"
@@ -36,9 +34,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "699af106e3cc9546fc95ddc3"
-      }
+      "value": "699af106e3cc9546fc95ddc3"
     },
     "meta": {
       "title": "Prospera"
@@ -60,9 +56,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "699af15ee3cc9546fc95deaf"
-      }
+      "value": "699af15ee3cc9546fc95deaf"
     },
     "meta": {},
     "categories": [],
@@ -81,9 +75,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "699af288e3cc9546fc95df9d"
-      }
+      "value": "699af288e3cc9546fc95df9d"
     },
     "meta": {},
     "categories": [],
@@ -102,9 +94,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "699af38ee3cc9546fc95e0e2"
-      }
+      "value": "699af38ee3cc9546fc95e0e2"
     },
     "meta": {},
     "categories": [],
@@ -144,9 +134,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "699af625e3cc9546fc95e5be"
-      }
+      "value": "699af625e3cc9546fc95e5be"
     },
     "meta": {},
     "categories": [],
@@ -312,9 +300,7 @@
     "priority": 0,
     "doc": {
       "relationTo": "identities",
-      "value": {
-        "$oid": "69a5d8051fa4248965364bed"
-      }
+      "value": "69a5d8051fa4248965364bed"
     },
     "meta": {
       "title": "Radical Longevity"

@@ -14,6 +14,7 @@ import {
   syncLastLikeAtAfterLikeChange,
   syncLastLikeAtAfterLikeDelete,
 } from '@/hooks/updateContentRankingSignals'
+import { syncPostHotScoreAfterLikeChange, syncPostHotScoreAfterLikeDelete } from '@/ranking/hooks'
 
 const updateLikeCount = async ({
   collectionSlug,
@@ -131,8 +132,16 @@ export const createLikeCollection = (collectionSlug: LikeableCollectionSlug): Co
       update: () => false,
     },
     hooks: {
-      afterChange: [buildLikeCountHook(collectionSlug), syncLastLikeAtAfterLikeChange(collectionSlug)],
-      afterDelete: [buildLikeCountDeleteHook(collectionSlug), syncLastLikeAtAfterLikeDelete(collectionSlug)],
+      afterChange: [
+        buildLikeCountHook(collectionSlug),
+        syncLastLikeAtAfterLikeChange(collectionSlug),
+        ...(collectionSlug === 'posts' ? [syncPostHotScoreAfterLikeChange] : []),
+      ],
+      afterDelete: [
+        buildLikeCountDeleteHook(collectionSlug),
+        syncLastLikeAtAfterLikeDelete(collectionSlug),
+        ...(collectionSlug === 'posts' ? [syncPostHotScoreAfterLikeDelete] : []),
+      ],
       beforeValidate: [setLikeActorKey],
     },
     indexes: [

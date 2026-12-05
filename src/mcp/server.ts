@@ -24,6 +24,7 @@ import {
   listShippingAddresses,
   preparePayment,
   saveShippingAddress,
+  transferCompany,
   unsubscribe,
   updateComment,
   updatePost,
@@ -601,6 +602,21 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
   )
 
   server.registerTool(
+    'transfer_company',
+    {
+      description:
+        'Administrators only: transfer a company to another user, with the products, jobs, and ventures under it that the previous owner created. Published and draft content stay as they are. Requires explicit confirmation.',
+      inputSchema: {
+        companyId: z.string().min(1),
+        newOwnerId: z.string().min(1),
+        confirmation: z.literal(true),
+      },
+    },
+    async (args) =>
+      result(await transferCompany(authorization, args.companyId, args.newOwnerId)),
+  )
+
+  server.registerTool(
     'like_entity',
     {
       description: 'Like or unlike a company, product, job, venture, identity, post, or comment.',
@@ -704,6 +720,7 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
           'update',
           'delete',
           'upload_media',
+          'transfer_company',
           'cart_get',
           'cart_add_item',
           'cart_set_item_quantity',

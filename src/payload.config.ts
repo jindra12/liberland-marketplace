@@ -39,6 +39,7 @@ import { Subscribers } from './collections/Subscribers'
 import { analyticsGraphQLMutations } from './graphql/analytics'
 import { sellerOrderGraphQLMutations, sellerOrderGraphQLQueries } from './graphql/sellerOrders'
 import { permissionsGraphQLQueries } from './graphql/permissions'
+import { tribeGraphQLQueries } from './graphql/tribes'
 import {
   companyPaymentGraphQLMutations,
   companyPaymentGraphQLQueries,
@@ -52,6 +53,7 @@ import {
 import { hostedCheckoutGraphQLMutations, hostedCheckoutGraphQLQueries } from './payments/graphql'
 import { semanticSearchGraphQLQueries } from './ai/rag/graphql'
 import { userGraphQLMutations, userGraphQLQueries } from './graphql/users'
+import { companyOwnershipGraphQLMutations } from './graphql/companyOwnership'
 import { Reports } from './collections/Reports'
 import { InformationRequests } from './collections/InformationRequests'
 import { PoppyProtocolState } from './collections/PoppyProtocolState'
@@ -325,6 +327,7 @@ export default buildConfig({
       ...sellerOrderGraphQLMutations(graphQL, context),
       ...startupGraphQLMutations(graphQL, context),
       ...userGraphQLMutations(graphQL, context),
+      ...companyOwnershipGraphQLMutations(graphQL, context),
     }),
     queries: (graphQL, context) => ({
       ...hostedCheckoutGraphQLQueries(graphQL, context),
@@ -334,6 +337,7 @@ export default buildConfig({
       ...permissionsGraphQLQueries(graphQL, context),
       ...sellerOrderGraphQLQueries(graphQL, context),
       ...userGraphQLQueries(graphQL, context),
+      ...tribeGraphQLQueries(graphQL, context),
     }),
   },
 })

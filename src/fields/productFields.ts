@@ -2,6 +2,7 @@ import { publicCompanyFilter } from '@/access/publicCompanyFilter'
 import { createdByField } from '@/fields/createdByField'
 import { completenessScoreField } from '@/fields/completenessScoreField'
 import { cryptoAddressesField } from '@/fields/cryptoAddressesField'
+import { galleryField } from '@/fields/galleryField'
 import { markdownField } from '@/fields/markdownField'
 import { notificationSubscriberCountField } from '@/fields/notificationSubscriberCountField'
 import { notificationSubscriptionStatusField } from '@/fields/notificationSubscriptionStatusField'
@@ -135,6 +136,7 @@ export const productFields: Field[] = [
     type: 'upload',
     relationTo: 'media',
   },
+  galleryField(),
   markdownField({
     name: 'description',
     label: 'Description',

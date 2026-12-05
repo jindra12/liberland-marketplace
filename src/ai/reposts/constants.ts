@@ -5,7 +5,8 @@ export const AI_REPOST_BATCH_DELAY_MS = 15_000
 export const AI_REPOST_FALLBACK_MIN_POSTS = 3
 export const AI_REPOST_BATCH_TIMEOUT_MS = 120_000
 export const AI_REPOST_SEARCH_TIMEOUT_MS = 15_000
-export const AI_REPOST_RECENT_WINDOW_MS = 5 * 60 * 60 * 1000
+/** Default for AI_REPOST_REFRESH_INTERVAL_SECONDS, which scripts/ai-repost-cron.sh also reads. */
+export const AI_REPOST_DEFAULT_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60
 
 export const AI_REPOST_SOCIAL_DOMAINS = [
   'apnews.com',
@@ -46,6 +47,7 @@ export const AI_REPOST_SOCIAL_DOMAINS = [
   'mergermarket.com',
   'morningstar.com',
   'nbcnews.com',
+  'newsletter.atlas.yachts',
   'news.ycombinator.com',
   'nikkei.com',
   'nytimes.com',

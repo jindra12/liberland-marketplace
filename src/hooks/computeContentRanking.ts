@@ -50,7 +50,7 @@ const isFilled = (value: unknown): boolean => {
   return true
 }
 
-const toDate = (value: string | Date | null | undefined): Date | null => {
+export const toDate = (value: string | Date | null | undefined): Date | null => {
   if (!value) {
     return null
   }
