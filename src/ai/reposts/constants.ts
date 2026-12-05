@@ -8,6 +8,73 @@ export const AI_REPOST_SEARCH_TIMEOUT_MS = 15_000
 /** Default for AI_REPOST_REFRESH_INTERVAL_SECONDS, which scripts/ai-repost-cron.sh also reads. */
 export const AI_REPOST_DEFAULT_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60
 
+/** How far back a new repost is compared against the company's existing posts. */
+export const AI_REPOST_DUPLICATE_WINDOW_MS = 60 * 24 * 60 * 60 * 1000
+export const AI_REPOST_DUPLICATE_SCAN_LIMIT = 200
+/** Share of the shorter title's keywords that must appear in the other title to count as the same story. */
+export const AI_REPOST_TITLE_SIMILARITY_THRESHOLD = 0.6
+/** Titles with fewer keywords than this only match when their keywords are identical. */
+export const AI_REPOST_TITLE_MIN_KEYWORDS = 3
+/** Filler and press-release verbs that say nothing about which story a title covers. */
+export const AI_REPOST_TITLE_STOPWORDS = [
+  'a',
+  'about',
+  'add',
+  'advance',
+  'an',
+  'and',
+  'announce',
+  'are',
+  'as',
+  'at',
+  'by',
+  'cover',
+  'discuss',
+  'examine',
+  'expand',
+  'explain',
+  'explore',
+  'for',
+  'from',
+  'has',
+  'have',
+  'highlight',
+  'how',
+  'in',
+  'introduce',
+  'into',
+  'is',
+  'it',
+  'its',
+  'latest',
+  'launch',
+  'new',
+  'news',
+  'now',
+  'of',
+  'offer',
+  'on',
+  'or',
+  'our',
+  'present',
+  'promote',
+  'provide',
+  'release',
+  'share',
+  'that',
+  'the',
+  'their',
+  'this',
+  'to',
+  'unveil',
+  'update',
+  'what',
+  'why',
+  'will',
+  'with',
+  'your',
+]
+
 export const AI_REPOST_SOCIAL_DOMAINS = [
   'apnews.com',
   'abcnews.go.com',
