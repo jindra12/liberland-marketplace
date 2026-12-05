@@ -790,6 +790,10 @@ export interface Company {
   paymentWebhookSecret?: string | null;
   image?: (string | null) | Media;
   /**
+   * Additional images shown after the main image, in this order (up to 40).
+   */
+  gallery?: (string | Media)[] | null;
+  /**
    * Supports Markdown with toolbar + preview. HTML is sanitized when rendered.
    */
   description?: string | null;
@@ -1051,6 +1055,10 @@ export interface Product {
     address?: string | null;
   };
   image?: (string | null) | Media;
+  /**
+   * Additional images shown after the main image, in this order (up to 40).
+   */
+  gallery?: (string | Media)[] | null;
   /**
    * Supports Markdown with toolbar + preview. HTML is sanitized when rendered.
    */
@@ -3110,6 +3118,7 @@ export interface CompaniesSelect<T extends boolean = true> {
   paymentWebhookUrl?: T;
   paymentWebhookSecret?: T;
   image?: T;
+  gallery?: T;
   description?: T;
   identity?: T;
   allowedIdentities?: T;
@@ -3582,6 +3591,7 @@ export interface ProductsSelect<T extends boolean = true> {
         address?: T;
       };
   image?: T;
+  gallery?: T;
   description?: T;
   properties?:
     | T

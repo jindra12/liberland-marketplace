@@ -1,3 +1,4 @@
 export const TEXT_INPUT_MAX_LENGTH = 100
 export const TEXTAREA_MAX_LENGTH = 50000
 export const URL_INPUT_MAX_LENGTH = 2048
+export const GALLERY_MAX_ROWS = 40
