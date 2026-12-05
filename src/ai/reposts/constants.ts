@@ -11,9 +11,7 @@ export const AI_REPOST_DEFAULT_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60
 /** How far back a new repost is compared against the company's existing posts. */
 export const AI_REPOST_DUPLICATE_WINDOW_MS = 60 * 24 * 60 * 60 * 1000
 export const AI_REPOST_DUPLICATE_SCAN_LIMIT = 200
-/** Share of the shorter title's keywords that must appear in the other title to count as the same story. */
-export const AI_REPOST_TITLE_SIMILARITY_THRESHOLD = 0.6
-/** Titles with fewer keywords than this only match when their keywords are identical. */
+/** Short, generic titles require an exact keyword match rather than containment. */
 export const AI_REPOST_TITLE_MIN_KEYWORDS = 3
 /** Filler and press-release verbs that say nothing about which story a title covers. */
 export const AI_REPOST_TITLE_STOPWORDS = [

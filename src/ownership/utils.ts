@@ -1,28 +1,17 @@
-import { createHash } from 'node:crypto'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-import { lock } from 'proper-lockfile'
 import { APIError, getDataLoader, type PayloadRequest } from 'payload'
 
 import { isAdminUser } from '@/access/admin'
 import type { Company } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
-import { COMPANY_CHILD_COLLECTIONS, OWNERSHIP_LOCK_STALE_MS } from './constants'
+import { acquireBackendLock } from '@/utilities/backendLock/utils'
+import { COMPANY_CHILD_COLLECTIONS } from './constants'
 import { pendingTransferSchema } from './schema'
 import type { CompanyOwnershipTransfer, OwnedCollection, PendingCompanyTransfer } from './types'
 
 /** Shared across Node workers on this backend host; proper-lockfile renews and recovers stale locks. */
 const acquireTransferLock = async (companyID: string, req: PayloadRequest) => {
-  const key = createHash('sha256')
-    .update(
-      `${req.payload.db.connection.host}:${req.payload.db.connection.port}:${req.payload.db.connection.name}:${companyID}`,
-    )
-    .digest('hex')
   try {
-    return await lock(path.join(tmpdir(), `marketplace-ownership-${key}`), {
-      realpath: false,
-      stale: OWNERSHIP_LOCK_STALE_MS,
-    })
+    return await acquireBackendLock(req.payload, `ownership:${companyID}`)
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ELOCKED') {
       throw new APIError(

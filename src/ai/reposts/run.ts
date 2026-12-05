@@ -4,6 +4,7 @@ import OpenAI from 'openai'
 import { randomUUID } from 'node:crypto'
 
 import type { User } from '@/payload-types'
+import { acquireBackendLock } from '@/utilities/backendLock/utils'
 
 import { AI_REPOST_BATCH_DELAY_MS, AI_REPOST_BATCH_SIZE } from './constants'
 import type { AiRepostCompany, AiRepostBatchPlan, AiSocialCandidate } from './types'
@@ -200,7 +201,7 @@ const uploadImage = async ({
   }
 }
 
-const createRepost = async ({
+const publishRepost = async ({
   candidate,
   company,
   decision,
@@ -300,6 +301,20 @@ const createRepost = async ({
   }
 
   return true
+}
+
+/** Keep the duplicate read and post creation in one critical section, including across cron/admin runs. */
+const createRepost = async (args: Parameters<typeof publishRepost>[0]): Promise<boolean> => {
+  const release = await acquireBackendLock(args.payload, `ai-publication:${args.company.id}`, {
+    retries: 60,
+    minTimeout: 250,
+    maxTimeout: 1000,
+  })
+  try {
+    return await publishRepost(args)
+  } finally {
+    await release()
+  }
 }
 
 const getCompaniesForAutoRepost = async (payload: Payload): Promise<AiRepostCompany[]> => {

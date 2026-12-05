@@ -1,0 +1,1 @@
+export const BACKEND_LOCK_STALE_MS = 30_000

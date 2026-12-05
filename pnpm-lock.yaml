@@ -228,6 +228,9 @@ importers:
       pm2:
         specifier: ^6.0.14
         version: 6.0.14(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      porter2:
+        specifier: ^2.0.0
+        version: 2.0.0
       prism-react-renderer:
         specifier: ^2.3.1
         version: 2.4.1(react@19.2.9)
@@ -8547,6 +8550,9 @@ packages:
   pony-cause@2.1.11:
     resolution: {integrity: sha512-M7LhCsdNbNgiLYiP4WjsfLUuFmCfnjdF6jKe2R9NKl4WFN+HZPGHJZ9lnLP7f9ZnKe3U9nuWD0szirmj+migUg==}
     engines: {node: '>=12.0.0'}
+
+  porter2@2.0.0:
+    resolution: {integrity: sha512-xPP5MpmapEh5sekPO/6TynotcXfIuLjPwPMybnew68QE2Wmf9+OJ7xuyRZy6VIthS8uh2PQIyq0wOeYgkmA8dA==}
 
   porto@0.2.35:
     resolution: {integrity: sha512-gu9FfjjvvYBgQXUHWTp6n3wkTxVtEcqFotM7i3GEZeoQbvLGbssAicCz6hFZ8+xggrJWwi/RLmbwNra50SMmUQ==}
@@ -21197,6 +21203,8 @@ snapshots:
   pngjs@5.0.0: {}
 
   pony-cause@2.1.11: {}
+
+  porter2@2.0.0: {}
 
   porto@0.2.35(@tanstack/react-query@5.81.5(react@19.2.9))(@types/react@19.2.9)(@wagmi/core@2.22.1(@tanstack/query-core@5.81.5)(@types/react@19.2.9)(immer@11.1.4)(react@19.2.9)(typescript@5.7.3)(use-sync-external-store@1.4.0(react@19.2.9))(viem@2.39.0(bufferutil@4.1.0)(typescript@5.7.3)(utf-8-validate@6.0.6)(zod@4.3.6)))(immer@11.1.4)(react@19.2.9)(typescript@5.7.3)(use-sync-external-store@1.4.0(react@19.2.9))(viem@2.39.0(bufferutil@4.1.0)(typescript@5.7.3)(utf-8-validate@6.0.6)(zod@4.3.6))(wagmi@2.19.5(@tanstack/query-core@5.81.5)(@tanstack/react-query@5.81.5(react@19.2.9))(@types/react@19.2.9)(@vercel/blob@1.0.2)(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(immer@11.1.4)(react@19.2.9)(typescript@5.7.3)(utf-8-validate@6.0.6)(viem@2.39.0(bufferutil@4.1.0)(typescript@5.7.3)(utf-8-validate@6.0.6)(zod@3.25.75))(zod@3.25.75)):
     dependencies:

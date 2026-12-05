@@ -1,54 +1,31 @@
 import type { Payload, PayloadRequest } from 'payload'
+import { stem } from 'porter2'
 
 import {
   AI_REPOST_DUPLICATE_SCAN_LIMIT,
   AI_REPOST_DUPLICATE_WINDOW_MS,
   AI_REPOST_TITLE_MIN_KEYWORDS,
-  AI_REPOST_TITLE_SIMILARITY_THRESHOLD,
   AI_REPOST_TITLE_STOPWORDS,
 } from './constants'
-
-/** Folds common English inflections together, so "partners" and "partnership" compare equal. */
-const stemKeyword = (word: string): string => {
-  let stem = word
-
-  if (stem.length > 6 && stem.endsWith('ship')) {
-    stem = stem.slice(0, -4)
-  } else if (stem.length > 4 && stem.endsWith('ies')) {
-    stem = `${stem.slice(0, -3)}y`
-  } else if (stem.length > 5 && stem.endsWith('ing')) {
-    stem = stem.slice(0, -3)
-  } else if (stem.length > 4 && stem.endsWith('ed')) {
-    stem = stem.slice(0, -2)
-  } else if (stem.length > 3 && stem.endsWith('s') && !stem.endsWith('ss')) {
-    stem = stem.slice(0, -1)
-  }
-
-  if (stem.length > 4 && stem.endsWith('e')) {
-    stem = stem.slice(0, -1)
-  }
-
-  return stem
-}
 
 const splitWords = (value: string): string[] => {
   return value
     .normalize('NFKD')
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((word) => word.length > 1)
+    .filter(Boolean)
 }
 
-const STOPWORD_STEMS = new Set(AI_REPOST_TITLE_STOPWORDS.map(stemKeyword))
+const STOPWORD_STEMS = new Set(AI_REPOST_TITLE_STOPWORDS.map(stem))
 
 /** The words of a title that identify its story: no filler, no press-release verbs, no company name. */
 export const getTitleKeywords = (title: string, companyName = ''): Set<string> => {
-  const companyStems = new Set(splitWords(companyName).map(stemKeyword))
+  const companyStems = new Set(splitWords(companyName).map(stem))
 
   return new Set(
     splitWords(title)
-      .map(stemKeyword)
-      .filter((stem) => !STOPWORD_STEMS.has(stem) && !companyStems.has(stem)),
+      .map(stem)
+      .filter((keyword) => !STOPWORD_STEMS.has(keyword) && !companyStems.has(keyword)),
   )
 }
 
@@ -66,7 +43,9 @@ export const areKeywordSetsSimilar = (left: Set<string>, right: Set<string>): bo
     return shared === smaller.size && smaller.size === larger.size
   }
 
-  return shared / smaller.size >= AI_REPOST_TITLE_SIMILARITY_THRESHOLD
+  // Partial overlap cannot distinguish a new partner or release from a reworded story.
+  // Prefer publishing an ambiguous title over silently dropping a genuine announcement.
+  return shared === smaller.size
 }
 
 export const isSameStoryTitle = ({
@@ -78,7 +57,10 @@ export const isSameStoryTitle = ({
   left: string
   right: string
 }): boolean => {
-  return areKeywordSetsSimilar(getTitleKeywords(left, companyName), getTitleKeywords(right, companyName))
+  return areKeywordSetsSimilar(
+    getTitleKeywords(left, companyName),
+    getTitleKeywords(right, companyName),
+  )
 }
 
 /**
@@ -138,5 +120,7 @@ export const findRecentSameStoryPost = async ({
     return candidateKeywords.some((keywords) => areKeywordSetsSimilar(keywords, postKeywords))
   })
 
-  return match && typeof match.title === 'string' ? { id: String(match.id), title: match.title } : null
+  return match && typeof match.title === 'string'
+    ? { id: String(match.id), title: match.title }
+    : null
 }
