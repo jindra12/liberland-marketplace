@@ -82,6 +82,12 @@ export const Companies: CollectionConfig = {
   },
   fields: [
     createdByField,
+    {
+      name: 'ownershipTransfer',
+      type: 'json',
+      admin: { hidden: true },
+      access: { create: () => false, read: () => false, update: () => false },
+    },
     serverURLField(),
     {
       name: 'isPrivate',

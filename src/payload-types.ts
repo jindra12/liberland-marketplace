@@ -740,6 +740,15 @@ export interface Post {
 export interface Company {
   id: string;
   createdBy?: (string | null) | User;
+  ownershipTransfer?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Read from NEXT_PUBLIC_SERVER_URL (fallback: http://localhost:3001).
    */
@@ -3073,6 +3082,7 @@ export interface IdentitiesSelect<T extends boolean = true> {
  */
 export interface CompaniesSelect<T extends boolean = true> {
   createdBy?: T;
+  ownershipTransfer?: T;
   serverURL?: T;
   isPrivate?: T;
   noAutoPost?: T;

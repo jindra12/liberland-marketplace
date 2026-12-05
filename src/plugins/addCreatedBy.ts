@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook, CollectionConfig, Config } from 'paylo
 
 import { createdByField } from '@/fields/createdByField'
 import { onlyOwnVersionsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
+import { guardCompanyOwnershipChange, guardCompanyOwnershipDelete } from '@/ownership/hooks'
 
 const getRelationshipID = (value: unknown): string | null => {
   if (!value) return null
@@ -62,6 +63,11 @@ export const protectHistoricalVersions = (config: Config): Config => ({
   ...config,
   collections: config.collections?.map((collection) => ({
     ...collection,
+    hooks: {
+      ...collection.hooks,
+      beforeChange: [guardCompanyOwnershipChange, ...(collection.hooks?.beforeChange ?? [])],
+      beforeDelete: [guardCompanyOwnershipDelete, ...(collection.hooks?.beforeDelete ?? [])],
+    },
     access: {
       ...collection.access,
       ...(collection.versions ? { readVersions: onlyOwnVersionsOrAdmin } : {}),

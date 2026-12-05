@@ -82,6 +82,15 @@ to its matching cart. The secret is returned on creation only; keep it private.
 The frontend and MCP cart tools supply this header automatically. Deploy both
 frontend and backend updates together.
 
+## Company ownership transfers
+
+Admins use `transferCompanyOwnership` or MCP `transfer_company`. An interrupted transfer
+keeps its plan in MongoDB: retry the same company and recipient to finish it. Pending
+transfers block listing edits and deletion, and reject a different recipient.
+Published content and pending drafts are preserved. This is resumable, not a database transaction.
+Transfer workers must share one host and temporary directory for the process lock;
+independent hosts need distributed locking before serving transfers from both.
+
 ## Thirdweb order checkout
 
 Normal checkout offers direct ETH or Thirdweb crypto/card payment for Ethereum-compatible
