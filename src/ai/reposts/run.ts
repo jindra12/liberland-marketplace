@@ -186,7 +186,9 @@ const uploadImage = async ({
       file: {
         data: fileBuffer,
         mimetype: uploadType.mimeType,
-        name: `ai-repost-image.${uploadType.extension}`,
+        // Unique per upload: Payload writes the file before it saves the record, so two
+        // concurrent uploads that both want the next free "ai-repost-image-N" overwrite each other.
+        name: `ai-repost-image-${randomUUID()}.${uploadType.extension}`,
         size: fileBuffer.byteLength,
       },
       draft: false,

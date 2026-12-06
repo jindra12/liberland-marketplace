@@ -77,6 +77,46 @@ describe('AI repost run integrity', () => {
     expect(fixture.posts).toHaveLength(1)
   })
 
+  it('gives every uploaded image its own file name', async () => {
+    const fixture = createRepostFixture('https://news.example/image.svg')
+    const [plan] = fixture.plans
+    vi.mocked(discoverBatchRepostPlans).mockResolvedValue([
+      plan,
+      {
+        ...plan,
+        candidate: {
+          ...plan.candidate,
+          title: 'Company opens a second warehouse in Lisbon',
+          url: 'https://news.example/second-article',
+        },
+        decision: {
+          ...plan.decision,
+          title: 'Company opens a second warehouse in Lisbon',
+          url: 'https://news.example/second-article',
+        },
+      },
+    ])
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockImplementation(
+          async () =>
+            new Response(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" /></svg>',
+              { headers: { 'content-type': 'image/svg+xml' } },
+            ),
+        ),
+    )
+    await runAiRepostCycle({ payload: fixture.payload })
+    const fileNames = fixture.payload.create.mock.calls
+      .filter(([options]) => options.collection === 'media')
+      .map(([options]) => options.file?.name)
+    expect(fixture.posts).toHaveLength(2)
+    expect(fileNames).toHaveLength(2)
+    expect(new Set(fileNames).size).toBe(2)
+  })
+
   it('does not publish the same company article again on the next scan', async () => {
     const fixture = createRepostFixture()
     await runAiRepostCycle({ payload: fixture.payload })
