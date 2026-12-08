@@ -4,6 +4,7 @@ import type { McpGraphQLResult, McpJsonObject, McpJsonValue } from './types'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { PayloadRequest, SanitizedConfig } from 'payload'
 import { configToSchema } from '@payloadcms/graphql'
+import { isObjectType } from 'graphql'
 import { createHandler } from 'graphql-http/lib/use/fetch'
 import { getServerSideURL } from '@/utilities/getURL'
 import { CART_SECRET_HEADER } from '@/security/constants'
@@ -36,6 +37,13 @@ export const getGraphQLArgumentType = async (options: {
     throw new Error(`The backend does not expose ${options.field}(${options.argument}).`)
   }
   return input.type.toString()
+}
+
+/** Whether a generated GraphQL object type has a field, e.g. `_status` on collections with drafts. */
+export const hasGraphQLField = async (options: { type: string; field: string }): Promise<boolean> => {
+  const { schema } = getSchema(await config)
+  const type = schema.getType(options.type)
+  return isObjectType(type) && options.field in type.getFields()
 }
 
 export const withMcpAccountRequest = <T>(

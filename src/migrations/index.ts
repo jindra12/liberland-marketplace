@@ -3,6 +3,8 @@ import * as migration_20260426_130000_migrate_media_from_vercel_blob from './202
 import * as migration_20260627_103000_create_default_bot_user from './20260627_103000_create_default_bot_user';
 import * as migration_20261204_120000_backfill_post_hot_score from './20261204_120000_backfill_post_hot_score';
 import * as migration_20261204_150000_migrate_legacy_tribe_ids from './20261204_150000_migrate_legacy_tribe_ids';
+import * as migration_20261208_120000_recount_content_counters from './20261208_120000_recount_content_counters';
+import * as migration_20261208_130000_backfill_company_is_private from './20261208_130000_backfill_company_is_private';
 
 export const migrations = [
   {
@@ -29,5 +31,15 @@ export const migrations = [
     up: migration_20261204_150000_migrate_legacy_tribe_ids.up,
     down: migration_20261204_150000_migrate_legacy_tribe_ids.down,
     name: '20261204_150000_migrate_legacy_tribe_ids'
+  },
+  {
+    up: migration_20261208_120000_recount_content_counters.up,
+    down: migration_20261208_120000_recount_content_counters.down,
+    name: '20261208_120000_recount_content_counters'
+  },
+  {
+    up: migration_20261208_130000_backfill_company_is_private.up,
+    down: migration_20261208_130000_backfill_company_is_private.down,
+    name: '20261208_130000_backfill_company_is_private'
   },
 ];

@@ -3,6 +3,7 @@ import { GRAPHQL_POST } from '@payloadcms/next/routes'
 import { ObjectId } from 'mongodb'
 import { createLocalReq } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
+import { up as backfillCompanyIsPrivate } from '@/migrations/20261208_130000_backfill_company_is_private'
 import { OAUTH_SCOPES } from '@/security/constants'
 import { createMongoSecurityFixture, registerMongoOAuthGrant } from './mongo/utils'
 
@@ -236,6 +237,39 @@ describe('Marketplace authentication, search and draft workflows', () => {
   it('does not turn unsupported JSON predicates into an unrestricted search', async () => {
     const result = await search('{ doc: { value: { isPrivate: false, unsupported: true } } }')
     expect(result.errors?.length).toBeGreaterThan(0)
+  })
+
+  it('accepts products under an imported company that has no stored isPrivate, then backfills it', async () => {
+    const ownerID = new ObjectId()
+    const companyID = new ObjectId()
+    const tribeID = new ObjectId()
+    await payload.db.collections.users.collection.insertOne({
+      _id: ownerID,
+      email: `${ownerID}@example.test`,
+      name: 'Imported owner',
+      role: ['user'],
+      emailVerified: true,
+    })
+    await payload.db.collections.identities.collection.insertOne({ _id: tribeID, name: 'Imported tribe' })
+    await payload.db.collections.companies.collection.insertOne({
+      _id: companyID,
+      name: 'Imported company',
+      createdBy: ownerID,
+      identity: tribeID,
+      _status: 'published',
+    })
+    const owner = await payload.findByID({ collection: 'users', id: ownerID.toHexString() })
+    const req = await createLocalReq({ user: { ...owner, collection: 'users' } }, payload)
+    const product = await payload.create({
+      collection: 'products',
+      data: { name: 'Imported product', company: companyID.toHexString(), _status: 'published' },
+      overrideAccess: false,
+      req,
+    })
+    expect(product.name).toBe('Imported product')
+    await backfillCompanyIsPrivate({ payload, req: await createLocalReq({}, payload) })
+    const stored = await payload.db.collections.companies.collection.findOne({ _id: companyID })
+    expect(stored?.isPrivate).toBe(false)
   })
 
   it('lets the creator finish an autosaved company-less draft without granting another user access', async () => {

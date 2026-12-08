@@ -10,7 +10,7 @@ export const publicSitemapWhere = (
     ...(['identities', 'comments'].includes(collection)
       ? []
       : [{ _status: { equals: 'published' } }]),
-    ...(collection === 'companies' ? [{ isPrivate: { equals: false } }] : []),
+    ...(collection === 'companies' ? [{ isPrivate: { not_equals: true } }] : []),
     ...(after ? [{ id: { greater_than: after } }] : []),
   ],
 })

@@ -1,5 +1,7 @@
 import type { DateField, Field, NumberField } from 'payload'
 
+import { keepStoredCounter } from '@/hooks/keepStoredCounter'
+
 type ContentRankingFieldOptions = {
   includeSubscriberCount?: boolean
 }
@@ -17,6 +19,9 @@ const lastLikeAtField: DateField = {
     create: () => false,
     update: () => false,
   },
+  hooks: {
+    beforeChange: [keepStoredCounter],
+  },
 }
 
 const subscriberCountField: NumberField = {
@@ -28,6 +33,9 @@ const subscriberCountField: NumberField = {
   access: {
     create: () => false,
     update: () => false,
+  },
+  hooks: {
+    beforeChange: [keepStoredCounter],
   },
 }
 

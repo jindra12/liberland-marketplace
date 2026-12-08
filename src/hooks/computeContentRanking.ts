@@ -1,4 +1,5 @@
-import type { CollectionBeforeChangeHook } from 'payload'
+import pick from 'lodash/pick.js'
+import type { CollectionBeforeChangeHook, CollectionSlug, PayloadRequest } from 'payload'
 
 type RankingSource = {
   completenessScore?: number | null
@@ -19,6 +20,7 @@ type ContentRankingHookConfig = {
 
 const MS_PER_HOUR = 60 * 60 * 1000
 const HALF_LIFE_HOURS = 72
+const STORED_COUNTER_FIELDS = ['lastLikeAt', 'likeCount', 'purchaseCount', 'subscriberCount'] as const
 
 const getFieldValue = (source: Record<string, unknown> | undefined, path: string): unknown => {
   if (!source) {
@@ -102,15 +104,42 @@ export const calculateContentRankScore = ({
   )
 }
 
+/**
+ * Counters change in place in the database, so on a save they are read from the stored document:
+ * `originalDoc` comes from the latest version on collections with drafts and can be far behind.
+ */
+const readStoredCounters = async ({
+  collection,
+  id,
+  req,
+}: {
+  collection: CollectionSlug
+  id: string
+  req: PayloadRequest
+}): Promise<RankingSource> => {
+  const stored = await req.payload.db.findOne<RankingSource & { id: string }>({
+    collection,
+    req,
+    where: { id: { equals: id } },
+  })
+
+  return stored ? pick(stored, STORED_COUNTER_FIELDS) : {}
+}
+
 export const computeContentRanking =
   ({
     fieldPaths,
     includeSubscriberCount = true,
   }: ContentRankingHookConfig): CollectionBeforeChangeHook =>
-  ({ data, originalDoc }) => {
+  async ({ collection, data, operation, originalDoc, req }) => {
+    const storedCounters =
+      operation === 'update' && originalDoc?.id
+        ? await readStoredCounters({ collection: collection.slug, id: String(originalDoc.id), req })
+        : {}
     const source = {
       ...(originalDoc && typeof originalDoc === 'object' ? (originalDoc as Record<string, unknown>) : {}),
       ...(data && typeof data === 'object' ? (data as Record<string, unknown>) : {}),
+      ...storedCounters,
     }
 
     const completenessScore = fieldPaths.reduce((score, path) => {

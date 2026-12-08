@@ -4,7 +4,7 @@ import type { AccessUser } from './types'
 
 const publicCompanyWhere: Where = {
   isPrivate: {
-    equals: false,
+    not_equals: true,
   },
 }
 

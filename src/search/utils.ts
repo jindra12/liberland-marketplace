@@ -4,7 +4,7 @@ import { searchRelationshipFilterSchema } from './schema'
 const publicCompanySearchFilter = async (req: PayloadRequest): Promise<Where> => {
   const companies = await req.payload.find({
     collection: 'companies',
-    where: { isPrivate: { equals: false } },
+    where: { isPrivate: { not_equals: true } },
     select: { name: true },
     depth: 0,
     draft: false,

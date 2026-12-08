@@ -2,6 +2,7 @@ import type { CheckboxField, Field, NumberField } from 'payload'
 
 import type { LikeableCollectionSlug } from './constants'
 import { createContentRankingFields } from '@/fields/contentRankingFields'
+import { keepStoredCounter } from '@/hooks/keepStoredCounter'
 import { getCachedLikedTargetIDs, getLikeActorKey, getLikeTargetID } from './utils'
 
 const likeCountField: NumberField = {
@@ -15,6 +16,9 @@ const likeCountField: NumberField = {
   access: {
     create: () => false,
     update: () => false,
+  },
+  hooks: {
+    beforeChange: [keepStoredCounter],
   },
 }
 
