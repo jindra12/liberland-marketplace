@@ -7,8 +7,20 @@ import type { User } from '@/payload-types'
 import { acquireBackendLock } from '@/utilities/backendLock/utils'
 
 import { AI_REPOST_BATCH_DELAY_MS, AI_REPOST_BATCH_SIZE } from './constants'
-import type { AiRepostCompany, AiRepostBatchPlan, AiSocialCandidate } from './types'
-import { buildRepostContent, discoverBatchRepostPlans, discoverFallbackPosts } from './utils'
+import type {
+  AiRepostBatchPlan,
+  AiRepostBatchResult,
+  AiRepostCompany,
+  AiRepostDiscoveryOutcome,
+  AiSocialCandidate,
+} from './types'
+import {
+  buildRepostContent,
+  discoverBatchRepostPlans,
+  discoverFallbackPosts,
+  isCandidateAboutCompany,
+  toPostTitle,
+} from './utils'
 import { fetchPublicResource } from '@/security/utils'
 import { PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
 import { buildAiPublicationKey } from './publicationUtils'
@@ -276,7 +288,7 @@ const publishRepost = async ({
     },
     repost: candidate.url,
     slug: getUniquePostSlug(decision.title, company.id),
-    title: decision.title,
+    title: toPostTitle(decision.title),
   } satisfies Parameters<typeof payload.create>[0]['data'] & {
     repost: string
   }
@@ -317,6 +329,48 @@ const createRepost = async (args: Parameters<typeof publishRepost>[0]): Promise<
   }
 }
 
+/** One failed discovery request (an OpenAI timeout, rate limit or invalid response) must not discard the whole run. */
+const discoverSafely = async ({
+  context,
+  discover,
+  label,
+}: {
+  context: Record<string, unknown>
+  discover: () => Promise<AiRepostBatchResult[]>
+  label: string
+}): Promise<AiRepostDiscoveryOutcome> => {
+  try {
+    return { error: null, results: await discover() }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    console.error(`[ai-reposts] ${label} failed`, { ...context, error: message })
+
+    return { error: message, results: [] }
+  }
+}
+
+const isAboutCompany = ({
+  candidate,
+  company,
+}: {
+  candidate: AiSocialCandidate
+  company: AiRepostCompany
+}): boolean => {
+  if (isCandidateAboutCompany({ candidate, company })) {
+    return true
+  }
+
+  console.info('[ai-reposts] skipped a result that is not about its company', {
+    companyID: company.id,
+    companyName: company.name,
+    title: candidate.title,
+    url: candidate.url,
+  })
+
+  return false
+}
+
 const getCompaniesForAutoRepost = async (payload: Payload): Promise<AiRepostCompany[]> => {
   const result = await payload.find({
     collection: 'companies',
@@ -342,6 +396,7 @@ export const runAiRepostCycle = async ({
 }): Promise<{
   created: number
   companiesScanned: number
+  failedDiscoveries: number
   skipped: boolean
   skippedReason: string | null
 }> => {
@@ -349,6 +404,7 @@ export const runAiRepostCycle = async ({
     return {
       created: 0,
       companiesScanned: 0,
+      failedDiscoveries: 0,
       skipped: true,
       skippedReason: 'missing-chatgpt-key',
     }
@@ -360,6 +416,7 @@ export const runAiRepostCycle = async ({
     return {
       created: 0,
       companiesScanned: 0,
+      failedDiscoveries: 0,
       skipped: true,
       skippedReason: 'missing-chatgpt-key',
     }
@@ -372,6 +429,7 @@ export const runAiRepostCycle = async ({
     return {
       created: 0,
       companiesScanned: companies.length,
+      failedDiscoveries: 0,
       skipped: true,
       skippedReason: 'missing-bot-credentials',
     }
@@ -385,10 +443,12 @@ export const runAiRepostCycle = async ({
         await waitForBatchDelay()
       }
 
-      const plans = await discoverBatchRepostPlans({
-        client: openai,
-        companies: companyBatch,
+      const discovery = await discoverSafely({
+        context: { batchIndex, companyIDs: companyBatch.map((company) => company.id) },
+        discover: () => discoverBatchRepostPlans({ client: openai, companies: companyBatch }),
+        label: 'batch discovery',
       })
+      const plans = discovery.results
 
       const companyByID = companyBatch.reduce<Record<string, AiRepostCompany>>(
         (accumulator, company) => {
@@ -408,7 +468,8 @@ export const runAiRepostCycle = async ({
             decision.concernFlags.some(
               (flag) => !isFallback || flag !== 'evergreen_company_profile',
             ) ||
-            (!isFallback && decision.qualityScore < 70)
+            (!isFallback && decision.qualityScore < 70) ||
+            !isAboutCompany({ candidate, company })
           ) {
             return 0
           }
@@ -431,19 +492,33 @@ export const runAiRepostCycle = async ({
         {
           created: createdPosts.reduce<number>((sum, value) => sum + value, 0),
           discovered: plans.length,
+          error: discovery.error,
         },
       ]
     },
-    Promise.resolve([] as Array<{ created: number; discovered: number }>),
+    Promise.resolve([] as Array<{ created: number; discovered: number; error: string | null }>),
   )
 
   const created = batchResults.reduce<number>((sum, result) => sum + result.created, 0)
   const discovered = batchResults.reduce<number>((sum, result) => sum + result.discovered, 0)
-  const fallbackPosts =
-    created === 0 ? await discoverFallbackPosts({ client: openai, companies }) : []
+  const fallback =
+    created === 0
+      ? await discoverSafely({
+          context: { companiesScanned: companies.length },
+          discover: () => discoverFallbackPosts({ client: openai, companies }),
+          label: 'fallback discovery',
+        })
+      : null
+  const fallbackPosts = fallback?.results ?? []
+  const discoveryErrors = [
+    ...batchResults.map((result) => result.error),
+    ...(fallback ? [fallback.error] : []),
+  ]
+  const failedDiscoveries = discoveryErrors.filter((error): error is string => error !== null)
   console.info('[ai-reposts] discovery summary', {
     companiesScanned: companies.length,
     discovered,
+    failedDiscoveries: failedDiscoveries.length,
     regularCreated: created,
     fallbackPosts: fallbackPosts.length,
   })
@@ -457,7 +532,8 @@ export const runAiRepostCycle = async ({
     }
     if (
       !fallbackPost.decision.shouldRepost ||
-      fallbackPost.decision.concernFlags.some((flag) => flag !== 'evergreen_company_profile')
+      fallbackPost.decision.concernFlags.some((flag) => flag !== 'evergreen_company_profile') ||
+      !isAboutCompany({ candidate: fallbackPost.candidate, company: fallbackCompany })
     ) {
       return count
     }
@@ -474,9 +550,17 @@ export const runAiRepostCycle = async ({
     return createdFallback ? count + 1 : count
   }, Promise.resolve(0))
 
+  // Report a run in which no discovery request succeeded as failed, so the cron script retries it.
+  if (discoveryErrors.length > 0 && failedDiscoveries.length === discoveryErrors.length) {
+    throw new Error(
+      `Every AI repost discovery request failed: ${failedDiscoveries[failedDiscoveries.length - 1]}`,
+    )
+  }
+
   return {
     created: created + fallbackCreated,
     companiesScanned: companies.length,
+    failedDiscoveries: failedDiscoveries.length,
     skipped: false,
     skippedReason: null,
   }

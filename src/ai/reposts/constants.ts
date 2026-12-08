@@ -8,6 +8,42 @@ export const AI_REPOST_SEARCH_TIMEOUT_MS = 15_000
 /** Default for AI_REPOST_REFRESH_INTERVAL_SECONDS, which scripts/ai-repost-cron.sh also reads. */
 export const AI_REPOST_DEFAULT_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60
 
+/** Shorter company names (after dropping legal forms) are too generic to prove that a page is about the company. */
+export const AI_REPOST_COMPANY_NAME_MIN_LENGTH = 3
+/** A handle such as "luxtagofficial" only counts as the company "LuxTag" when the name is at least this long. */
+export const AI_REPOST_COMPANY_HANDLE_MIN_LENGTH = 6
+/** Legal forms written without separators ("s.r.o." is "sro"); a page names "Acme" rather than "Acme Ltd.". */
+export const AI_REPOST_COMPANY_LEGAL_FORMS = [
+  'ab',
+  'ag',
+  'as',
+  'bv',
+  'co',
+  'company',
+  'corp',
+  'corporation',
+  'doo',
+  'gmbh',
+  'inc',
+  'incorporated',
+  'kft',
+  'limited',
+  'llc',
+  'llp',
+  'ltd',
+  'nv',
+  'oy',
+  'plc',
+  'pte',
+  'pty',
+  'sa',
+  'sarl',
+  'sas',
+  'spa',
+  'srl',
+  'sro',
+]
+
 /** How far back a new repost is compared against the company's existing posts. */
 export const AI_REPOST_DUPLICATE_WINDOW_MS = 60 * 24 * 60 * 60 * 1000
 export const AI_REPOST_DUPLICATE_SCAN_LIMIT = 200

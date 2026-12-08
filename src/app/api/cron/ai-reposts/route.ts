@@ -58,6 +58,35 @@ const runAiRepostJob = async (trigger: 'admin' | 'cron'): Promise<Response> => {
   }
 }
 
+/**
+ * Whether this server process is already running the job. A run outlives a cron request that timed out, so a
+ * retried request (or an administrator's) must not start a second run that competes for the same OpenAI quota.
+ */
+let isRunInProgress = false
+
+const runAiRepostJobOnce = async (trigger: 'admin' | 'cron'): Promise<Response> => {
+  if (isRunInProgress) {
+    const result = {
+      created: 0,
+      companiesScanned: 0,
+      skipped: true,
+      skippedReason: 'already-running',
+    } as const
+
+    console.info('[ai-reposts] run skipped', { ...result, trigger })
+
+    return Response.json(result)
+  }
+
+  isRunInProgress = true
+
+  try {
+    return await runAiRepostJob(trigger)
+  } finally {
+    isRunInProgress = false
+  }
+}
+
 export const GET = async (request: Request): Promise<Response> => {
   if (!getCronSecret()) {
     return Response.json(
@@ -70,7 +99,7 @@ export const GET = async (request: Request): Promise<Response> => {
     return Response.json({ error: 'Unauthorized.' }, { status: 401 })
   }
 
-  return runAiRepostJob('cron')
+  return runAiRepostJobOnce('cron')
 }
 
 export const POST = async (request: Request): Promise<Response> => {
@@ -78,5 +107,5 @@ export const POST = async (request: Request): Promise<Response> => {
     return Response.json({ error: 'Admin access required.' }, { status: 403 })
   }
 
-  return runAiRepostJob('admin')
+  return runAiRepostJobOnce('admin')
 }

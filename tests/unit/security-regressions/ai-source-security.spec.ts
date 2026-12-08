@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { discoverFallbackPosts } from '@/ai/reposts/utils'
-import { PUBLIC_FETCH_TIMEOUT_MS } from '@/security/constants'
+import { discoverBatchRepostPlans, discoverFallbackPosts } from '@/ai/reposts/utils'
+import type { AiRepostDiscoveryClient } from '@/ai/reposts/utils'
+import { PUBLIC_FETCH_MAX_BYTES, PUBLIC_FETCH_TIMEOUT_MS } from '@/security/constants'
 import { createDiscoveryClient } from './ai/utils'
 vi.mock('node:dns/promises', () => ({
   lookup: async () => [{ address: '93.184.216.34', family: 4 }],
@@ -68,5 +69,74 @@ describe('AI repost source boundaries', () => {
       deadline.abort()
       await work
     }
+  })
+
+  it("does not keep the model's own words for an unfetchable source outside the company website", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>().mockRejectedValue(new TypeError('fetch failed')),
+    )
+    const results = await discoverFallbackPosts({
+      client: createDiscoveryClient('https://urbanflo.co/blog/solar-hot-water-for-apartments', {
+        title: 'Saffron Finance expands into solar water heating',
+      }),
+      companies: [
+        { id: 'eligible-company', name: 'Saffron Finance', website: 'https://saffron.finance' },
+      ],
+    })
+    // The company's own website stays usable even when its page cannot be fetched.
+    expect(results.map((result) => result.candidate.url)).toEqual(['https://saffron.finance/'])
+  })
+
+  it.each([
+    ['is unreachable', async () => Promise.reject(new TypeError('fetch failed'))],
+    [
+      'is larger than the fetch budget',
+      async () =>
+        new Response('x'.repeat(PUBLIC_FETCH_MAX_BYTES + 1), {
+          headers: { 'content-type': 'text/html' },
+        }),
+    ],
+  ])('keeps the other results of a batch when one source %s', async (_, failingSource) => {
+    const publishedAt = new Date().toISOString()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>().mockImplementation(async (input) =>
+        new Request(input).url.startsWith('https://broken-source.example/')
+          ? failingSource()
+          : new Response(
+              `<html><head><title>Reachable Labs ships version 2</title><meta property="article:published_time" content="${publishedAt}"></head></html>`,
+              { headers: { 'content-type': 'text/html' } },
+            ),
+      ),
+    )
+    const plan = {
+      concernFlags: [],
+      description: 'A recent company update.',
+      qualityScore: 90,
+      reason: 'Recent company update.',
+      shouldRepost: true,
+      title: 'Company update',
+    }
+    const client: AiRepostDiscoveryClient = {
+      responses: {
+        parse: async () => ({
+          output_parsed: {
+            items: [
+              { ...plan, companyId: 'broken', url: 'https://broken-source.example/news' },
+              { ...plan, companyId: 'reachable', url: 'https://reachable.example/news' },
+            ],
+          },
+        }),
+      },
+    }
+    const results = await discoverBatchRepostPlans({
+      client,
+      companies: [
+        { id: 'broken', name: 'Broken Source', website: 'https://broken-source.example' },
+        { id: 'reachable', name: 'Reachable Labs', website: 'https://reachable.example' },
+      ],
+    })
+    expect(results.map((result) => result.companyId)).toEqual(['reachable'])
   })
 })
