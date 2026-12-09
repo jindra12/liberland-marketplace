@@ -14,10 +14,12 @@ import {
   AI_REPOST_COMPANY_LEGAL_FORMS,
   AI_REPOST_COMPANY_NAME_MIN_LENGTH,
   AI_REPOST_DEFAULT_REFRESH_INTERVAL_SECONDS,
+  AI_REPOST_DESCRIPTION_MAX_LENGTH,
   AI_REPOST_FALLBACK_MIN_POSTS,
   AI_REPOST_MODEL,
   AI_REPOST_SEARCH_TIMEOUT_MS,
   AI_REPOST_SOCIAL_DOMAINS,
+  AI_REPOST_TITLE_MAX_LENGTH,
 } from './constants'
 import type {
   AiRepostBatchPlan,
@@ -44,11 +46,11 @@ export type AiRepostDiscoveryClient = {
 const batchPlanSchema: z.ZodType<AiRepostBatchPlan> = z.object({
   concernFlags: z.array(z.string().min(1).max(120)).max(5),
   companyId: z.string().min(1),
-  description: z.string().min(1).max(400),
+  description: z.string().min(1).max(AI_REPOST_DESCRIPTION_MAX_LENGTH),
   qualityScore: z.number().min(0).max(100),
   reason: z.string().min(1).max(500),
   shouldRepost: z.boolean(),
-  title: z.string().min(1).max(140),
+  title: z.string().min(1).max(AI_REPOST_TITLE_MAX_LENGTH),
   url: z.string().min(1).nullable(),
 })
 
@@ -60,7 +62,7 @@ const fallbackResponseSchema = z.object({
   items: z.array(batchPlanSchema).max(AI_REPOST_BATCH_SIZE),
 })
 
-const toISOOrNull = (value: string | null | undefined): string | null => {
+export const toISOOrNull = (value: string | null | undefined): string | null => {
   if (!value) {
     return null
   }
@@ -148,7 +150,7 @@ const getPermittedResultDomains = (company: AiRepostCompany): string[] => {
   return Array.from(new Set([...AI_REPOST_SOCIAL_DOMAINS, ...getCompanyWebsiteDomains([company])]))
 }
 
-const isPermittedResultURL = ({
+export const isPermittedResultURL = ({
   company,
   url,
 }: {
@@ -436,7 +438,7 @@ const fetchPermittedCandidate = async ({
 }
 
 /** A result whose page cannot be fetched (unreachable, too large, too slow) is skipped without failing the others. */
-const fetchCandidateOrNull = async (
+export const fetchCandidateOrNull = async (
   args: Parameters<typeof fetchPermittedCandidate>[0],
 ): Promise<AiSocialCandidate | null> => {
   try {
@@ -487,11 +489,14 @@ const getFallbackCompanyPlan = (company: AiRepostCompany): AiRepostBatchPlan | n
   return {
     concernFlags: ['evergreen_company_profile'],
     companyId: company.id,
-    description: (company.description || `Learn more about ${company.name}.`).slice(0, 400),
+    description: (company.description || `Learn more about ${company.name}.`).slice(
+      0,
+      AI_REPOST_DESCRIPTION_MAX_LENGTH,
+    ),
     qualityScore: 0,
     reason: 'Evergreen company profile generated from the company website.',
     shouldRepost: true,
-    title: `${company.name} company profile`.slice(0, 140),
+    title: `${company.name} company profile`.slice(0, AI_REPOST_TITLE_MAX_LENGTH),
     url,
   }
 }
@@ -655,11 +660,20 @@ export const discoverFallbackPosts = async ({
   return fallbackResults.filter(Boolean) as AiRepostBatchResult[]
 }
 
-export const isRecentCandidate = (candidate: AiSocialCandidate): boolean => {
+/** Whether the candidate was published within the window; an undated candidate counts only when `allowUndated` is set. */
+export const isPublishedWithin = ({
+  allowUndated,
+  candidate,
+  windowMs,
+}: {
+  allowUndated: boolean
+  candidate: AiSocialCandidate
+  windowMs: number
+}): boolean => {
   const publishedAtISO = candidate.publishedAtISO
 
   if (!publishedAtISO) {
-    return shouldAllowUndatedAiRepostCandidates()
+    return allowUndated
   }
 
   const publishedAt = new Date(publishedAtISO)
@@ -668,7 +682,15 @@ export const isRecentCandidate = (candidate: AiSocialCandidate): boolean => {
     return false
   }
 
-  return Date.now() - publishedAt.getTime() <= getAiRepostRecentWindowMs()
+  return Date.now() - publishedAt.getTime() <= windowMs
+}
+
+export const isRecentCandidate = (candidate: AiSocialCandidate): boolean => {
+  return isPublishedWithin({
+    allowUndated: shouldAllowUndatedAiRepostCandidates(),
+    candidate,
+    windowMs: getAiRepostRecentWindowMs(),
+  })
 }
 
 export const buildRepostContent = ({ description }: { description: string }): string => {

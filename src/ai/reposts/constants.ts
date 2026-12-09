@@ -5,6 +5,25 @@ export const AI_REPOST_BATCH_DELAY_MS = 15_000
 export const AI_REPOST_FALLBACK_MIN_POSTS = 3
 export const AI_REPOST_BATCH_TIMEOUT_MS = 120_000
 export const AI_REPOST_SEARCH_TIMEOUT_MS = 15_000
+/** Longest repost title and description accepted from discovery; the title is cut to fit the post title field. */
+export const AI_REPOST_TITLE_MAX_LENGTH = 140
+export const AI_REPOST_DESCRIPTION_MAX_LENGTH = 400
+/** Reposts that an administrator's assistant found and submits through `publishAiReposts`. */
+export const MANUAL_AI_REPOST_MAX_ITEMS = 50
+export const MANUAL_AI_REPOST_DEFAULT_MAX_AGE_DAYS = 7
+/** Same-story detection looks back as far as AI_REPOST_DUPLICATE_WINDOW_MS, so older sources could repeat a story. */
+export const MANUAL_AI_REPOST_MAX_AGE_DAYS_LIMIT = 60
+export const MANUAL_AI_REPOST_URL_MAX_LENGTH = 2048
+export const MANUAL_AI_REPOST_SKIP_REASONS = [
+  'company-not-found',
+  'company-opted-out',
+  'source-not-allowed',
+  'source-unreadable',
+  'undated',
+  'too-old',
+  'not-about-company',
+  'duplicate',
+] as const
 /** Default for AI_REPOST_REFRESH_INTERVAL_SECONDS, which scripts/ai-repost-cron.sh also reads. */
 export const AI_REPOST_DEFAULT_REFRESH_INTERVAL_SECONDS = 24 * 60 * 60
 

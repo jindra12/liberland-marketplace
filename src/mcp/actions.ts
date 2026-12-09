@@ -177,6 +177,32 @@ export const updateSellerOrderProductRejected = async (authorization: string | u
   return result.updateSellerOrderProductRejected
 }
 
+type PublishAiRepostsResponse = {
+  publishAiReposts: Array<{
+    companyId: string
+    postId: string | null
+    reason: string | null
+    status: string
+    url: string
+  }>
+}
+
+export const publishAiReposts = async (
+  authorization: string | undefined,
+  input: {
+    items: Array<{ companyId: string; description: string; publishedAt?: string; title: string; url: string }>
+    maxAgeDays?: number
+  },
+) => {
+  const result = await executeGraphQL<PublishAiRepostsResponse>({
+    authorization,
+    query:
+      'mutation PublishAiReposts($items: [AiRepostSubmission!]!, $maxAgeDays: Int) { publishAiReposts(items: $items, maxAgeDays: $maxAgeDays) { companyId url status reason postId } }',
+    variables: input,
+  })
+  return result.publishAiReposts
+}
+
 export const transferCompany = async (authorization: string | undefined, companyId: string, newOwnerId: string) => {
   const result = await executeGraphQL({ authorization, query: 'mutation TransferCompanyOwnership($id: String!, $newOwner: String!) { transferCompanyOwnership(id: $id, newOwner: $newOwner) { company { id name } previousOwner { id name } newOwner { id name } products jobs ventures } }', variables: { id: companyId, newOwner: newOwnerId } })
   return result.transferCompanyOwnership
