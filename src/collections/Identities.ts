@@ -14,6 +14,7 @@ import {
 import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
 import { adminOnly } from '@/access/admin'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
+import { populateIdentitySlug, TRIBE_SLUG_MAX_LENGTH, validateTribeSlug } from '@/tribes/slug'
 import { ObjectId } from 'mongodb'
 import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 
@@ -51,7 +52,7 @@ export const Identities: CollectionConfig = {
     update: onlyOwnDocsOrAdmin,
   },
   hooks: {
-    beforeValidate: [populateIdentityID],
+    beforeValidate: [populateIdentityID, populateIdentitySlug],
     beforeOperation: [resolveLegacyIdentityByMongoID],
     afterOperation: [populateLegacyIdentities],
     beforeChange: [
@@ -77,6 +78,20 @@ export const Identities: CollectionConfig = {
       },
     },
     { name: 'name', type: 'text', required: true, maxLength: TEXT_INPUT_MAX_LENGTH },
+    {
+      name: 'slug',
+      label: 'URL slug',
+      type: 'text',
+      maxLength: TRIBE_SLUG_MAX_LENGTH,
+      unique: true,
+      index: true,
+      validate: validateTribeSlug,
+      admin: {
+        position: 'sidebar',
+        description:
+          'Readable tribe homepage address, e.g. "liberland" for /tribes/liberland. Generated from the name when left empty; changing it breaks links that use the old one.',
+      },
+    },
     { name: 'website', type: 'text', maxLength: TEXT_INPUT_MAX_LENGTH },
     {
       name: 'image',

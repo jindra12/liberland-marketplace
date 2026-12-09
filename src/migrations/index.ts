@@ -5,6 +5,7 @@ import * as migration_20261204_120000_backfill_post_hot_score from './20261204_1
 import * as migration_20261204_150000_migrate_legacy_tribe_ids from './20261204_150000_migrate_legacy_tribe_ids';
 import * as migration_20261208_120000_recount_content_counters from './20261208_120000_recount_content_counters';
 import * as migration_20261208_130000_backfill_company_is_private from './20261208_130000_backfill_company_is_private';
+import * as migration_20261205_120000_backfill_tribe_slugs from './20261205_120000_backfill_tribe_slugs';
 
 export const migrations = [
   {
@@ -41,5 +42,10 @@ export const migrations = [
     up: migration_20261208_130000_backfill_company_is_private.up,
     down: migration_20261208_130000_backfill_company_is_private.down,
     name: '20261208_130000_backfill_company_is_private'
+  },
+  {
+    up: migration_20261205_120000_backfill_tribe_slugs.up,
+    down: migration_20261205_120000_backfill_tribe_slugs.down,
+    name: '20261205_120000_backfill_tribe_slugs'
   },
 ];
