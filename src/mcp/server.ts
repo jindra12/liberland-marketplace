@@ -13,6 +13,14 @@ import {
 import { getPayloadEntitySchema } from './schema'
 import { uploadMediaForMcp } from './media'
 import { MCP_MEDIA_BASE64_MAX_LENGTH, MCP_MEDIA_SOURCE_URL_MAX_LENGTH } from './constants'
+import {
+  AI_REPOST_DESCRIPTION_MAX_LENGTH,
+  AI_REPOST_TITLE_MAX_LENGTH,
+  MANUAL_AI_REPOST_DEFAULT_MAX_AGE_DAYS,
+  MANUAL_AI_REPOST_MAX_AGE_DAYS_LIMIT,
+  MANUAL_AI_REPOST_MAX_ITEMS,
+  MANUAL_AI_REPOST_URL_MAX_LENGTH,
+} from '@/ai/reposts/constants'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import {
   createPost,
@@ -23,6 +31,7 @@ import {
   listSellerOrders,
   listShippingAddresses,
   preparePayment,
+  publishAiReposts,
   saveShippingAddress,
   transferCompany,
   unsubscribe,
@@ -656,6 +665,31 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
   )
 
   server.registerTool(
+    'publish_ai_reposts',
+    {
+      description: `Administrators only: publish company news reposts that you found, in place of the scheduled OpenAI discovery. Find a recent public source per company (list companies with list_entities companies, where noAutoPost not_equals true), write a factual title and a 1-3 sentence summary, and submit them here. The backend re-checks every item the way the scheduled run does: the URL must be on the company's own website or an allowed news or social domain, the page must be readable and published within maxAgeDays (default ${MANUAL_AI_REPOST_DEFAULT_MAX_AGE_DAYS}; publishedAt is used only when the page has no date), and its title, description or URL must name the company. Posts are published as the AI bot user with the page's image. Each result says created (with postId) or skipped with a reason: company-not-found, company-opted-out, source-not-allowed, source-unreadable, undated, too-old, not-about-company or duplicate.`,
+      inputSchema: {
+        items: z
+          .array(
+            z.object({
+              companyId: z.string().min(1),
+              url: z
+                .url({ protocol: /^https?$/ })
+                .max(MANUAL_AI_REPOST_URL_MAX_LENGTH),
+              title: z.string().min(1).max(AI_REPOST_TITLE_MAX_LENGTH),
+              description: z.string().min(1).max(AI_REPOST_DESCRIPTION_MAX_LENGTH),
+              publishedAt: z.string().max(40).optional(),
+            }),
+          )
+          .min(1)
+          .max(MANUAL_AI_REPOST_MAX_ITEMS),
+        maxAgeDays: z.number().int().min(1).max(MANUAL_AI_REPOST_MAX_AGE_DAYS_LIMIT).optional(),
+      },
+    },
+    async (args) => result(await publishAiReposts(authorization, args)),
+  )
+
+  server.registerTool(
     'like_entity',
     {
       description: 'Like or unlike a company, product, job, venture, identity, post, or comment.',
@@ -760,6 +794,7 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
           'delete',
           'upload_media',
           'transfer_company',
+          'publish_ai_reposts',
           'cart_get',
           'cart_add_item',
           'cart_set_item_quantity',

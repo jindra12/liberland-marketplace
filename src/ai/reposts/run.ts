@@ -84,7 +84,7 @@ const getImageUploadType = ({
   }
 }
 
-type AiBotSession = {
+export type AiBotSession = {
   request: Awaited<ReturnType<typeof createLocalReq>>
   user: {
     bot?: boolean | null
@@ -105,7 +105,7 @@ const getOpenAIClient = (): OpenAI | null => {
   return new OpenAI({ apiKey: key })
 }
 
-const getBotSession = async (payload: Payload): Promise<AiBotSession | null> => {
+export const getBotSession = async (payload: Payload): Promise<AiBotSession | null> => {
   const botEmail = process.env.CHATGPT_BOT_EMAIL || 'chatgpt-bot@liberland.marketplace'
 
   try {
@@ -229,7 +229,7 @@ const publishRepost = async ({
   payload: Payload
   req: Awaited<ReturnType<typeof createLocalReq>>
   session: AiBotSession
-}): Promise<boolean> => {
+}): Promise<string | null> => {
   const key = buildAiPublicationKey(company.id, candidate.url)
   const existing = await payload.find({
     collection: 'posts',
@@ -251,7 +251,7 @@ const publishRepost = async ({
     },
   })
   if (existing.docs.length) {
-    return false
+    return null
   }
   const sameStory = await findRecentSameStoryPost({
     companyID: company.id,
@@ -266,7 +266,7 @@ const publishRepost = async ({
       existingPostID: sameStory.id,
       url: candidate.url,
     })
-    return false
+    return null
   }
   const heroImageID = await uploadImage({
     candidate,
@@ -296,7 +296,7 @@ const publishRepost = async ({
   }
 
   try {
-    await payload.create({
+    const post = await payload.create({
       collection: 'posts',
       data: postData,
       draft: false,
@@ -304,21 +304,24 @@ const publishRepost = async ({
       req,
       user: req.user,
     })
+
+    return post.id.toString()
   } catch (error) {
     if (
       error instanceof ValidationError &&
       error.data.errors.some((entry) => entry.path === 'aiPublicationKey')
     ) {
-      return false
+      return null
     }
     throw error
   }
-
-  return true
 }
 
-/** Keep the duplicate read and post creation in one critical section, including across cron/admin runs. */
-const createRepost = async (args: Parameters<typeof publishRepost>[0]): Promise<boolean> => {
+/**
+ * Keep the duplicate read and post creation in one critical section, including across cron/admin runs.
+ * Returns the new post's ID, or null when the company already has the story.
+ */
+export const createRepost = async (args: Parameters<typeof publishRepost>[0]): Promise<string | null> => {
   const release = await acquireBackendLock(args.payload, `ai-publication:${args.company.id}`, {
     retries: 60,
     minTimeout: 250,

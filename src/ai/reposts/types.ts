@@ -1,3 +1,5 @@
+import type { MANUAL_AI_REPOST_SKIP_REASONS } from './constants'
+
 export type AiRepostCompany = {
   description?: string | null
   id: string
@@ -47,3 +49,27 @@ export type AiRepostDecision = {
   shouldRepost: boolean
   title: string
 }
+
+/** A source an administrator's assistant found for a company, with the post title and summary it wrote. */
+export type ManualAiRepostItem = {
+  companyId: string
+  description: string
+  /** The source's publication date, used only when the page itself carries none. */
+  publishedAt: string | null
+  title: string
+  url: string
+}
+
+export type ManualAiRepostSkipReason = (typeof MANUAL_AI_REPOST_SKIP_REASONS)[number]
+
+export type ManualAiRepostOutcome = {
+  companyId: string
+  postId: string | null
+  reason: ManualAiRepostSkipReason | null
+  status: 'created' | 'skipped'
+  url: string
+}
+
+export type ManualAiRepostCheck =
+  | { candidate: AiSocialCandidate; reason: null }
+  | { candidate: null; reason: ManualAiRepostSkipReason }
