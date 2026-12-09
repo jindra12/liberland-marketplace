@@ -11,6 +11,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Liberland (testdata1)",
+    "slug": "liberland-testdata1",
     "website": "https://liberland.org?variant=testdata1",
     "image": {
       "$oid": "a4f8fac643015877c0bfd5d1"
@@ -31,6 +32,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Prospera (testdata1)",
+    "slug": "prospera-testdata1",
     "website": "https://www.prospera.co/en?variant=testdata1",
     "image": {
       "$oid": "0b21d71eb3634357a2b22df5"
@@ -51,6 +53,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Network School (testdata1)",
+    "slug": "network-school-testdata1",
     "website": "ns.com (testdata1)",
     "image": {
       "$oid": "a5bca94772fee4f7515c863c"
@@ -71,6 +74,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Zuzalu (testdata1)",
+    "slug": "zuzalu-testdata1",
     "website": "https://www.zuzalu.city/?variant=testdata1",
     "image": {
       "$oid": "cceec23902a9dd5c30701d4e"
@@ -91,6 +95,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Superpower Europa (testdata1)",
+    "slug": "superpower-europa-testdata1",
     "website": "https://x.com/SuperpowerEU?variant=testdata1",
     "image": {
       "$oid": "e4fc1aa73c15cea8f5ecf4e1"
@@ -111,6 +116,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Other Groups (testdata1)",
+    "slug": "other-groups-testdata1",
     "description": "I just wanna be a part of this man, i havent yet joined any specific group. (testdata1)",
     "__v": 0,
     "itemCount": 0
@@ -127,6 +133,7 @@
       "$oid": "eb4a56a38dd5c05623069ca9"
     },
     "name": "Radical Longevity (testdata1)",
+    "slug": "radical-longevity-testdata1",
     "website": "https://en.wikipedia.org/wiki/Strategies_for_engineered_negligible_senescence?variant=testdata1",
     "image": {
       "$oid": "9a83fdcac2d0ac028ff3cbb8"

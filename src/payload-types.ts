@@ -947,6 +947,10 @@ export interface Identity {
    */
   id: string;
   name: string;
+  /**
+   * Readable tribe homepage address, e.g. "liberland" for /tribes/liberland. Generated from the name when left empty; changing it breaks links that use the old one.
+   */
+  slug?: string | null;
   website?: string | null;
   image?: (string | null) | Media;
   /**
@@ -3076,6 +3080,7 @@ export interface IdentitiesSelect<T extends boolean = true> {
   serverURL?: T;
   id?: T;
   name?: T;
+  slug?: T;
   website?: T;
   image?: T;
   description?: T;
