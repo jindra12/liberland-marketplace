@@ -33,6 +33,12 @@ export type AiRepostBatchResult = {
   isFallback: boolean
 }
 
+/** The results of one discovery request, or the error that request failed with. */
+export type AiRepostDiscoveryOutcome = {
+  error: string | null
+  results: AiRepostBatchResult[]
+}
+
 export type AiRepostDecision = {
   concernFlags: string[]
   description: string

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runAiRepostCycle } from '@/ai/reposts/run'
 import { createRepostFixture } from './ai/utils'
 import { discoverBatchRepostPlans, discoverFallbackPosts } from '@/ai/reposts/utils'
+import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 
 vi.mock('payload', async (importOriginal) => ({
   ...(await importOriginal<typeof import('payload')>()),
@@ -91,6 +92,32 @@ describe('AI repost run integrity', () => {
       runAiRepostCycle({ payload: fixture.payload }),
     ])
     expect(fixture.posts).toHaveLength(1)
+  })
+
+  it('still publishes the fallback when a batch discovery request fails', async () => {
+    const fixture = createRepostFixture()
+    vi.mocked(discoverBatchRepostPlans).mockRejectedValue(
+      new Error('Timed out while discovering social candidates.'),
+    )
+    vi.mocked(discoverFallbackPosts).mockResolvedValue(
+      fixture.plans.map((plan) => ({ ...plan, isFallback: true })),
+    )
+    const result = await runAiRepostCycle({ payload: fixture.payload })
+    expect(fixture.posts).toHaveLength(1)
+    expect(result).toMatchObject({ created: 1, failedDiscoveries: 1 })
+  })
+
+  it('fits a model title longer than the post title field instead of failing the run', async () => {
+    const fixture = createRepostFixture()
+    const title =
+      'Company Announces a Multi-Year Partnership With Regional Energy Cooperatives to Deploy Rooftop Solar Water Heating'
+    vi.mocked(discoverBatchRepostPlans).mockResolvedValue(
+      fixture.plans.map((plan) => ({ ...plan, decision: { ...plan.decision, title } })),
+    )
+    await runAiRepostCycle({ payload: fixture.payload })
+    expect(fixture.posts).toHaveLength(1)
+    expect(fixture.posts[0]?.title.length).toBeLessThanOrEqual(TEXT_INPUT_MAX_LENGTH)
+    expect(fixture.posts[0]?.title).toMatch(/^Company Announces a Multi-Year Partnership/)
   })
 
   it('does not fetch a loopback image URL returned with an otherwise public article', async () => {

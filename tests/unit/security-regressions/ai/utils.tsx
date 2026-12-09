@@ -10,8 +10,12 @@ import {
 import type { Company, Media, Post, User } from '@/payload-types'
 import { discoverBatchRepostPlans, discoverFallbackPosts } from '@/ai/reposts/utils'
 import type { AiRepostDiscoveryClient } from '@/ai/reposts/utils'
+import type { AiRepostBatchPlan } from '@/ai/reposts/types'
 
-export const createDiscoveryClient = (url: string): AiRepostDiscoveryClient => ({
+export const createDiscoveryClient = (
+  url: string,
+  plan: Partial<AiRepostBatchPlan> = {},
+): AiRepostDiscoveryClient => ({
   responses: {
     parse: async () => ({
       output_parsed: {
@@ -25,6 +29,7 @@ export const createDiscoveryClient = (url: string): AiRepostDiscoveryClient => (
             shouldRepost: true,
             concernFlags: [],
             url,
+            ...plan,
           },
         ],
       },
@@ -52,7 +57,20 @@ const findRepostCondition = (where: unknown): string | null => {
   )
 }
 
-export const createRepostFixture = (imageURL: string | null = null) => {
+/** The fixture's article is on the company's own website, so it is a story about that company. */
+export const createFixtureCompany = (company: Partial<Company> = {}): Company =>
+  mock<Company>({
+    id: 'company',
+    name: 'Company',
+    noAutoPost: false,
+    website: 'https://news.example',
+    ...company,
+  })
+
+export const createRepostFixture = (
+  imageURL: string | null = null,
+  companies: Company[] = [createFixtureCompany()],
+) => {
   const payload = mockDeep<Payload>()
   const req = mockDeep<PayloadRequest>()
   const bot = mock<User & { collection: 'users' }>({
@@ -68,9 +86,7 @@ export const createRepostFixture = (imageURL: string | null = null) => {
       case 'users':
         return Object.assign(mock<PaginatedDocs<User>>(), { docs: [bot] })
       case 'companies':
-        return Object.assign(mock<PaginatedDocs<Company>>(), {
-          docs: [mock<Company>({ id: 'company', name: 'Company', noAutoPost: false })],
-        })
+        return Object.assign(mock<PaginatedDocs<Company>>(), { docs: companies })
       default: {
         const repost = findRepostCondition(options.where)
         return Object.assign(mock<PaginatedDocs<Post>>(), {
