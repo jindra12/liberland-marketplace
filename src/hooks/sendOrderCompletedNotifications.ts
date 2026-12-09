@@ -1,7 +1,8 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
 import { resolveProductIDsForItems } from '@/crypto/recipient'
-import type { Company } from '@/payload-types'
+import type { Company, Product } from '@/payload-types'
+import { toStringID } from '@/utilities/toStringID'
 import { buildNotificationEmail, sendNotificationEmails } from './notificationEmails'
 
 type OrderDoc = {
@@ -74,16 +75,15 @@ const getOrderNotificationRecipients = async ({
 
   const companyEmails = await Promise.all(
     productIDs.map(async (productID) => {
-      const product = await req.payload.findByID({
+      // The order was paid, so its seller is notified even when the product has been unpublished since.
+      const product = await req.payload.db.findOne<Product>({
         collection: 'products',
-        depth: 1,
-        id: productID,
-        overrideAccess: false,
+        where: { id: { equals: productID } },
         req,
       })
 
       return getCompanyEmail({
-        company: product.company as string | Company | null | undefined,
+        company: toStringID(product?.company),
         req,
       })
     }),

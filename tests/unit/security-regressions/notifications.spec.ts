@@ -50,9 +50,8 @@ describe('Publication and purchase notifications', () => {
 
   it('formats an order amount stored in cents as dollars in the notification', async () => {
     const req = mockDeep<PayloadRequest>()
-    req.payload.findByID.mockResolvedValue(
-      mock<Product>({ company: mock<Company>({ email: 'seller@example.test' }) }),
-    )
+    req.payload.db.findOne.mockResolvedValue(mock<Product>({ company: 'company' }))
+    req.payload.findByID.mockResolvedValue(mock<Company>({ email: 'seller@example.test' }))
     await sendOrderCompletedNotifications(
       Object.assign(mock<Parameters<CollectionAfterChangeHook>[0]>(), {
         req,
@@ -76,9 +75,8 @@ describe('Publication and purchase notifications', () => {
 
   it('notifies the buyer as well as the seller when an order completes', async () => {
     const req = mockDeep<PayloadRequest>()
-    req.payload.findByID.mockResolvedValue(
-      mock<Product>({ company: mock<Company>({ email: 'seller@example.test' }) }),
-    )
+    req.payload.db.findOne.mockResolvedValue(mock<Product>({ company: 'company' }))
+    req.payload.findByID.mockResolvedValue(mock<Company>({ email: 'seller@example.test' }))
     await sendOrderCompletedNotifications(
       Object.assign(mock<Parameters<CollectionAfterChangeHook>[0]>(), {
         req,

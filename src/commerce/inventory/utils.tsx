@@ -44,13 +44,15 @@ const isUnlimited = async (
   if (!parentID) {
     throw new APIError('Variant is missing its product.', 400)
   }
-  const product = await req.payload.findByID({
+  // Read like the ordered item itself: the order was paid, so a product unpublished since then still counts.
+  const product = await req.payload.db.findOne<Product>({
     collection: 'products',
-    id: parentID,
-    depth: 0,
-    overrideAccess: false,
+    where: { id: { equals: parentID } },
     req,
   })
+  if (!product) {
+    throw new APIError('An ordered inventory item no longer exists.', 409)
+  }
   return Boolean(product.unlimitedInventory)
 }
 

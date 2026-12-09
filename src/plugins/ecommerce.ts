@@ -2,7 +2,7 @@ import { ecommercePlugin } from '@payloadcms/plugin-ecommerce'
 import { canCreateContentWithPublicCompany } from '@/access/publicCompanyAccess'
 import { authenticated } from '@/access/authenticated'
 import { addressFields } from '@/fields/addressFields'
-import { anyone } from '@/access/anyone'
+import { publishedOrOwnProductsOrAdmin } from '@/access/publishedOrOwnProductsOrAdmin'
 import { onlyOwnProductsOrAdmin } from '@/access/onlyOwnProductsOrAdmin'
 import { mergeProductCollectionFields, normalizeProductInventoryData } from '@/fields/productFields'
 import { appendParametersToItemsField } from '@/fields/productParameterFields'
@@ -205,7 +205,7 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
       access: {
         ...defaultCollection.access,
         create: canCreateContentWithPublicCompany,
-        read: anyone,
+        read: publishedOrOwnProductsOrAdmin,
         update: onlyOwnProductsOrAdmin,
         delete: onlyOwnProductsOrAdmin,
       },
