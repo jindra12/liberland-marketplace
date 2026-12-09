@@ -32,6 +32,26 @@ export const createDiscoveryClient = (url: string): AiRepostDiscoveryClient => (
   },
 })
 
+/** The URL a `repost: { equals }` condition anywhere in a where clause asks for, so lookups by URL only see that post. */
+const findRepostCondition = (where: unknown): string | null => {
+  if (!where || typeof where !== 'object') {
+    return null
+  }
+
+  const repost = (where as { repost?: { equals?: unknown } }).repost?.equals
+
+  if (typeof repost === 'string') {
+    return repost
+  }
+
+  return (
+    Object.values(where)
+      .flatMap((value) => (Array.isArray(value) ? value : [value]))
+      .map(findRepostCondition)
+      .find((value): value is string => value !== null) ?? null
+  )
+}
+
 export const createRepostFixture = (imageURL: string | null = null) => {
   const payload = mockDeep<Payload>()
   const req = mockDeep<PayloadRequest>()
@@ -51,8 +71,12 @@ export const createRepostFixture = (imageURL: string | null = null) => {
         return Object.assign(mock<PaginatedDocs<Company>>(), {
           docs: [mock<Company>({ id: 'company', name: 'Company', noAutoPost: false })],
         })
-      default:
-        return Object.assign(mock<PaginatedDocs<Post>>(), { docs: posts })
+      default: {
+        const repost = findRepostCondition(options.where)
+        return Object.assign(mock<PaginatedDocs<Post>>(), {
+          docs: repost === null ? posts : posts.filter((post) => post.repost === repost),
+        })
+      }
     }
   })
   payload.create.mockImplementation(async (options) => {
@@ -66,7 +90,9 @@ export const createRepostFixture = (imageURL: string | null = null) => {
         errors: [{ path: 'aiPublicationKey', message: 'Value must be unique.' }],
       })
     }
-    const post = mock<Post>({ id: `post-${posts.length}`, repost })
+    const title =
+      'title' in options.data && typeof options.data.title === 'string' ? options.data.title : ''
+    const post = mock<Post>({ id: `post-${posts.length}`, repost, title })
     posts.push(post)
     return post
   })

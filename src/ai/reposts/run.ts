@@ -4,6 +4,7 @@ import OpenAI from 'openai'
 import { randomUUID } from 'node:crypto'
 
 import type { User } from '@/payload-types'
+import { acquireBackendLock } from '@/utilities/backendLock/utils'
 
 import { AI_REPOST_BATCH_DELAY_MS, AI_REPOST_BATCH_SIZE } from './constants'
 import type { AiRepostCompany, AiRepostBatchPlan, AiSocialCandidate } from './types'
@@ -11,6 +12,7 @@ import { buildRepostContent, discoverBatchRepostPlans, discoverFallbackPosts } f
 import { fetchPublicResource } from '@/security/utils'
 import { PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
 import { buildAiPublicationKey } from './publicationUtils'
+import { findRecentSameStoryPost } from './duplicates'
 
 const isBotUser = (user: unknown): boolean => {
   if (!user || typeof user !== 'object' || !('bot' in user)) {
@@ -199,7 +201,7 @@ const uploadImage = async ({
   }
 }
 
-const createRepost = async ({
+const publishRepost = async ({
   candidate,
   company,
   decision,
@@ -235,6 +237,21 @@ const createRepost = async ({
     },
   })
   if (existing.docs.length) {
+    return false
+  }
+  const sameStory = await findRecentSameStoryPost({
+    companyID: company.id,
+    companyName: company.name,
+    payload,
+    req,
+    titles: [decision.title, candidate.title],
+  })
+  if (sameStory) {
+    console.info('[ai-reposts] skipped a story the company already has', {
+      companyID: company.id,
+      existingPostID: sameStory.id,
+      url: candidate.url,
+    })
     return false
   }
   const heroImageID = await uploadImage({
@@ -284,6 +301,20 @@ const createRepost = async ({
   }
 
   return true
+}
+
+/** Keep the duplicate read and post creation in one critical section, including across cron/admin runs. */
+const createRepost = async (args: Parameters<typeof publishRepost>[0]): Promise<boolean> => {
+  const release = await acquireBackendLock(args.payload, `ai-publication:${args.company.id}`, {
+    retries: 60,
+    minTimeout: 250,
+    maxTimeout: 1000,
+  })
+  try {
+    return await publishRepost(args)
+  } finally {
+    await release()
+  }
 }
 
 const getCompaniesForAutoRepost = async (payload: Payload): Promise<AiRepostCompany[]> => {
@@ -416,33 +447,35 @@ export const runAiRepostCycle = async ({
     regularCreated: created,
     fallbackPosts: fallbackPosts.length,
   })
-  const fallbackCreated = await Promise.all(
-    fallbackPosts.map(async (fallbackPost) => {
-      const fallbackCompany = companies.find((company) => company.id === fallbackPost.companyId)
+  // One at a time: fallback posts may share a company, and each one must see the posts created before it.
+  const fallbackCreated = await fallbackPosts.reduce(async (countPromise, fallbackPost) => {
+    const count = await countPromise
+    const fallbackCompany = companies.find((company) => company.id === fallbackPost.companyId)
 
-      if (!fallbackCompany) {
-        return false
-      }
-      if (
-        !fallbackPost.decision.shouldRepost ||
-        fallbackPost.decision.concernFlags.some((flag) => flag !== 'evergreen_company_profile')
-      ) {
-        return false
-      }
+    if (!fallbackCompany) {
+      return count
+    }
+    if (
+      !fallbackPost.decision.shouldRepost ||
+      fallbackPost.decision.concernFlags.some((flag) => flag !== 'evergreen_company_profile')
+    ) {
+      return count
+    }
 
-      return createRepost({
-        candidate: fallbackPost.candidate,
-        company: fallbackCompany,
-        decision: fallbackPost.decision,
-        payload,
-        req: session.request,
-        session,
-      })
-    }),
-  )
+    const createdFallback = await createRepost({
+      candidate: fallbackPost.candidate,
+      company: fallbackCompany,
+      decision: fallbackPost.decision,
+      payload,
+      req: session.request,
+      session,
+    })
+
+    return createdFallback ? count + 1 : count
+  }, Promise.resolve(0))
 
   return {
-    created: created + fallbackCreated.filter(Boolean).length,
+    created: created + fallbackCreated,
     companiesScanned: companies.length,
     skipped: false,
     skippedReason: null,
