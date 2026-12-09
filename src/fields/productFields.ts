@@ -3,6 +3,7 @@ import { createdByField } from '@/fields/createdByField'
 import { completenessScoreField } from '@/fields/completenessScoreField'
 import { cryptoAddressesField } from '@/fields/cryptoAddressesField'
 import { galleryField } from '@/fields/galleryField'
+import { keepStoredCounter } from '@/hooks/keepStoredCounter'
 import { markdownField } from '@/fields/markdownField'
 import { notificationSubscriberCountField } from '@/fields/notificationSubscriberCountField'
 import { notificationSubscriptionStatusField } from '@/fields/notificationSubscriptionStatusField'
@@ -171,6 +172,9 @@ export const productFields: Field[] = [
     access: {
       create: () => false,
       update: () => false,
+    },
+    hooks: {
+      beforeChange: [keepStoredCounter],
     },
   },
   notificationSubscriberCountField(),

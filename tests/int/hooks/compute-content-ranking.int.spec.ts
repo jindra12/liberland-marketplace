@@ -75,12 +75,12 @@ describe('computeContentRanking', () => {
     expect(strongScore).toBeGreaterThan(weakScore)
   })
 
-  it('recomputes completeness from merged data without dropping cached ranking signals', () => {
+  it('recomputes completeness from merged data without dropping cached ranking signals', async () => {
     const hook = computeContentRanking({
       fieldPaths: ['title', 'body', 'tags'],
     })
 
-    const result = hook({
+    const result = await hook({
       collection: undefined as never,
       context: {},
       data: {

@@ -27,7 +27,7 @@ export const userHasPublicCompany = async ({
               }
             | {
                 isPrivate: {
-                  equals: false
+                  not_equals: true
                 }
               }
           >
@@ -65,7 +65,7 @@ export const userHasPublicCompany = async ({
         },
         {
           isPrivate: {
-            equals: false,
+            not_equals: true,
           },
         },
       ],

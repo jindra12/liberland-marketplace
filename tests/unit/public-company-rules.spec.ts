@@ -17,7 +17,7 @@ type PublicCompanyFindArgs = {
             }
       | {
           isPrivate: {
-            equals: false
+            not_equals: true
           }
         }
     >
@@ -97,7 +97,7 @@ describe('public company rules', () => {
         where: {
           and: [
             { createdBy: { equals: 'user-1' } },
-            { isPrivate: { equals: false } },
+            { isPrivate: { not_equals: true } },
           ],
         },
       }),

@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { MCP_MAX_TOOL_INPUT_ELEMENTS, PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
 import { getEntityCatalog, getEntityDefinition, getEntitySchema } from './catalog'
-import { executeGraphQL, getGraphQLArgumentType } from './graphql'
+import { executeGraphQL, getGraphQLArgumentType, hasGraphQLField } from './graphql'
 import {
   addCartItemForMcp,
   clearCartForMcp,
@@ -80,6 +80,37 @@ const executeEntityQuery = async ({
     variables: { page: page ?? 1, limit: limit ?? 20, ...(where ? { where } : {}) },
   })
   return data[definition.root]
+}
+
+/**
+ * Payload fills a missing `_status` from the latest version, so editing a published document that
+ * has a newer draft would unpublish it. Without an explicit `_status`, keep the current one.
+ */
+const withCurrentPublicationStatus = async ({
+  authorization,
+  data,
+  id,
+  item,
+}: {
+  authorization?: string
+  data: McpJsonObject
+  id: string
+  item: string
+}): Promise<McpJsonObject> => {
+  if ('_status' in data || !(await hasGraphQLField({ type: item, field: '_status' }))) {
+    return data
+  }
+
+  const current = await executeGraphQL({
+    authorization,
+    query: `query Get${item}Status($id: String!) { ${item}(id: $id) { _status } }`,
+    variables: { id },
+  })
+  const doc = current[item]
+
+  return doc && typeof doc === 'object' && !Array.isArray(doc) && typeof doc._status === 'string'
+    ? { ...data, _status: doc._status }
+    : data
 }
 
 export const createBackendMcpServer = (authorization?: string): McpServer => {
@@ -543,7 +574,7 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
     'update_entity',
     {
       description:
-        'Update an entity through its generated GraphQL mutation and backend access rules.',
+        'Update an entity through its generated GraphQL mutation and backend access rules. Without _status in data, the entity keeps its current publication status.',
       inputSchema: { entity: entitySchema, id: z.string().min(1), data: jsonObjectSchema },
     },
     async (args) => {
@@ -556,7 +587,15 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
       const data = await executeGraphQL({
         authorization,
         query: `mutation Update${definition.item}($id: String!, $data: ${input}) { update${definition.item}(id: $id, data: $data) { ${definition.selection} } }`,
-        variables: { id: args.id, data: args.data as McpJsonObject },
+        variables: {
+          id: args.id,
+          data: await withCurrentPublicationStatus({
+            authorization,
+            data: args.data as McpJsonObject,
+            id: args.id,
+            item: definition.item,
+          }),
+        },
       })
       return result(data[`update${definition.item}`])
     },

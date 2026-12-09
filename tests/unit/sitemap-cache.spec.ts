@@ -162,7 +162,7 @@ describe('persistent request-driven sitemap cache', () => {
     expect(publicSitemapWhere('companies', 'cursor')).toEqual({
       and: [
         { _status: { equals: 'published' } },
-        { isPrivate: { equals: false } },
+        { isPrivate: { not_equals: true } },
         { id: { greater_than: 'cursor' } },
       ],
     })
