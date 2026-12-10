@@ -3,7 +3,7 @@ import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible'
 import { guardedFetch } from 'guarded-fetch'
 import { getStreamAsArrayBuffer } from 'get-stream'
 import { getServerSideURL, getFrontendURL } from '@/utilities/getURL'
-import type { AuthStrategy } from 'payload'
+import type { AfterErrorHook, AuthStrategy } from 'payload'
 import ipaddr from 'ipaddr.js'
 
 import {
@@ -24,6 +24,27 @@ export const getTrustedBrowserOrigins = (): string[] => [
     ].map((url) => new URL(url).origin),
   ),
 ]
+
+/**
+ * Payload's `debug` adds server stack traces to REST and GraphQL error responses. Production runs with
+ * PAYLOAD_DEBUG for its logging and error messages, so the stack is removed before the response leaves.
+ */
+export const stripErrorStackInProduction: AfterErrorHook = (args) => {
+  if (process.env.NODE_ENV !== 'production') {
+    return
+  }
+  if (args.graphqlResult) {
+    return {
+      graphqlResult: {
+        ...args.graphqlResult,
+        extensions: { ...args.graphqlResult.extensions, stack: undefined },
+      },
+    }
+  }
+  if (args.result) {
+    return { response: { ...args.result, stack: undefined } }
+  }
+}
 
 /** Better Auth's custom Payload strategy does not run Payload's JWT cookie CSRF check. */
 export const guardCookieAuthStrategy = (strategy: AuthStrategy): AuthStrategy => ({
