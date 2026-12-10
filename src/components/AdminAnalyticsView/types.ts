@@ -1,4 +1,9 @@
 import type {
+  SearchDemandData,
+  SearchDemandOverview,
+  SearchDemandTerm,
+} from '@/utilities/analytics/searchDemand'
+import type {
   AnalyticsDashboardData,
   AnalyticsOverview,
   AnalyticsRecentEvent,
@@ -46,4 +51,21 @@ export type AdminAnalyticsRecentEventsTableProps = {
 export type RecentEventsRange = {
   end: number
   start: number
+}
+
+export type AdminSearchDemandMetricDefinition = {
+  key: keyof SearchDemandOverview
+  label: string
+}
+
+export type AdminSearchDemandPanelProps = {
+  searchDemand: SearchDemandData
+}
+
+export type AdminSearchDemandTableProps = {
+  terms: SearchDemandTerm[]
+}
+
+export type AdminSearchDemandRangeLinksProps = {
+  days: number
 }

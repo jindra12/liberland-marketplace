@@ -182,6 +182,32 @@ html[data-theme='dark'] .page {
   font-size: 0.95rem;
 }
 
+.rangeLinks {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.searchSources {
+  color: var(--theme-elevation-700);
+  margin: 1rem 0 0;
+}
+
+.searchSubheading {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.searchSubheadingNote {
+  color: var(--theme-elevation-700);
+  margin: -0.25rem 0 0.5rem;
+}
+
+.searchTerm {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 900px) {
   .header,
   .panelHeader {

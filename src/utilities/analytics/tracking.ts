@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { trackAnalyticsEvent } from './locallytics'
+import { normalizeSearchKey, SEARCH_EVENT_TYPE, searchEventMetadataSchema } from './search'
 import { getAnalyticsRequestMetadata } from './shared'
 
 const stringIdSchema = z.union([z.number().finite(), z.string()]).transform(String).pipe(z.string().min(1).max(200))
@@ -15,6 +16,26 @@ export const analyticsTrackInputSchema = z.object({
   sessionId: stringIdSchema.optional(),
   type: z.string().trim().min(1).max(100),
 })
+  .superRefine((input, context) => {
+    if (input.type !== SEARCH_EVENT_TYPE) {
+      return
+    }
+    const parsed = searchEventMetadataSchema.safeParse(input.metadata)
+    if (!parsed.success) {
+      context.addIssue({ code: 'custom', message: z.prettifyError(parsed.error), path: ['metadata'] })
+    }
+  })
+  // A search is stored with a normalized key, so the demand report can group spellings of the same search.
+  .transform((input) => {
+    if (input.type !== SEARCH_EVENT_TYPE) {
+      return input
+    }
+    const { query } = searchEventMetadataSchema.parse(input.metadata)
+    return {
+      ...input,
+      metadata: { ...input.metadata, query, searchKey: normalizeSearchKey(query) },
+    }
+  })
 
 export type AnalyticsTrackInput = z.output<typeof analyticsTrackInputSchema>
 

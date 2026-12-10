@@ -1,5 +1,11 @@
 import type { AnalyticsDashboardData } from '@/utilities/analytics/reporting'
-import { ADMIN_ANALYTICS_HREF, DEFAULT_EVENTS_PAGE } from './constants'
+import type { SearchDemandSource } from '@/utilities/analytics/searchDemand'
+import {
+  ADMIN_ANALYTICS_HREF,
+  DEFAULT_EVENTS_PAGE,
+  SEARCH_DAYS_PARAM,
+  SEARCH_SOURCE_LABELS,
+} from './constants'
 import type { RecentEventsRange } from './types'
 
 export const isAdmin = (role: null | string | string[] | undefined) => {
@@ -64,3 +70,16 @@ export const getRecentEventsRange = (
     start,
   }
 }
+
+export const getSearchDaysHref = (days: number) =>
+  `${ADMIN_ANALYTICS_HREF}?${SEARCH_DAYS_PARAM}=${days}#search-demand`
+
+const getSearchSourceLabel = (source: string) => SEARCH_SOURCE_LABELS[source] ?? source
+
+export const formatSearchSources = (sources: string[]) =>
+  [...sources].sort().map(getSearchSourceLabel).join(', ')
+
+export const formatSearchSourceCounts = (sources: SearchDemandSource[]) =>
+  sources
+    .map((source) => `${getSearchSourceLabel(source.source)} ${source.count.toLocaleString()}`)
+    .join(' · ')

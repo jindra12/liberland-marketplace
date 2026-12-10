@@ -34,6 +34,7 @@ import { Syndications } from './collections/Syndications'
 import { backfillEndpoint } from './endpoints/backfill'
 import { confirmCryptoOrderEndpoint } from './endpoints/confirmCryptoOrder'
 import { analyticsConfigEndpoint } from './endpoints/analytics/config'
+import { analyticsSearchDemandEndpoint } from './endpoints/analytics/searchDemand'
 import { NotificationSubscriptions } from './collections/NotificationSubscriptions'
 import { Subscribers } from './collections/Subscribers'
 import { analyticsGraphQLMutations } from './graphql/analytics'
@@ -233,6 +234,7 @@ export default buildConfig({
   csrf: getTrustedBrowserOrigins(),
   endpoints: [
     analyticsConfigEndpoint,
+    analyticsSearchDemandEndpoint,
     backfillEndpoint,
     confirmCryptoOrderEndpoint,
     ventureTestRpcEndpoint,
