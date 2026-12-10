@@ -73,6 +73,11 @@ export const ensureAnalyticsSchema = async () => {
         collection.createIndex({ visitor_id: 1 }, { name: 'idx_locallytics_events_visitor_id' }),
         collection.createIndex({ event_day: 1 }, { name: 'idx_locallytics_events_event_day' }),
         collection.createIndex({ route: 1 }, { name: 'idx_locallytics_events_route' }),
+        // The search demand report reads one event type over a time window.
+        collection.createIndex(
+          { type: 1, timestamp: -1 },
+          { name: 'idx_locallytics_events_type_timestamp' },
+        ),
       ])
 
       analyticsSchemaReady = true

@@ -1,4 +1,4 @@
-import type { AdminAnalyticsMetricDefinition } from './types'
+import type { AdminAnalyticsMetricDefinition, AdminSearchDemandMetricDefinition } from './types'
 
 export const ADMIN_DASHBOARD_HREF = '/admin'
 export const ADMIN_LOGIN_HREF = '/admin/login'
@@ -36,5 +36,49 @@ export const OVERVIEW_METRICS: AdminAnalyticsMetricDefinition[] = [
   {
     key: 'eventsLast24Hours',
     label: 'Last 24 hours',
+  },
+]
+export const SEARCH_DAYS_PARAM = 'searchDays'
+export const SEARCH_DEMAND_TITLE = 'Search demand'
+export const SEARCH_DEMAND_DESCRIPTION =
+  'What people on the site and AI agents searched for, grouped by search. Searchers counts different visitors or agents, so one person repeating a search counts once.'
+export const SEARCH_DEMAND_TOP_TITLE = 'Most searched'
+export const SEARCH_DEMAND_UNMET_TITLE = 'Searched but not found'
+export const SEARCH_DEMAND_UNMET_DESCRIPTION =
+  'Searches that returned nothing: demand the marketplace does not meet yet.'
+export const SEARCH_DEMAND_EMPTY_STATE = 'No searches in this period.'
+export const SEARCH_DEMAND_UNMET_EMPTY_STATE = 'Every search in this period found something.'
+export const SEARCH_DEMAND_SOURCES_PREFIX = 'By source:'
+export const SEARCH_DEMAND_RANGE_LABEL = 'Last'
+export const SEARCH_DEMAND_TABLE_HEADERS = [
+  'Search',
+  'Searchers',
+  'Searches',
+  'No results',
+  'Via',
+  'Last searched',
+] as const
+export const SEARCH_SOURCE_LABELS: Record<string, string> = {
+  a2a: 'A2A agents',
+  api: 'Public API',
+  mcp: 'MCP agents',
+  web: 'Website',
+}
+export const SEARCH_DEMAND_METRICS: AdminSearchDemandMetricDefinition[] = [
+  {
+    key: 'searches',
+    label: 'Searches',
+  },
+  {
+    key: 'searchers',
+    label: 'Searchers',
+  },
+  {
+    key: 'distinctTerms',
+    label: 'Different searches',
+  },
+  {
+    key: 'noResultSearches',
+    label: 'Searches with no results',
   },
 ]

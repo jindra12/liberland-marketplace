@@ -3,10 +3,12 @@ import { DefaultTemplate } from '@payloadcms/next/templates'
 import { redirect } from 'next/navigation'
 import AnalyticsCharts from '@/components/AdminAnalytics/AnalyticsCharts'
 import { getAnalyticsDashboardData } from '@/utilities/analytics/reporting'
+import { getSearchDemandData, parseSearchDemandDays } from '@/utilities/analytics/searchDemand'
 import AdminAnalyticsHeader from './AdminAnalyticsHeader'
 import AdminAnalyticsMetrics from './AdminAnalyticsMetrics'
 import AdminAnalyticsRecentEventsPanel from './AdminAnalyticsRecentEventsPanel'
-import { ADMIN_DASHBOARD_HREF, ADMIN_LOGIN_HREF } from './constants'
+import AdminSearchDemandPanel from './AdminSearchDemandPanel'
+import { ADMIN_DASHBOARD_HREF, ADMIN_LOGIN_HREF, SEARCH_DAYS_PARAM } from './constants'
 import styles from './index.module.scss'
 import { getRecentEventsRange, isAdmin, parseEventsPage } from './utils'
 
@@ -29,10 +31,13 @@ const AdminAnalyticsView = async ({
   }
 
   const requestedEventsPage = parseEventsPage(searchParams?.eventsPage)
-  const analytics = await getAnalyticsDashboardData({
-    payload: initPageResult.req.payload,
-    recentPage: requestedEventsPage,
-  })
+  const [analytics, searchDemand] = await Promise.all([
+    getAnalyticsDashboardData({
+      payload: initPageResult.req.payload,
+      recentPage: requestedEventsPage,
+    }),
+    getSearchDemandData({ days: parseSearchDemandDays(searchParams?.[SEARCH_DAYS_PARAM]) }),
+  ])
   const frontendBaseURL = process.env.NEXT_PUBLIC_FRONTEND_URL ?? null
   const { end: recentRangeEnd, start: recentRangeStart } = getRecentEventsRange(analytics)
 
@@ -66,6 +71,7 @@ const AdminAnalyticsView = async ({
           topRoutes={analytics.topRoutes}
           trend={analytics.trend}
         />
+        <AdminSearchDemandPanel searchDemand={searchDemand} />
         <AdminAnalyticsRecentEventsPanel
           frontendBaseURL={frontendBaseURL}
           generatedAt={analytics.generatedAt}
