@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import type { Payload, PayloadRequest } from 'payload'
+import { APIError, type Payload, type PayloadRequest } from 'payload'
 import type { SupportedChain } from './types'
 import type { Company, Order, Product, Variant } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
@@ -188,12 +188,12 @@ const resolveProductIDFromItem = async ({
     const variant = await loadVariant({ cache: variantCache, payload, req, variantID })
     const parentID = toStringID(variant.product)
     if (!parentID || (productID && productID !== parentID)) {
-      throw new Error('The variant must belong to the ordered product.')
+      throw new APIError('The variant must belong to the ordered product.', 400)
     }
     return parentID
   }
   if (!productID) {
-    throw new Error('Each order item must include a product or a linked variant.')
+    throw new APIError('Each order item must include a product or a linked variant.', 400)
   }
   return productID
 }
@@ -225,7 +225,7 @@ const resolveWalletForProduct = async ({
 
   const companyWallet = parseWallet(company.cryptoAddresses)
   if (!companyWallet) {
-    throw new Error('The product and its company have no complete payment wallet.')
+    throw new APIError('The product and its company have no complete payment wallet.', 400)
   }
   return companyWallet
 }
@@ -237,7 +237,7 @@ const getProductUnitAmount = (product: ProductWalletDoc, variant?: VariantWallet
       : product
   const amount = Number(priced.priceInUSD)
   if (priced.priceInUSDEnabled === false || !Number.isFinite(amount) || amount < 0) {
-    throw new Error('The ordered item has no enabled, finite USD price.')
+    throw new APIError('The ordered item has no enabled, finite USD price.', 400)
   }
   return new BigNumber(amount).div(USD_BASE_DIVISOR).toNumber()
 }
@@ -252,7 +252,7 @@ export const resolveProductIDsForItems = async ({
   req?: PayloadRequest
 }): Promise<string[]> => {
   if (!Array.isArray(items) || items.length === 0) {
-    throw new Error('No order/cart items available to resolve products.')
+    throw new APIError('No order/cart items available to resolve products.', 400)
   }
 
   const variantCache = new Map<string, VariantWalletDoc>()
@@ -286,7 +286,7 @@ export const resolveProductPaymentTargetsFromItems = async ({
   req?: PayloadRequest
 }): Promise<ProductPaymentTarget[]> => {
   if (!Array.isArray(items) || items.length === 0) {
-    throw new Error('No order/cart items available to resolve payout recipients.')
+    throw new APIError('No order/cart items available to resolve payout recipients.', 400)
   }
 
   const variantCache = new Map<string, VariantWalletDoc>()
@@ -301,7 +301,7 @@ export const resolveProductPaymentTargetsFromItems = async ({
 
     const quantity = Number(rawItem.quantity)
     if (!Number.isSafeInteger(quantity) || quantity <= 0) {
-      throw new Error(`Item at index ${index} must have a positive integer quantity.`)
+      throw new APIError(`Item at index ${index} must have a positive integer quantity.`, 400)
     }
 
     const productID = await resolveProductIDFromItem({
@@ -324,13 +324,13 @@ export const resolveProductPaymentTargetsFromItems = async ({
       : undefined
     const unitAmount = getProductUnitAmount(product, variant)
     if (product.orderable === false) {
-      throw new Error('This product is not orderable.')
+      throw new APIError('This product is not orderable.', 400)
     }
     const stock = typeof variant?.inventory === 'number' ? variant.inventory : product.inventory
     const stockKey = typeof variant?.inventory === 'number' && variantID ? variantID : productID
     const requested = (requestedQuantities.get(stockKey) || 0) + quantity
     if (product.unlimitedInventory === false && (typeof stock !== 'number' || stock < requested)) {
-      throw new Error('The ordered quantity exceeds the available inventory.')
+      throw new APIError('The ordered quantity exceeds the available inventory.', 409)
     }
     requestedQuantities.set(stockKey, requested)
 
@@ -429,7 +429,7 @@ export const resolveRecipientAddressesForItems = async ({
   }
 
   if (recipientsByNormalizedAddress.size === 0) {
-    throw new Error(`No ${chain} payout wallets were resolved from this order/cart.`)
+    throw new APIError(`No ${chain} payout wallets were resolved from this order/cart.`, 400)
   }
 
   return Array.from(recipientsByNormalizedAddress.values())

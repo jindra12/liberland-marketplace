@@ -6,7 +6,7 @@ import { TEXTAREA_MAX_LENGTH } from '@/fields/constants'
 import type { Order } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
 import uniq from 'lodash/uniq.js'
-import { ValidationError, type GroupField, type PayloadRequest } from 'payload'
+import { APIError, ValidationError, type GroupField, type PayloadRequest } from 'payload'
 import { recordPaymentSettlements } from '@/crypto/settlements/utils'
 
 type InitiatePaymentArgs = {
@@ -232,7 +232,7 @@ export const cryptoAdapter = () => ({
     const customerID = toStringID(order.customer) || toStringID(req.user)
 
     if (!customerID) {
-      throw new Error('Missing customer id for transaction.')
+      throw new APIError('Missing customer id for transaction.', 409)
     }
 
     const amount = Number(order.amount)
@@ -241,13 +241,13 @@ export const cryptoAdapter = () => ({
     const customerEmail = typeof order.customerEmail === 'string' ? order.customerEmail : null
 
     if (!customerEmail) {
-      throw new Error('Missing customer email for transaction.')
+      throw new APIError('Missing customer email for transaction.', 409)
     }
 
     const verification = await verifyTransactionOccurred(payloadData.orderID)
     if (!verification.ok) {
       // Missing proofs and nonfinal receipts must remain retryable, not cancel a paid order.
-      throw new Error(buildVerificationErrorMessage(verification))
+      throw new APIError(buildVerificationErrorMessage(verification), 409)
     }
     const thirdwebHashes = verification.results.flatMap((result) =>
       result.provider === 'thirdweb' && result.transactionHash ? [result.transactionHash] : [],

@@ -36,6 +36,34 @@ const createFakePayload = (collections: FakeCollections): Pick<Payload, 'findByI
   },
 })
 
+/** Payload shows a public APIError's message to clients even when debug mode is off. */
+const publicError = (message: string, status: number) => ({
+  isPublic: true,
+  message,
+  name: 'APIError',
+  status,
+})
+
+const walletCollections = (product: Record<string, unknown>): FakeCollections => ({
+  companies: {
+    comp_wallet: {
+      id: 'comp_wallet',
+      cryptoAddresses: { chain: 'ethereum', address: '0x1111111111111111111111111111111111111111' },
+    },
+  },
+  products: {
+    prod_wallet: {
+      id: 'prod_wallet',
+      company: 'comp_wallet',
+      priceInUSDEnabled: true,
+      priceInUSD: 1000,
+      cryptoAddresses: null,
+      ...product,
+    },
+  },
+  variants: {},
+})
+
 describe('crypto/recipient integration with fake payload db', () => {
   it('resolves per-product payment targets and aggregates repeated product lines', async () => {
     const payload = createFakePayload({
@@ -150,6 +178,34 @@ describe('crypto/recipient integration with fake payload db', () => {
         items: [{ product: 'prod_without_wallet', quantity: 1 }],
         payload,
       }),
-    ).rejects.toThrow('Missing payout wallet for product prod_without_wallet')
+    ).rejects.toMatchObject(
+      publicError('The product and its company have no complete payment wallet.', 400),
+    )
+  })
+
+  it('reports an unorderable product as a public 400 error', async () => {
+    const payload = createFakePayload(walletCollections({ orderable: false }))
+
+    await expect(
+      resolveProductPaymentTargetsFromItems({
+        items: [{ product: 'prod_wallet', quantity: 1 }],
+        payload,
+      }),
+    ).rejects.toMatchObject(publicError('This product is not orderable.', 400))
+  })
+
+  it('reports an order above the available inventory as a public 409 error', async () => {
+    const payload = createFakePayload(
+      walletCollections({ inventory: 2, unlimitedInventory: false }),
+    )
+
+    await expect(
+      resolveProductPaymentTargetsFromItems({
+        items: [{ product: 'prod_wallet', quantity: 3 }],
+        payload,
+      }),
+    ).rejects.toMatchObject(
+      publicError('The ordered quantity exceeds the available inventory.', 409),
+    )
   })
 })

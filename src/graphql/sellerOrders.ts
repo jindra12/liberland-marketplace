@@ -1,4 +1,4 @@
-import type { GraphQLExtension, PayloadRequest } from 'payload'
+import { APIError, type GraphQLExtension, type PayloadRequest } from 'payload'
 import type { Where } from 'payload'
 
 import type { Order, Product } from '@/payload-types'
@@ -464,18 +464,18 @@ const updateSellerOrderProductState = async ({
     update: async (current) => {
       const proof = current.paymentProofs?.find((entry) => toStringID(entry.id) === paymentProofId)
       if (!proof) {
-        throw new Error('Payment proof not found.')
+        throw new APIError('Payment proof not found.', 404)
       }
       const productID = toStringID(proof.product)
       if (!productID) {
-        throw new Error('Payment proof is missing a product.')
+        throw new APIError('Payment proof is missing a product.', 409)
       }
       const catalog = await loadProductCatalog({ req, productIDs: [productID] })
       if (!catalog.products.has(productID)) {
-        throw new Error('You do not own this product.')
+        throw new APIError('You do not own this product.', 403)
       }
       if (paymentProofKey === 'fulfilled' && paymentProofValue && current.status !== 'completed') {
-        throw new Error('Fulfillment requires a verified completed order.')
+        throw new APIError('Fulfillment requires a verified completed order.', 409)
       }
       const opposite = paymentProofKey === 'fulfilled' ? 'rejected' : 'fulfilled'
       if (Boolean(proof[paymentProofKey]) === paymentProofValue && !proof[opposite]) {
