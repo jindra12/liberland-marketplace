@@ -59,7 +59,7 @@ import { Reports } from './collections/Reports'
 import { InformationRequests } from './collections/InformationRequests'
 import { PoppyProtocolState } from './collections/PoppyProtocolState'
 import { ensurePoppyIndexes } from './poppy/collection/utils'
-import { getTrustedBrowserOrigins } from './security/utils'
+import { getTrustedBrowserOrigins, stripErrorStackInProduction } from './security/utils'
 import { isAdminUser } from './access/admin'
 
 const filename = fileURLToPath(import.meta.url)
@@ -241,6 +241,9 @@ export default buildConfig({
   globals: [Header, Footer, MarketplacePayments],
   plugins,
   debug: payloadDebug,
+  hooks: {
+    afterError: [stripErrorStackInProduction],
+  },
   logger: {
     options: {
       level: process.env.PAYLOAD_LOG_LEVEL || 'info',
