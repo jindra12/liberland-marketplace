@@ -1,5 +1,6 @@
 import type { Search } from '@/payload-types'
 import type { PayloadRequest } from 'payload'
+import { buildSearchKeywords } from './keywords'
 import { replaceSearchIndex } from './replacement/utils'
 import { toStringID } from '@/utilities/toStringID'
 
@@ -132,6 +133,13 @@ const buildSearchReindexDoc = async (
         }
       : undefined,
     categories: resolvedCategories,
+    keywords: buildSearchKeywords([
+      resolveTitle(doc),
+      doc.description,
+      doc.content,
+      doc.meta?.description,
+      ...(resolvedCategories ?? []).map((category) => category.title),
+    ]),
     priority: 0,
   }
 }

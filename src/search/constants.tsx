@@ -6,3 +6,68 @@ export const indexedCollections = [
   'startups',
   'posts',
 ] as const
+
+/** Words of a request that say nothing about what is wanted. "it" and "us" stay: they can mean IT and the US. */
+export const SEARCH_STOPWORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'any',
+  'are',
+  'as',
+  'at',
+  'be',
+  'best',
+  'business',
+  'by',
+  'can',
+  'companies',
+  'company',
+  'find',
+  'for',
+  'from',
+  'good',
+  'help',
+  'i',
+  'in',
+  'is',
+  'looking',
+  'me',
+  'my',
+  'need',
+  'of',
+  'on',
+  'or',
+  'our',
+  'provider',
+  'service',
+  'services',
+  'some',
+  'someone',
+  'that',
+  'the',
+  'this',
+  'to',
+  'want',
+  'we',
+  'with',
+  'you',
+  'your',
+])
+
+/** Single letters left over from "owner's" or "e-commerce" would match almost everything. */
+export const SEARCH_MIN_WORD_LENGTH = 2
+
+export const SEARCH_KEYWORDS_MAX_LENGTH = 10000
+
+/** A word in the title counts three times as much as one found only in the description. */
+export const SEARCH_TITLE_TERM_WEIGHT = 3
+export const SEARCH_DESCRIPTION_TERM_WEIGHT = 1
+/** A title word equal to the searched word, not just starting with it: "rent" ranks "Rent a car" over "Rental". */
+export const SEARCH_EXACT_WORD_BONUS = 1
+/** The whole search, in order, in the title. */
+export const SEARCH_TITLE_PHRASE_BONUS = 3
+/** The title is exactly the search. */
+export const SEARCH_TITLE_EXACT_BONUS = 2
+/** Payload's page size when a query names none. */
+export const SEARCH_DEFAULT_PAGE_SIZE = 10

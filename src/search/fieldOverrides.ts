@@ -1,5 +1,6 @@
 import { Field } from 'payload'
 import { TEXTAREA_MAX_LENGTH, TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
+import { SEARCH_KEYWORDS_MAX_LENGTH } from './constants'
 
 export const searchFields: Field[] = [
   {
@@ -39,6 +40,16 @@ export const searchFields: Field[] = [
         relationTo: 'media',
       },
     ],
+  },
+  {
+    // Stems of the title, description and categories, for word-by-word search; built on sync and reindex.
+    name: 'keywords',
+    type: 'textarea',
+    maxLength: SEARCH_KEYWORDS_MAX_LENGTH,
+    admin: {
+      readOnly: true,
+      hidden: true,
+    },
   },
   {
     label: 'Categories',
