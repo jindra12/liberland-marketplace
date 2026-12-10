@@ -153,10 +153,12 @@ export const verifySolanaPayTransaction = async (
       }
     }
 
+    // RPC failures can carry provider details, so they stay in the server log.
+    console.error('[crypto] Solana payment verification failed', error)
     return {
       chain: 'solana',
       ok: false,
-      error: error instanceof Error ? error.message : 'Unknown Solana verification error',
+      error: 'The Solana network could not be checked right now. Retry shortly.',
     }
   }
 }

@@ -158,11 +158,13 @@ export const verifyTronNativeTransfer = async (
       observedTimestampMs,
     }
   } catch (error) {
+    // RPC failures can carry provider details, so they stay in the server log.
+    console.error('[crypto] TRON payment verification failed', error)
     return {
       chain: 'tron',
       ok: false,
       transactionHash: input.transactionHash,
-      error: error instanceof Error ? error.message : 'Unknown TRON verification error',
+      error: 'The TRON network could not be checked right now. Retry shortly.',
     }
   }
 }
