@@ -27,6 +27,7 @@ describe('reindexSearch', () => {
               _status: 'published',
               id: 'product-1',
               name: 'Product One',
+              description: 'Managing rental properties in Luxembourg.',
               meta: { image: mock<Media>({ id: 'product-image' }) },
             },
             {
@@ -79,6 +80,7 @@ describe('reindexSearch', () => {
       expect.objectContaining({
         doc: { relationTo: 'products', value: 'product-1' },
         title: 'Product One',
+        keywords: ' product one manag rental properti luxembourg ',
         meta: expect.objectContaining({ image: 'product-image' }),
       }),
       expect.objectContaining({

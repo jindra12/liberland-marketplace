@@ -3,7 +3,7 @@ import { adminOnly } from '@/access/admin'
 import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 import { indexedCollections } from '@/search/constants'
-import { normalizeSearchQuery } from '@/search/utils'
+import { applySearchRanking, normalizeSearchQuery } from '@/search/utils'
 
 export const marketplaceSearchPlugin = searchPlugin({
   collections: [...indexedCollections],
@@ -17,6 +17,6 @@ export const marketplaceSearchPlugin = searchPlugin({
     },
     fields: ({ defaultFields }) => [...defaultFields, ...searchFields],
     admin: { group: 'Directory' },
-    hooks: { beforeOperation: [normalizeSearchQuery] },
+    hooks: { beforeOperation: [normalizeSearchQuery], afterOperation: [applySearchRanking] },
   },
 })

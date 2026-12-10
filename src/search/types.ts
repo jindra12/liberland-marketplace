@@ -15,6 +15,10 @@ export type SearchableDoc = {
   title?: string | null
   name?: string | null
   slug?: string | null
+  /** Markdown body of companies, products, jobs, tribes and ventures. */
+  description?: string | null
+  /** Markdown body of posts. */
+  content?: string | null
   meta?: {
     title?: string | null
     description?: string | null
@@ -49,6 +53,7 @@ export type SearchReindexDoc = {
     categoryID: string
     title: string
   }> | null
+  keywords: string
   priority: number
 }
 
@@ -77,4 +82,30 @@ export type SearchReindexService = {
       info: (message: string) => void
     }
   }
+}
+
+export type SearchQueryTerm = {
+  /** The word as typed, lowercased: matched anywhere in the title, like the old title search. */
+  word: string
+  /** Matched at the start of a word in the title, description and categories. */
+  stem: string
+}
+
+export type ParsedSearchQuery = {
+  /** The whole search as words, for the title phrase bonus. */
+  phrase: string
+  terms: SearchQueryTerm[]
+}
+
+/** One page of ranked results: the ids in rank order and the totals of the whole ranked list. */
+export type RankedSearchPage = {
+  ids: string[]
+  totalDocs: number
+  page: number
+  limit: number
+}
+
+export type RankableSearchDoc = {
+  id: string | number
+  title?: string | null
 }

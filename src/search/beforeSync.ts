@@ -1,5 +1,7 @@
 import { BeforeSync, DocToSync } from '@payloadcms/plugin-search/types'
 
+import { buildSearchKeywords } from './keywords'
+
 export const beforeSyncWithSearch: BeforeSync = async ({ req, originalDoc, searchDoc }) => {
   const {
     doc: { relationTo: collection },
@@ -70,5 +72,14 @@ export const beforeSyncWithSearch: BeforeSync = async ({ req, originalDoc, searc
     }))
   }
 
-  return modifiedDoc
+  return {
+    ...modifiedDoc,
+    keywords: buildSearchKeywords([
+      resolvedTitle,
+      typeof originalDoc.description === 'string' ? originalDoc.description : null,
+      typeof originalDoc.content === 'string' ? originalDoc.content : null,
+      typeof meta?.description === 'string' ? meta.description : null,
+      ...(modifiedDoc.categories ?? []).map((category: { title: string }) => category.title),
+    ]),
+  }
 }

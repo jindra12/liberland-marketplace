@@ -2250,6 +2250,7 @@ export interface Search {
     description?: string | null;
     image?: (string | null) | Media;
   };
+  keywords?: string | null;
   categories?:
     | {
         relationTo?: string | null;
@@ -3990,6 +3991,7 @@ export interface SearchSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  keywords?: T;
   categories?:
     | T
     | {
