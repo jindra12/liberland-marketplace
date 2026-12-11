@@ -42,6 +42,15 @@ export const searchFields: Field[] = [
     ],
   },
   {
+    // Copied from rents and events, so expired ones drop out of search the moment they end; empty never expires.
+    name: 'expiresAt',
+    type: 'date',
+    index: true,
+    admin: {
+      readOnly: true,
+    },
+  },
+  {
     // Stems of the title, description and categories, for word-by-word search; built on sync and reindex.
     name: 'keywords',
     type: 'textarea',

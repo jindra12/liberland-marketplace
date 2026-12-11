@@ -26,6 +26,7 @@ export const beforeSyncWithSearch: BeforeSync = async ({ req, originalDoc, searc
       description: meta?.description,
     },
     categories: [],
+    expiresAt: typeof originalDoc.expiresAt === 'string' ? originalDoc.expiresAt : null,
   }
 
   if (categories && Array.isArray(categories) && categories.length > 0) {

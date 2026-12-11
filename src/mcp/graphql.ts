@@ -1,6 +1,6 @@
 import config from '@payload-config'
 import { GRAPHQL_POST } from '@payloadcms/next/routes'
-import type { McpGraphQLResult, McpJsonObject, McpJsonValue } from './types'
+import type { McpGraphQLError, McpGraphQLResult, McpJsonObject, McpJsonValue } from './types'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { PayloadRequest, SanitizedConfig } from 'payload'
 import { configToSchema } from '@payloadcms/graphql'
@@ -54,6 +54,14 @@ export const withMcpAccountRequest = <T>(
 /** The verified Poppy account request for this call, when the adapter supplied one. */
 export const getMcpAccountRequest = (): PayloadRequest | undefined => accountRequests.getStore()
 
+/** Payload names the invalid fields in the message and says why in the extensions; agents need both to fix the input. */
+const describeGraphQLError = (error: McpGraphQLError): string => {
+  const reasons = (error.extensions?.data?.errors ?? [])
+    .filter((fieldError) => fieldError.message)
+    .map((fieldError) => `${fieldError.path ?? fieldError.label}: ${fieldError.message}`)
+  return reasons.length > 0 ? `${error.message ?? 'Invalid input.'} (${reasons.join(' ')})` : (error.message ?? '')
+}
+
 export const executeGraphQL = async <T = Record<string, McpJsonValue | undefined>>({
   authorization,
   query,
@@ -84,7 +92,7 @@ export const executeGraphQL = async <T = Record<string, McpJsonValue | undefined
   if (!response.ok || result.errors?.length) {
     throw new Error(
       result.errors
-        ?.map((error) => error.message)
+        ?.map(describeGraphQLError)
         .filter(Boolean)
         .join('; ') || 'GraphQL request failed.',
     )

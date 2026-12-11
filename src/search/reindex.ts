@@ -133,6 +133,7 @@ const buildSearchReindexDoc = async (
         }
       : undefined,
     categories: resolvedCategories,
+    expiresAt: doc.expiresAt ?? null,
     keywords: buildSearchKeywords([
       resolveTitle(doc),
       doc.description,

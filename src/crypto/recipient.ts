@@ -2,6 +2,7 @@ import BigNumber from 'bignumber.js'
 import { APIError, type Payload, type PayloadRequest } from 'payload'
 import type { SupportedChain } from './types'
 import type { Company, Order, Product, Variant } from '@/payload-types'
+import { isListingExpired } from '@/listings/utils'
 import { toStringID } from '@/utilities/toStringID'
 
 type PayloadLike = Pick<Payload, 'findByID'>
@@ -14,6 +15,7 @@ type ProductWalletDoc = Pick<
   | 'priceInUSD'
   | 'priceInUSDEnabled'
   | 'orderable'
+  | 'expiresAt'
   | 'inventory'
   | 'unlimitedInventory'
 >
@@ -325,6 +327,9 @@ export const resolveProductPaymentTargetsFromItems = async ({
     const unitAmount = getProductUnitAmount(product, variant)
     if (product.orderable === false) {
       throw new APIError('This product is not orderable.', 400)
+    }
+    if (isListingExpired(product.expiresAt, new Date())) {
+      throw new APIError('This rent or event has ended and can no longer be ordered.', 400)
     }
     const stock = typeof variant?.inventory === 'number' ? variant.inventory : product.inventory
     const stockKey = typeof variant?.inventory === 'number' && variantID ? variantID : productID
