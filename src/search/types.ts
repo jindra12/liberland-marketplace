@@ -107,5 +107,7 @@ export type RankedSearchPage = {
 
 export type RankableSearchDoc = {
   id: string | number
+  /** The indexed word stems, `" stem1 stem2 "`: tells a whole word from one that only starts with the search. */
+  keywords?: string | null
   title?: string | null
 }

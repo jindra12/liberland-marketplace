@@ -63,7 +63,10 @@ export const SEARCH_KEYWORDS_MAX_LENGTH = 10000
 /** A word in the title counts three times as much as one found only in the description. */
 export const SEARCH_TITLE_TERM_WEIGHT = 3
 export const SEARCH_DESCRIPTION_TERM_WEIGHT = 1
-/** A title word equal to the searched word, not just starting with it: "rent" ranks "Rent a car" over "Rental". */
+/**
+ * A word equal to the searched word, not just starting with it: "rent" ranks "Rent a car" over "Rental", and "lease"
+ * ranks a description about leases over one that says "at least".
+ */
 export const SEARCH_EXACT_WORD_BONUS = 1
 /** The whole search, in order, in the title. */
 export const SEARCH_TITLE_PHRASE_BONUS = 3
