@@ -41,7 +41,60 @@ Duplicate checks and publication share a per-company `proper-lockfile` lock acro
 on this host. Workers must share the temporary directory; independent hosts need a shared lock
 service before running publishers concurrently. MongoDB remains standalone.
 
-The repo includes deployment helpers for test installs and production rollout. See the scripts in the repository root for the current deployment flow.
+There are two deployment paths:
+
+- `deploy-space.sh` sets up a new node on a clean server, with Docker. See [MANUAL.md](MANUAL.md).
+- `pnpm run deploy` updates an install that already runs under pm2, in place. See below.
+
+### Updating a running install: `pnpm run deploy`
+
+Type `pnpm run deploy`. Plain `pnpm deploy` is a pnpm built-in command and does not run this script.
+
+`pnpm run deploy` runs `scripts/deploy.sh`, which keeps the site serving while it builds:
+
+1. `.next` is a symlink to `.next-a` or `.next-b`. `pnpm build` writes into the folder that isn't serving
+   (through `NEXT_DIST_DIR`, at a lower CPU priority). On the first run, the existing plain `.next`
+   folder becomes the other slot.
+2. `.next` switches to the new build in a single rename, and the pm2 app restarts. If the app isn't
+   registered with pm2 yet, the script starts it and saves the process list. The site is down only
+   for the restart, which takes a few seconds.
+3. The script waits for `POST /api/graphql` on `127.0.0.1:$PORT` to answer 200. If the app doesn't
+   answer within the timeout, the script switches back to the previous build by itself and exits 1.
+
+After the build, the script puts back the `next-env.d.ts` and `tsconfig.json` that `next build`
+rewrites, so the checkout stays clean for the next `git pull`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PM2_APP_NAME` | `liberstake-market` | The pm2 app to restart |
+| `PORT` | `3001` | The port the health check calls |
+| `DEPLOY_HEALTH_TIMEOUT_SECONDS` | `180` | How long the script waits for the app to answer |
+
+A typical update:
+
+```bash
+git pull --ff-only origin main
+pnpm install --frozen-lockfile
+NODE_ENV=production pnpm migrate:status   # and `NODE_ENV=production pnpm migrate:run` if src/migrations changed
+setsid nohup pnpm run deploy > deploy.log 2>&1 < /dev/null &
+```
+
+- Back up the database (`mongodump`) before you deploy.
+- Migrations don't run when the app starts, so run them yourself first.
+- The build takes several minutes. Run it detached, as above, so a dropped SSH session can't stop it
+  halfway.
+- When it finishes, check three things:
+  - The `[deploy …]` lines in the log end with `Live on .next-a` or `Live on .next-b`.
+  - `readlink .next` names that slot.
+  - `pm2 ls` shows the app online.
+
+To roll back, run `bash ./scripts/deploy.sh --rollback`. It switches `.next` back to the previous build
+and restarts the app, without building. This restores only the build. If the dependencies changed since
+that build, do this instead:
+
+1. Check out the previous commit.
+2. Run `pnpm install --frozen-lockfile`.
+3. Run `pnpm run deploy`.
 
 ### Database requirements
 

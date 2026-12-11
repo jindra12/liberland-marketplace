@@ -22,7 +22,7 @@ You are an expert Payload CMS developer. When working with Payload projects, fol
 - Treat host-bound dev server commands as off-limits in the sandbox even when you think a local probe would be convenient; use an out-of-sandbox process instead.
 - When the user asks to run `yarn dev`, run `yarn dev` specifically; do not substitute a different command or launcher unless the user explicitly approves the replacement.
 - Never start Docker unless the user explicitly asks for a Docker action or the task explicitly requires it.
-- Do not run `pnpm deploy` or `pnpm deploy:test` unless the user explicitly asks for the deploy to be executed. Report whether the repo is ready instead.
+- Do not run `pnpm run deploy` (production update, see README.md "Updating a running install") or `pnpm deploy:test` unless the user explicitly asks for the deploy to be executed. Report whether the repo is ready instead. Plain `pnpm deploy`, without `run`, is a pnpm built-in command and does not run this repo's deploy script.
 - Generate import maps after creating or modifying components.
 - Do not run formatters on generated files such as import maps or `payload-types.ts`; regenerate them instead.
 - Do not claim a test or verification path is finished until the command exits successfully and you have checked the final result.
