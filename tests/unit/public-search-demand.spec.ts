@@ -22,7 +22,7 @@ const report = (topSearches: SearchDemandTerm[], unmetSearches: SearchDemandTerm
 })
 
 describe('public search demand', () => {
-  it('keeps contact details, links and identifiers off the public page', () => {
+  it('keeps contact details, links, identifiers and wordless searches off the public page', () => {
     expect(isPublicSearchTerm('property management')).toBe(true)
     expect(isPublicSearchTerm('iphone 15 pro 256gb')).toBe(true)
     expect(isPublicSearchTerm('jane@example.com')).toBe(false)
@@ -31,6 +31,9 @@ describe('public search demand', () => {
     expect(isPublicSearchTerm('+421 905 123 456')).toBe(false)
     expect(isPublicSearchTerm('0x52908400098527886e0f7030069857d2e4169ee7')).toBe(false)
     expect(isPublicSearchTerm('a'.repeat(81))).toBe(false)
+    expect(isPublicSearchTerm('`')).toBe(false)
+    expect(isPublicSearchTerm('coffee.u0026format=jsonldu0026format=jsonld')).toBe(false)
+    expect(isPublicSearchTerm('coffee.')).toBe(true)
   })
 
   it('says what each search finds today and lists the ones still unmatched, most wanted first', async () => {
