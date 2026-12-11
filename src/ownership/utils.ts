@@ -124,15 +124,15 @@ const assignOwner = async (
   )
 }
 
-/** Standalone Mongo: persist first, resume on retry, and publish the company owner last. */
-export const transferCompanyOwnership = async (args: {
+/**
+ * Standalone Mongo: persist first, resume on retry, and publish the company owner last.
+ * Callers decide who may move a company: an administrator, or a claim the business confirmed.
+ */
+export const moveCompanyOwnership = async (args: {
   companyID: string
   newOwnerID: string
   req: PayloadRequest
 }): Promise<CompanyOwnershipTransfer> => {
-  if (!isAdminUser(args.req.user)) {
-    throw new APIError('Only administrators can transfer companies.', 403)
-  }
   const release = await acquireTransferLock(args.companyID, args.req)
   try {
     const company = await readCompany(args.companyID, args.req)
@@ -185,4 +185,15 @@ export const transferCompanyOwnership = async (args: {
   } finally {
     await release()
   }
+}
+
+export const transferCompanyOwnership = async (args: {
+  companyID: string
+  newOwnerID: string
+  req: PayloadRequest
+}): Promise<CompanyOwnershipTransfer> => {
+  if (!isAdminUser(args.req.user)) {
+    throw new APIError('Only administrators can transfer companies.', 403)
+  }
+  return moveCompanyOwnership(args)
 }
