@@ -11,6 +11,8 @@ const enableStrictMode = process.env.NODE_ENV === 'production'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // scripts/deploy.sh builds into a spare folder while the live one keeps serving.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   experimental: {
     esmExternals: 'loose',
   },

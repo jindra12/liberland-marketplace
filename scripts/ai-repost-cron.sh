@@ -47,6 +47,13 @@ log_cron_message() {
   printf '[%s] %s\n' "$(date -Iseconds)" "$message" >> "${CRON_LOG_FILE}"
 }
 
+# Set AI_REPOST_CRON_ENABLED=false where reposts are published some other way (for example through the
+# publish_ai_reposts MCP tool), so the server doesn't run the OpenAI discovery on its own.
+if [[ "${AI_REPOST_CRON_ENABLED:-true}" == "false" ]]; then
+  log_cron_message "[ai-repost-cron] AI_REPOST_CRON_ENABLED=false. Not starting the refresh loop."
+  exit 0
+fi
+
 exec 9>>"${CRON_LOCK_FILE}"
 if ! flock -n 9; then
   previous_pid="$(tr -d '[:space:]' < "${CRON_LOCK_FILE}" 2>/dev/null || true)"
