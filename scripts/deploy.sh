@@ -124,7 +124,15 @@ restore_generated_files() {
 
 trap restore_generated_files EXIT
 
-log "Serving from ${active:-a plain .next folder}. Building into ${target}."
+if [[ -n "${active}" ]]; then
+  serving="${active}"
+elif [[ -e .next ]]; then
+  serving="a plain .next folder"
+else
+  serving="no build yet"
+fi
+
+log "Serving from ${serving}. Building into ${target}."
 NEXT_DIST_DIR="${target}" nice -n 10 pnpm build
 test -s "${target}/BUILD_ID"
 log "Built ${target} (BUILD_ID $(cat "${target}/BUILD_ID"))."
