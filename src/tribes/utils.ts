@@ -6,6 +6,7 @@ import {
   type Where,
 } from 'payload'
 
+import { activeListingWhere } from '@/listings/utils'
 import { toStringID } from '@/utilities/toStringID'
 
 import {
@@ -194,8 +195,9 @@ const buildTribeWhere = (collection: TribeRankedSlug, ids: string[]): Where => {
         and: [{ identity: { in: ids } }, publishedWhere, { isPrivate: { not_equals: true } }],
       }
     case 'jobs':
-    case 'products':
       return { and: [{ companyIdentityId: { in: ids } }, publishedWhere] }
+    case 'products':
+      return { and: [{ companyIdentityId: { in: ids } }, publishedWhere, activeListingWhere(new Date())] }
     case 'startups':
       return { and: [{ identity: { in: ids } }, publishedWhere] }
     case 'posts':

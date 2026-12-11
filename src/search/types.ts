@@ -19,6 +19,8 @@ export type SearchableDoc = {
   description?: string | null
   /** Markdown body of posts. */
   content?: string | null
+  /** End of a rent or event; it leaves search once this passes. */
+  expiresAt?: string | null
   meta?: {
     title?: string | null
     description?: string | null
@@ -53,6 +55,7 @@ export type SearchReindexDoc = {
     categoryID: string
     title: string
   }> | null
+  expiresAt: string | null
   keywords: string
   priority: number
 }

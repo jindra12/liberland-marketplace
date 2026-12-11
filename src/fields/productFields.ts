@@ -9,6 +9,7 @@ import { notificationSubscriberCountField } from '@/fields/notificationSubscribe
 import { notificationSubscriptionStatusField } from '@/fields/notificationSubscriptionStatusField'
 import { productParametersField, relatedProductsField } from '@/fields/productParameterFields'
 import { serverURLField } from '@/fields/serverURLField'
+import { listingFields } from '@/listings/fields'
 import { TEXT_INPUT_MAX_LENGTH } from './constants'
 import { mergeFields } from '@/utilities/mergeFields'
 import type {
@@ -113,6 +114,7 @@ export const productFields: Field[] = [
     maxLength: TEXT_INPUT_MAX_LENGTH,
     required: false,
   },
+  ...listingFields,
 
   {
     name: 'orderable',

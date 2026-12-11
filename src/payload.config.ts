@@ -1,4 +1,6 @@
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
+import { CALENDAR_QUEUE, CALENDAR_QUEUE_CRON } from '@/listings/constants'
+import { syncRentCalendarsTask } from '@/listings/task'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import sharp from 'sharp'
 import path from 'path'
@@ -292,7 +294,10 @@ export default buildConfig({
   },
   jobs: {
     enableConcurrencyControl: true,
-    autoRun: [{ cron: '* * * * *', queue: 'notifications', limit: 20 }],
+    autoRun: [
+      { cron: '* * * * *', queue: 'notifications', limit: 20 },
+      { cron: CALENDAR_QUEUE_CRON, queue: CALENDAR_QUEUE, limit: 5 },
+    ],
     jobsCollectionOverrides: ({ defaultJobsCollection }) => ({
       ...defaultJobsCollection,
       access: {
@@ -320,7 +325,7 @@ export default buildConfig({
         return authHeader === `Bearer ${secret}`
       },
     },
-    tasks: [sendNotificationEmailTask, deliverPaymentWebhookTask, confirmThirdwebOrderTask],
+    tasks: [sendNotificationEmailTask, deliverPaymentWebhookTask, confirmThirdwebOrderTask, syncRentCalendarsTask],
   },
   graphQL: {
     disable: false,

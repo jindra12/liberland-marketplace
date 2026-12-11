@@ -6,6 +6,7 @@ import type {
   Where,
 } from 'payload'
 
+import { activeListingWhere } from '@/listings/utils'
 import type { Search } from '@/payload-types'
 
 import { SEARCH_DEFAULT_PAGE_SIZE } from './constants'
@@ -109,10 +110,12 @@ export const normalizeSearchQuery: CollectionBeforeOperationHook = async ({
   operation,
   req,
 }) => {
-  if (operation !== 'read' || !('where' in args) || !args.where) {
+  if (operation !== 'read' || !('where' in args)) {
     return args
   }
-  const rewritten = rewriteSearchWhere(await normalizeSearchWhere(args.where, req))
+  const activeWhere = activeListingWhere(new Date())
+  const where: Where = args.where ? { and: [await normalizeSearchWhere(args.where, req), activeWhere] } : activeWhere
+  const rewritten = rewriteSearchWhere(where)
   args.where = rewritten.where
   if (rewritten.query !== undefined && 'page' in args) {
     const pageWhere = await rankSearchPage(rewritten.where, rewritten.query, args, req)

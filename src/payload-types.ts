@@ -206,11 +206,13 @@ export interface Config {
     header: Header;
     footer: Footer;
     'marketplace-payments': MarketplacePayment;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'marketplace-payments': MarketplacePaymentsSelect<false> | MarketplacePaymentsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -222,6 +224,7 @@ export interface Config {
       sendNotificationEmail: TaskSendNotificationEmail;
       deliverPaymentWebhook: TaskDeliverPaymentWebhook;
       confirmThirdwebOrder: TaskConfirmThirdwebOrder;
+      syncRentCalendars: TaskSyncRentCalendars;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1047,6 +1050,100 @@ export interface Product {
   relatedProducts?: (string | Product)[] | null;
   companyIdentityId?: string | null;
   url?: string | null;
+  /**
+   * Rents and events need a location. They are hidden once they end; a rent with no end stays listed.
+   */
+  listingType?: ('product' | 'rent' | 'event') | null;
+  /**
+   * Address or place name, shown on the listing and matched by text search.
+   */
+  location?: string | null;
+  /**
+   * Longitude and latitude, used to find listings near a place.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  locationPoint?: [number, number] | null;
+  /**
+   * A weekly event repeats at the time of its first session on the chosen weekdays.
+   */
+  recurrence?: ('none' | 'weekly') | null;
+  /**
+   * When the event or its first session begins, or from when the rent is available.
+   */
+  startsAt?: string | null;
+  /**
+   * When the event or its first session ends. Optional for rents: without it the rent stays listed.
+   */
+  endsAt?: string | null;
+  /**
+   * Left empty, the weekday of the first session.
+   */
+  repeatDays?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null;
+  /**
+   * The last day a session can fall on. Left empty, the event repeats until it is removed.
+   */
+  repeatUntil?: string | null;
+  /**
+   * IANA name such as Europe/Vienna. Weekly sessions keep their local time across daylight saving.
+   */
+  timeZone?: string | null;
+  rentPeriod?: ('hour' | 'night' | 'day' | 'week' | 'month') | null;
+  /**
+   * When the rent can be booked: each window from a day until a check-out day, or for good if Until is empty. No windows means always available.
+   */
+  availability?:
+    | {
+        from: string;
+        /**
+         * Empty: available for good.
+         */
+        until?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Export links from Airbnb, Booking.com or Vrbo. Their booked nights are blocked here, synced every three hours. The links stay private to you.
+   */
+  calendarImports?:
+    | {
+        label?: string | null;
+        url?: string | null;
+        lastSyncedAt?: string | null;
+        lastError?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Booked or blocked on the synced sites, from check-in to check-out. Replaced at every sync.
+   */
+  blockedNights?:
+    | {
+        from?: string | null;
+        until?: string | null;
+        label?: string | null;
+        importId?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  availableNights?: string[] | null;
+  /**
+   * Worked out on save from the dates above. Empty means the listing never expires.
+   */
+  expiresAt?: string | null;
+  isExpired?: boolean | null;
+  upcomingAvailability?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  nextStartsAt?: string | null;
+  nextEndsAt?: string | null;
   orderable?: boolean | null;
   priceInETH?: string | null;
   priceInSOL?: string | null;
@@ -2250,6 +2347,7 @@ export interface Search {
     description?: string | null;
     image?: (string | null) | Media;
   };
+  expiresAt?: string | null;
   keywords?: string | null;
   categories?:
     | {
@@ -2336,6 +2434,7 @@ export interface PayloadJob {
           | 'sendNotificationEmail'
           | 'deliverPaymentWebhook'
           | 'confirmThirdwebOrder'
+          | 'syncRentCalendars'
           | 'schedulePublish';
         taskID: string;
         input?:
@@ -2370,7 +2469,14 @@ export interface PayloadJob {
       }[]
     | null;
   taskSlug?:
-    | ('inline' | 'sendNotificationEmail' | 'deliverPaymentWebhook' | 'confirmThirdwebOrder' | 'schedulePublish')
+    | (
+        | 'inline'
+        | 'sendNotificationEmail'
+        | 'deliverPaymentWebhook'
+        | 'confirmThirdwebOrder'
+        | 'syncRentCalendars'
+        | 'schedulePublish'
+      )
     | null;
   queue?: string | null;
   waitUntil?: string | null;
@@ -2379,6 +2485,15 @@ export interface PayloadJob {
    * Used for concurrency control. Jobs with the same key are subject to exclusive/supersedes rules.
    */
   concurrencyKey?: string | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3586,6 +3701,47 @@ export interface ProductsSelect<T extends boolean = true> {
   relatedProducts?: T;
   companyIdentityId?: T;
   url?: T;
+  listingType?: T;
+  location?: T;
+  locationPoint?: T;
+  recurrence?: T;
+  startsAt?: T;
+  endsAt?: T;
+  repeatDays?: T;
+  repeatUntil?: T;
+  timeZone?: T;
+  rentPeriod?: T;
+  availability?:
+    | T
+    | {
+        from?: T;
+        until?: T;
+        id?: T;
+      };
+  calendarImports?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        lastSyncedAt?: T;
+        lastError?: T;
+        id?: T;
+      };
+  blockedNights?:
+    | T
+    | {
+        from?: T;
+        until?: T;
+        label?: T;
+        importId?: T;
+        id?: T;
+      };
+  availableNights?: T;
+  expiresAt?: T;
+  isExpired?: T;
+  upcomingAvailability?: T;
+  nextStartsAt?: T;
+  nextEndsAt?: T;
   orderable?: T;
   priceInETH?: T;
   priceInSOL?: T;
@@ -3991,6 +4147,7 @@ export interface SearchSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  expiresAt?: T;
   keywords?: T;
   categories?:
     | T
@@ -4040,6 +4197,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   waitUntil?: T;
   processing?: T;
   concurrencyKey?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4161,6 +4319,24 @@ export interface MarketplacePayment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: string;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -4218,6 +4394,16 @@ export interface MarketplacePaymentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -4258,6 +4444,18 @@ export interface TaskConfirmThirdwebOrder {
     sessionId: string;
   };
   output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSyncRentCalendars".
+ */
+export interface TaskSyncRentCalendars {
+  input: {
+    productId?: string | null;
+  };
+  output: {
+    rents?: number | null;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -4,6 +4,7 @@ import { isAddress } from 'thirdweb/utils'
 import { z } from 'zod'
 import type { CheckoutSession, Company } from '@/payload-types'
 import { getFrontendURL, getServerSideURL } from '@/utilities/getURL'
+import { isListingExpired } from '@/listings/utils'
 import { toStringID } from '@/utilities/toStringID'
 import { CHECKOUT_SETTLEMENT } from './constants'
 import { createCheckoutSchema, verifyPaymentRequest } from './utils'
@@ -89,6 +90,9 @@ export const createCheckoutSession = async (req: PayloadRequest, rawBody: string
       !product.orderable)
   ) {
     throw new APIError('The product must be published, orderable, and owned by this company.', 400)
+  }
+  if (product && isListingExpired(product.expiresAt, new Date())) {
+    throw new APIError('This rent or event has ended and can no longer be ordered.', 400)
   }
   const price = product ? product.priceInUSD : input.amountUsdCents
   if (

@@ -28,6 +28,8 @@ import { requireVerifiedEmailToPublish } from '@/hooks/requireVerifiedEmailToPub
 import { syncCompanyIdentityId } from '@/hooks/syncCompanyIdentityId'
 import { cryptoAdapter } from '@/payments/cryptoAdapter'
 import { mergeFields } from '@/utilities/mergeFields'
+import { queueRentCalendarSync } from '@/listings/hooks'
+import { normalizeListingData } from '@/listings/utils'
 import { replaceEcommerceAdminComponentPaths } from './replaceEcommerceAdminComponentPaths'
 import type { Field } from 'payload'
 import type { PayloadRequest } from 'payload'
@@ -254,6 +256,7 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
           requireOwnCompany,
           syncCompanyIdentityId,
           ({ data }) => normalizeProductInventoryData(data),
+          ({ data, originalDoc }) => normalizeListingData(data, originalDoc),
           computeContentRanking({
             fieldPaths: ['url', 'image', 'description', 'properties'],
           }),
@@ -270,6 +273,7 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
             parentCollection: 'companies',
           }),
           lazyUpdateIdentityItemCountAfterChange('companyIdentityId'),
+          queueRentCalendarSync,
         ],
         afterDelete: [
           ...(defaultCollection.hooks?.afterDelete ?? []),

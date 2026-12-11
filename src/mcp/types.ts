@@ -7,7 +7,12 @@ export const MCP_ENTITIES = [
 export type McpEntity = (typeof MCP_ENTITIES)[number]
 export type McpJsonValue = string | number | boolean | null | McpJsonValue[] | { [key: string]: McpJsonValue }
 export type McpJsonObject = { [key: string]: McpJsonValue }
-export type McpGraphQLResult = { data?: Record<string, McpJsonValue | undefined>; errors?: Array<{ message?: string }> }
+/** A field Payload refused, as its ValidationError reports it in the GraphQL error's extensions. */
+export type McpGraphQLFieldError = { label?: string; message?: string; path?: string }
+
+export type McpGraphQLError = { message?: string; extensions?: { data?: { errors?: McpGraphQLFieldError[] } } }
+
+export type McpGraphQLResult = { data?: Record<string, McpJsonValue | undefined>; errors?: McpGraphQLError[] }
 
 export type McpMediaImageType = { format: string; extension: string; mimeType: string }
 export type McpUploadMediaInput = {

@@ -22,6 +22,10 @@ import {
   MANUAL_AI_REPOST_URL_MAX_LENGTH,
 } from '@/ai/reposts/constants'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
+import { CALENDAR_DAY_PATTERN, SEARCH_RADIUS_MAX_KM } from '@/listings/constants'
+import { stayNights } from '@/listings/calendar'
+import type { ListingDateRange, ListingStay, SearchCircle } from '@/listings/types'
+import { listingDateRangeBounds, searchCirclePolygon } from '@/listings/utils'
 import {
   createPost,
   createReply,
@@ -52,19 +56,80 @@ const result = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
 })
 
+/** Products whose expiresAt is unset (never expires) or not before the moment. */
+const notExpiredBy = (moment: string): McpJsonObject => ({
+  OR: [{ expiresAt: { exists: false } }, { expiresAt: { greater_than_equal: moment } }],
+})
+
+/** Rents and events current on some day of the range: see listingDateRangeBounds. */
+const dateRangeFilters = (dateRange: ListingDateRange): McpJsonObject[] => {
+  const bounds = listingDateRangeBounds(dateRange)
+  return [
+    ...(bounds.expiresFrom ? [notExpiredBy(bounds.expiresFrom)] : []),
+    ...(bounds.startsBy
+      ? [{ OR: [{ startsAt: { exists: false } }, { startsAt: { less_than_equal: bounds.startsBy } }] }]
+      : []),
+    ...(bounds.weekdays
+      ? [{ OR: [{ recurrence: { not_equals: 'weekly' } }, { repeatDays: { in: bounds.weekdays } }] }]
+      : []),
+  ]
+}
+
+/**
+ * Rents and events that have expired are left out of product lists, as on the marketplace itself; `near` keeps the
+ * products whose map position lies within the circle, `dateRange` those current on some day of the range, and `stay`
+ * the rents free every night from check-in to check-out.
+ */
+const withListingFilters = ({
+  dateRange,
+  entity,
+  includeExpired,
+  near,
+  stay,
+  where,
+}: {
+  dateRange?: ListingDateRange
+  entity: McpEntity
+  includeExpired?: boolean
+  near?: SearchCircle
+  stay?: ListingStay
+  where?: McpJsonObject
+}): McpJsonObject | undefined => {
+  if (entity !== 'products') {
+    return where
+  }
+  const polygon = near ? searchCirclePolygon(near) : null
+  const filters: McpJsonObject[] = [
+    ...(where ? [where] : []),
+    ...(includeExpired ? [] : [notExpiredBy(new Date().toISOString())]),
+    ...(polygon ? [{ locationPoint: { within: { type: polygon.type, coordinates: polygon.coordinates } } }] : []),
+    ...(dateRange ? dateRangeFilters(dateRange) : []),
+    ...(stay ? [{ availableNights: { all: stayNights(stay) } }] : []),
+  ]
+  return filters.length > 0 ? { AND: filters } : undefined
+}
+
 const executeEntityQuery = async ({
   authorization,
+  dateRange,
   entity,
   id,
+  includeExpired,
   limit,
+  near,
   page,
+  stay,
   where,
 }: {
   authorization?: string
+  dateRange?: ListingDateRange
   entity: McpEntity
   id?: string
+  includeExpired?: boolean
   limit?: number
+  near?: SearchCircle
   page?: number
+  stay?: ListingStay
   where?: McpJsonObject
 }) => {
   const definition = getEntityDefinition(entity)
@@ -83,10 +148,11 @@ const executeEntityQuery = async ({
     field: definition.root,
     argument: 'where',
   })
+  const listWhere = withListingFilters({ dateRange, entity, includeExpired, near, stay, where })
   const data = await executeGraphQL({
     authorization,
     query: `query List${definition.item}s($page: Int!, $limit: Int!, $where: ${whereType}) { ${definition.root}(page: $page, limit: $limit, where: $where) { totalDocs totalPages page hasNextPage docs { ${definition.selection} } } }`,
-    variables: { page: page ?? 1, limit: limit ?? 20, ...(where ? { where } : {}) },
+    variables: { page: page ?? 1, limit: limit ?? 20, ...(listWhere ? { where: listWhere } : {}) },
   })
   return data[definition.root]
 }
@@ -132,12 +198,32 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
     'list_entities',
     {
       description:
-        'List companies, products/services, jobs, ventures, identities, posts, comments, orders, carts, users, media, syndications, reports, information requests, notification subscriptions, and subscribers through GraphQL.',
+        'List companies, products/services (including rents and events), jobs, ventures, identities, posts, comments, orders, carts, users, media, syndications, reports, information requests, notification subscriptions, and subscribers through GraphQL. Products include rents and events (listingType rent or event), which have a location. A rent has a calendar: availability windows (from a day until a check-out day, or for good), calendars synced from Airbnb, Booking.com or Vrbo, and upcomingAvailability; NSwap only lists rents, and url links to the external site where it is booked. An event happens once or weekly (recurrence weekly, repeatDays, optional repeatUntil), with nextStartsAt and nextEndsAt. Products whose expiresAt has passed are left out unless includeExpired is true; no expiresAt means never. Filters for products: near { longitude, latitude, radiusKm }; dateRange { from, to } as YYYY-MM-DD UTC days, both included, for anything on during those days; stay { checkIn, checkOut } as YYYY-MM-DD for rents free every night in between, up to 90 nights. E.g. entity products, where { listingType: { equals: "rent" } }, near { longitude: 18.89, latitude: 45.77, radiusKm: 25 }, stay { checkIn: "2027-01-02", checkOut: "2027-01-05" }.',
       inputSchema: {
         entity: entitySchema,
         page: z.number().int().positive().default(1),
         limit: z.number().int().positive().max(100).default(20),
         where: z.record(z.string(), z.unknown()).optional(),
+        includeExpired: z.boolean().optional(),
+        dateRange: z
+          .object({
+            from: z.string().regex(CALENDAR_DAY_PATTERN, 'Use YYYY-MM-DD.').optional(),
+            to: z.string().regex(CALENDAR_DAY_PATTERN, 'Use YYYY-MM-DD.').optional(),
+          })
+          .optional(),
+        stay: z
+          .object({
+            checkIn: z.string().regex(CALENDAR_DAY_PATTERN, 'Use YYYY-MM-DD.'),
+            checkOut: z.string().regex(CALENDAR_DAY_PATTERN, 'Use YYYY-MM-DD.'),
+          })
+          .optional(),
+        near: z
+          .object({
+            longitude: z.number().min(-180).max(180),
+            latitude: z.number().min(-90).max(90),
+            radiusKm: z.number().positive().max(SEARCH_RADIUS_MAX_KM),
+          })
+          .optional(),
       },
     },
     async (args) =>
