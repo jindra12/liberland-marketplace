@@ -51,6 +51,16 @@ export const Media: CollectionConfig = {
     staticDir: path.resolve(dirname, '../../public/media'),
     adminThumbnail: 'thumbnail',
     focalPoint: true,
+    // Media is publicly readable and Payload serves files without Cache-Control, so browsers and the
+    // frontend's image optimizer refetch every file on every view. A day keeps a re-cropped image
+    // (same filename) from going stale for long.
+    modifyResponseHeaders: ({ headers }) => {
+      if (headers.has('Content-Type')) {
+        headers.set('Cache-Control', 'public, max-age=86400')
+      }
+
+      return headers
+    },
     imageSizes: [
       {
         name: 'thumbnail',

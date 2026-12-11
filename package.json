@@ -8,7 +8,7 @@
     "deploy:test": "pnpm deploy:test1 && pnpm deploy:test2",
     "deploy:test1": "bash ./deploy-space.sh --branch \"$(git branch --show-current)\" --reuse-env ./dev.env --permission-server --silent --test-data && MEDIA_COMPOSE_PROJECT=liberland_devserver MEDIA_SOURCE_DIR=testdata/media pnpm sync:media",
     "deploy:test2": "bash ./deploy-space.sh --branch \"$(git branch --show-current)\" --reuse-env ./dev1.env --no-permission-server --silent --test-data && MEDIA_COMPOSE_PROJECT=liberland_devserver1 MEDIA_SOURCE_DIR=testdata1/media pnpm sync:media",
-    "deploy": "(pm2 delete liberstake-market || true) && pnpm build && test -s .next/BUILD_ID && pm2 start pnpm --name liberstake-market -- start && pm2 startup && pm2 save",
+    "deploy": "bash ./scripts/deploy.sh",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
     "predev": "rm -rf .next",
     "dev": "./scripts/dev.sh",

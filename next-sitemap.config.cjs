@@ -6,6 +6,8 @@ const SITE_URL =
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
   siteUrl: SITE_URL,
+  // Same build folder as next.config.mjs.
+  sourceDir: process.env.NEXT_DIST_DIR || '.next',
   generateRobotsTxt: true,
   exclude: ['/posts-sitemap.xml', '/pages-sitemap.xml', '/*', '/posts/*'],
   robotsTxtOptions: {

@@ -25,3 +25,8 @@ node_modules/
 local.env
 .local/email-snapshots/
 .local/analytics/
+
+# Build slots used by scripts/deploy.sh (.next is a symlink to one of them)
+/.next-a/
+/.next-b/
+/.next.tmp
