@@ -35,6 +35,7 @@ import { backfillEndpoint } from './endpoints/backfill'
 import { confirmCryptoOrderEndpoint } from './endpoints/confirmCryptoOrder'
 import { analyticsConfigEndpoint } from './endpoints/analytics/config'
 import { analyticsSearchDemandEndpoint } from './endpoints/analytics/searchDemand'
+import { publicSearchDemandEndpoint } from './endpoints/analytics/publicSearchDemand'
 import { NotificationSubscriptions } from './collections/NotificationSubscriptions'
 import { Subscribers } from './collections/Subscribers'
 import { analyticsGraphQLMutations } from './graphql/analytics'
@@ -235,6 +236,7 @@ export default buildConfig({
   endpoints: [
     analyticsConfigEndpoint,
     analyticsSearchDemandEndpoint,
+    publicSearchDemandEndpoint,
     backfillEndpoint,
     confirmCryptoOrderEndpoint,
     ventureTestRpcEndpoint,

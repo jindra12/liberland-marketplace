@@ -161,6 +161,20 @@ describe('search ranking', () => {
     expect(rankSearchDocs(docs, 'rent').map((doc) => doc.id)).toEqual(['word', 'prefix'])
   })
 
+  it('prefers a whole word in the description to a longer word that starts with the search', () => {
+    const docs = [
+      { id: 'at-least', title: 'Night Flying Rating', keywords: ' night fli rate least hour ' },
+      { id: 'leases', title: 'Rental Management', keywords: ' rental manag leas tenant ' },
+      { id: 'leasing', title: 'Aircraft Sales & Leasing', keywords: ' aircraft sale leas ' },
+    ]
+
+    expect(rankSearchDocs(docs, 'lease').map((doc) => doc.id)).toEqual([
+      'leasing',
+      'leases',
+      'at-least',
+    ])
+  })
+
   it('pages the ranked list and reports its paging', () => {
     const ranked = sliceRankedPage(['a', 'b', 'c', 'd', 'e'], 2, 2)
     const result: PaginatedDocs<{ id: string }> = {
@@ -239,7 +253,7 @@ describe('search hooks', () => {
     expect(args.page).toBe(1)
     expect(args.where).toEqual({ id: { in: ['exact', 'one-word'] } })
     expect(req.payload.db.find).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'search', pagination: false, select: { title: true } }),
+      expect.objectContaining({ collection: 'search', pagination: false, select: { keywords: true, title: true } }),
     )
 
     const result = applySearchRanking({

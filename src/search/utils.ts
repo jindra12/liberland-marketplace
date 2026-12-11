@@ -85,7 +85,7 @@ const rankSearchPage = async (
       limit: 0,
       pagination: false,
       req,
-      select: { title: true },
+      select: { keywords: true, title: true },
       sort: paging.sort,
       where,
     })
