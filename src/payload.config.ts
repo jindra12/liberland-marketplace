@@ -38,6 +38,7 @@ import { confirmCryptoOrderEndpoint } from './endpoints/confirmCryptoOrder'
 import { analyticsConfigEndpoint } from './endpoints/analytics/config'
 import { analyticsSearchDemandEndpoint } from './endpoints/analytics/searchDemand'
 import { publicSearchDemandEndpoint } from './endpoints/analytics/publicSearchDemand'
+import { companyListingEndpoints } from './companyListings/endpoints'
 import { NotificationSubscriptions } from './collections/NotificationSubscriptions'
 import { Subscribers } from './collections/Subscribers'
 import { analyticsGraphQLMutations } from './graphql/analytics'
@@ -58,6 +59,7 @@ import { hostedCheckoutGraphQLMutations, hostedCheckoutGraphQLQueries } from './
 import { semanticSearchGraphQLQueries } from './ai/rag/graphql'
 import { userGraphQLMutations, userGraphQLQueries } from './graphql/users'
 import { companyOwnershipGraphQLMutations } from './graphql/companyOwnership'
+import { companyListingGraphQLMutations, companyListingGraphQLQueries } from './graphql/companyListings'
 import { aiRepostGraphQLMutations } from './graphql/aiReposts'
 import { Reports } from './collections/Reports'
 import { InformationRequests } from './collections/InformationRequests'
@@ -243,6 +245,7 @@ export default buildConfig({
     confirmCryptoOrderEndpoint,
     ventureTestRpcEndpoint,
     ...checkoutEndpoints,
+    ...companyListingEndpoints,
   ],
   globals: [Header, Footer, MarketplacePayments],
   plugins,
@@ -341,6 +344,7 @@ export default buildConfig({
       ...startupGraphQLMutations(graphQL, context),
       ...userGraphQLMutations(graphQL, context),
       ...companyOwnershipGraphQLMutations(graphQL, context),
+      ...companyListingGraphQLMutations(graphQL, context),
       ...aiRepostGraphQLMutations(graphQL, context),
     }),
     queries: (graphQL, context) => ({
@@ -352,6 +356,7 @@ export default buildConfig({
       ...sellerOrderGraphQLQueries(graphQL, context),
       ...userGraphQLQueries(graphQL, context),
       ...tribeGraphQLQueries(graphQL, context),
+      ...companyListingGraphQLQueries(graphQL, context),
     }),
   },
 })

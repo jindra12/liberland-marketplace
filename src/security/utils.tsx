@@ -7,8 +7,10 @@ import type { AfterErrorHook, AuthStrategy } from 'payload'
 import ipaddr from 'ipaddr.js'
 
 import {
+  CLIENT_LISTING_DRAFTS_PER_HOUR,
   CLIENT_RAG_SEARCHES_PER_HOUR,
   CLIENT_REQUESTS_PER_MINUTE,
+  GLOBAL_LISTING_DRAFTS_PER_HOUR,
   GLOBAL_RAG_SEARCHES_PER_HOUR,
   GLOBAL_REQUESTS_PER_MINUTE,
   PUBLIC_FETCH_TIMEOUT_MS,
@@ -91,6 +93,14 @@ const globalSearches = new RateLimiterMemory({
   points: GLOBAL_RAG_SEARCHES_PER_HOUR,
   duration: 3600,
 })
+const listingDrafts = new RateLimiterMemory({
+  points: CLIENT_LISTING_DRAFTS_PER_HOUR,
+  duration: 3600,
+})
+const globalListingDrafts = new RateLimiterMemory({
+  points: GLOBAL_LISTING_DRAFTS_PER_HOUR,
+  duration: 3600,
+})
 
 const getClientKey = (headers: Headers): string => {
   // nginx overwrites X-Real-IP; the Node server must remain behind trusted ingress.
@@ -135,4 +145,20 @@ export const consumeRagQuota = async (
   const key = authenticatedUser ? `user:${authenticatedUser}` : `client:${getClientKey(headers)}`
   await searches.consume(key)
   await globalSearches.consume('backend')
+}
+
+/** Each listing draft reads one external page, so a client may start only a few an hour. */
+export const limitListingDraft = async (
+  request: Pick<Request, 'headers'>,
+): Promise<Response | null> => {
+  try {
+    await listingDrafts.consume(getClientKey(request.headers))
+    await globalListingDrafts.consume('backend')
+    return null
+  } catch (error) {
+    if (error instanceof RateLimiterRes) {
+      return rateLimitResponse(error)
+    }
+    throw error
+  }
 }
