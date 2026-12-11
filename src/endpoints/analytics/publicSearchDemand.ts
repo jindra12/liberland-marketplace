@@ -6,7 +6,8 @@ import { parseSearchDemandDays } from '@/utilities/analytics/searchDemand'
 
 /**
  * GET /api/analytics/search-demand/public?days=30: what people and agents search the marketplace for, and which of
- * those searches still find nothing. Public; searches that look like contact details or identifiers are left out.
+ * those searches still find nothing. Public; searches with no words, or that look like contact details, links or
+ * identifiers, are left out.
  */
 export const publicSearchDemandEndpoint: Endpoint = {
   path: '/analytics/search-demand/public',

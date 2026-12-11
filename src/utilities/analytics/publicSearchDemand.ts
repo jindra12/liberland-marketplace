@@ -18,9 +18,12 @@ const PUBLIC_SEARCH_TERM_MAX_LENGTH = 80
 
 /**
  * Searches that may hold someone's contact details or an identifier stay off the public page: e-mail addresses and
- * handles, links, phone or document numbers (seven digits or more), and long codes such as wallet addresses.
+ * handles, links and pieces of them (`format=jsonld`, which broken crawlers send), phone or document numbers (seven
+ * digits or more), and long codes such as wallet addresses.
  */
-const PRIVATE_SEARCH_PATTERNS = [/@/, /https?:|www\./i, /(?:\d[\s().+/-]*){7,}/, /[\p{L}\p{N}]{25,}/u]
+const PRIVATE_SEARCH_PATTERNS = [/@/, /https?:|www\.|=/i, /(?:\d[\s().+/-]*){7,}/, /[\p{L}\p{N}]{25,}/u]
+/** A search needs a letter or a digit to say what someone wanted. */
+const SEARCH_WORD_PATTERN = /[\p{L}\p{N}]/u
 
 export type PublicSearchDemandTerm = {
   /** The search, lowercased with spaces collapsed. */
@@ -47,12 +50,13 @@ export type PublicSearchDemandData = {
   searches: PublicSearchDemandTerm[]
   /** Searches that find nothing now, most wanted first. */
   unmatched: PublicSearchDemandTerm[]
-  /** Searches left out because they looked like contact details or identifiers. */
+  /** Searches left out: no words, or what looked like contact details, links or identifiers. */
   hiddenSearches: number
 }
 
 export const isPublicSearchTerm = (term: string): boolean =>
   term.length <= PUBLIC_SEARCH_TERM_MAX_LENGTH &&
+  SEARCH_WORD_PATTERN.test(term) &&
   !PRIVATE_SEARCH_PATTERNS.some((pattern) => pattern.test(term))
 
 const byDemand = (first: PublicSearchDemandTerm, second: PublicSearchDemandTerm) =>
