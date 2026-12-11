@@ -26,7 +26,11 @@ export const POST = async (request: Request): Promise<Response> => {
 
 export const OPTIONS = async (): Promise<Response> => {
   return new Response(null, {
-    headers: corsHeaders,
+    headers: {
+      ...corsHeaders,
+      // Lets browsers reuse the preflight instead of sending one before every query (Chrome caps it at 2h).
+      'Access-Control-Max-Age': '86400',
+    },
     status: 204,
   })
 }

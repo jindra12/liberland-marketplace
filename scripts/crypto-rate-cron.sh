@@ -18,10 +18,16 @@ load_env_file() {
   set +a
 }
 
+# Development files must not leak into production: a PORT in .env.development.local once pointed the
+# production loop at a port nothing listens on, so the rates were never refreshed.
 load_env_file ".env"
-load_env_file ".env.development"
+if [[ "${NODE_ENV:-}" != "production" ]]; then
+  load_env_file ".env.development"
+fi
 load_env_file ".env.local"
-load_env_file ".env.development.local"
+if [[ "${NODE_ENV:-}" != "production" ]]; then
+  load_env_file ".env.development.local"
+fi
 
 PORT="${PORT:-3001}"
 CRON_HOST="${CRON_HOST:-127.0.0.1}"

@@ -84,7 +84,11 @@ const handler = async (req: Request) => {
   const origin = isAllowedOrigin(req)
 
   if (req.method === 'OPTIONS' && origin) {
-    return new Response(null, { status: 204, headers: corsHeaders(origin) })
+    return new Response(null, {
+      status: 204,
+      // Lets browsers reuse the preflight instead of repeating it per request (Chrome caps it at 2h).
+      headers: { ...corsHeaders(origin), 'Access-Control-Max-Age': '86400' },
+    })
   }
 
   const response = await payloadAuth.betterAuth.handler(req)

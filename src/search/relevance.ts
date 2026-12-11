@@ -76,24 +76,40 @@ export const rewriteSearchWhere = (where: Where): RewrittenSearchWhere => {
   }
 }
 
-const scoreTerm = (term: SearchQueryTerm, titleText: string, titleStems: string[]) => {
-  if (titleStems.includes(term.stem)) {
+type ScoredTexts = {
+  keywords: string
+  titleStems: string[]
+  titleText: string
+}
+
+const scoreTerm = (term: SearchQueryTerm, texts: ScoredTexts) => {
+  if (texts.titleStems.includes(term.stem)) {
     return SEARCH_TITLE_TERM_WEIGHT + SEARCH_EXACT_WORD_BONUS
   }
-  return titleStems.some((titleStem) => titleStem.startsWith(term.stem)) || titleText.includes(term.word)
-    ? SEARCH_TITLE_TERM_WEIGHT
+  if (
+    texts.titleStems.some((titleStem) => titleStem.startsWith(term.stem)) ||
+    texts.titleText.includes(term.word)
+  ) {
+    return SEARCH_TITLE_TERM_WEIGHT
+  }
+  return texts.keywords.includes(` ${term.stem} `)
+    ? SEARCH_DESCRIPTION_TERM_WEIGHT + SEARCH_EXACT_WORD_BONUS
     : SEARCH_DESCRIPTION_TERM_WEIGHT
 }
 
-/** Every result already holds every word; the score says how much of it the title holds. */
+/**
+ * Every result already holds every word; the score says how much of it the title holds, and how much of it is whole
+ * words rather than longer words that start with the search.
+ */
 export const scoreSearchDoc = (doc: RankableSearchDoc, query: ParsedSearchQuery): number => {
   const titleWords = splitSearchWords(doc.title ?? '')
-  const titleText = titleWords.join(' ')
-  const titleStems = titleWords.map(toSearchStem)
-  const termScore = query.terms.reduce(
-    (score, term) => score + scoreTerm(term, titleText, titleStems),
-    0,
-  )
+  const texts: ScoredTexts = {
+    keywords: doc.keywords ?? '',
+    titleStems: titleWords.map(toSearchStem),
+    titleText: titleWords.join(' '),
+  }
+  const titleText = texts.titleText
+  const termScore = query.terms.reduce((score, term) => score + scoreTerm(term, texts), 0)
   const hasPhrase = query.phrase.length > 0 && ` ${titleText} `.includes(` ${query.phrase} `)
   const phraseBonus = hasPhrase ? SEARCH_TITLE_PHRASE_BONUS : 0
   const exactBonus = hasPhrase && titleText === query.phrase ? SEARCH_TITLE_EXACT_BONUS : 0
