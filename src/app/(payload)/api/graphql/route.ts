@@ -2,6 +2,7 @@
 /* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
 import config from '@payload-config'
 import { GRAPHQL_POST } from '@payloadcms/next/routes'
+import { withPublicGraphQLCache } from '@/graphql/publicResponseCache'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ const corsHeaders = {
 }
 
 export const POST = async (request: Request): Promise<Response> => {
-  const response = await graphqlPost(request)
+  const response = await withPublicGraphQLCache(request, graphqlPost)
 
   Object.entries(corsHeaders).forEach(([key, value]) => {
     response.headers.set(key, value)

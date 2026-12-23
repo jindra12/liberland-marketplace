@@ -3,6 +3,12 @@ import type { Post } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
 
 export const populateAuthors: CollectionAfterReadHook<Post> = async ({ doc, req }) => {
+  // Users are readable only by admins and themselves (adminOrSelf), so an anonymous reader sees no authors. Skipping
+  // the lookups saves a refused users find per author on every post of every public list.
+  if (!req.user) {
+    doc.populatedAuthors = []
+    return doc
+  }
   const authors = await Promise.all(
     (doc.authors || []).map(async (author) => {
       const id = toStringID(author)

@@ -23,6 +23,7 @@ import { fixOAuthClientId } from './fixOAuthClientId'
 import { likesPlugin } from './likes'
 import { marketplaceSearchPlugin } from './search'
 import { notificationCleanupPlugin } from './notificationSubscriptions'
+import { publicGraphQLCachePlugin } from './publicGraphQLCache'
 import { sendAuthEmail } from '@/utilities/sendAuthEmail'
 import {
   restrictAuthenticationCollection,
@@ -254,4 +255,5 @@ export const plugins: Plugin[] = [
   hideAdminCollections,
   protectHistoricalVersions,
   notificationCleanupPlugin,
+  publicGraphQLCachePlugin,
 ]
