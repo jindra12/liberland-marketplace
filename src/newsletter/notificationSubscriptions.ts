@@ -188,6 +188,48 @@ export const getNotificationSubscriptionByID = async ({
   return result.docs[0] || null
 }
 
+type SubscriptionRequestContext = {
+  subscribedNotificationIDs?: { email: string; ids: Promise<Set<string>> }
+}
+
+const getSubscriptionRequestContext = (req: PayloadRequest): SubscriptionRequestContext => {
+  if (!req.context || typeof req.context !== 'object') {
+    req.context = {}
+  }
+
+  return req.context as SubscriptionRequestContext
+}
+
+/**
+ * The IDs of all the reader's subscriptions, read once per request. `isSubscribed` is on every company, tribe, job,
+ * venture and product, including the ones populated inside other lists, so one lookup per document added up.
+ */
+const getSubscribedNotificationIDs = (req: PayloadRequest, email: string): Promise<Set<string>> => {
+  const context = getSubscriptionRequestContext(req)
+  if (context.subscribedNotificationIDs?.email === email) {
+    return context.subscribedNotificationIDs.ids
+  }
+
+  const ids = req.payload
+    .find({
+      collection: NOTIFICATION_SUBSCRIPTIONS_SLUG,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      req,
+      select: { targetID: true },
+      where: { email: { equals: email } },
+    })
+    .then((result) => new Set(result.docs.map((doc) => String(doc.id))))
+  context.subscribedNotificationIDs = { email, ids }
+  return ids
+}
+
+/** Subscribing or unsubscribing in a request makes later reads in that request look the subscriptions up again. */
+export const clearCachedSubscribedNotificationIDs = (req: PayloadRequest) => {
+  delete getSubscriptionRequestContext(req).subscribedNotificationIDs
+}
+
 export const isCurrentUserSubscribedToTarget = async ({
   req,
   targetCollection,
@@ -203,16 +245,15 @@ export const isCurrentUserSubscribedToTarget = async ({
     return false
   }
 
-  const subscription = await getNotificationSubscriptionByID({
-    id: buildNotificationSubscriptionDocumentID({
+  const subscribedIDs = await getSubscribedNotificationIDs(req, email)
+
+  return subscribedIDs.has(
+    buildNotificationSubscriptionDocumentID({
       email,
       targetCollection,
       targetID,
     }),
-    req,
-  })
-
-  return Boolean(subscription)
+  )
 }
 
 export const getNotificationRecipientsForTarget = async ({

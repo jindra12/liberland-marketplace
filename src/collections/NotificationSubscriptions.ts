@@ -20,6 +20,7 @@ import {
 } from '@/newsletter/constants'
 import {
   buildNotificationSubscriptionDocumentID,
+  clearCachedSubscribedNotificationIDs,
   ensureNotificationSubscriber,
   ensureNotificationTargetExists,
   getCurrentUserNotificationEmail,
@@ -111,8 +112,20 @@ export const NotificationSubscriptions: CollectionConfig = {
   hooks: {
     beforeValidate: [prepareNotificationSubscription],
     beforeChange: [attachNotificationSubscriber],
-    afterChange: [syncSubscriberCountAfterChange],
-    afterDelete: [syncSubscriberCountAfterDelete],
+    afterChange: [
+      syncSubscriberCountAfterChange,
+      ({ doc, req }) => {
+        clearCachedSubscribedNotificationIDs(req)
+        return doc
+      },
+    ],
+    afterDelete: [
+      syncSubscriberCountAfterDelete,
+      ({ doc, req }) => {
+        clearCachedSubscribedNotificationIDs(req)
+        return doc
+      },
+    ],
   },
   fields: [
     {

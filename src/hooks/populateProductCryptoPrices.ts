@@ -19,9 +19,11 @@ type CryptoRateSnapshot = {
   rates?: Partial<Record<SupportedChain, { nativePerStable?: unknown }>>
 }
 
+// Holds the pending read, not its result: Payload runs the read hooks of a page of products concurrently, so caching
+// the result only after the await let every product miss and read the rates again.
 const rateSnapshotByRequest = new WeakMap<
   PayloadRequest,
-  CryptoRateSnapshot | null
+  Promise<CryptoRateSnapshot | null>
 >()
 
 const pow10 = (exponent: number): bigint => 10n ** BigInt(exponent)
@@ -97,13 +99,18 @@ const toChainNativePrice = ({
   })
 }
 
-const getCachedRatesForRequest = async (req: PayloadRequest) => {
-  if (rateSnapshotByRequest.has(req)) {
-    return rateSnapshotByRequest.get(req) ?? null
+const readRateSnapshot = async (req: PayloadRequest): Promise<CryptoRateSnapshot | null> => {
+  const { getCryptoRateCacheSnapshot } = await import('@/crypto/rates/cache')
+  return getCryptoRateCacheSnapshot({ payload: req.payload })
+}
+
+const getCachedRatesForRequest = (req: PayloadRequest): Promise<CryptoRateSnapshot | null> => {
+  const cached = rateSnapshotByRequest.get(req)
+  if (cached) {
+    return cached
   }
 
-  const { getCryptoRateCacheSnapshot } = await import('@/crypto/rates/cache')
-  const snapshot = await getCryptoRateCacheSnapshot({ payload: req.payload })
+  const snapshot = readRateSnapshot(req)
   rateSnapshotByRequest.set(req, snapshot)
   return snapshot
 }
