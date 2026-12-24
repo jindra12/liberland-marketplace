@@ -116,14 +116,17 @@ export const rentExpiry = (windows: AvailabilityWindow[]): string | null => {
 
 /** The nights of a stay, or why it cannot be searched. */
 export const stayNights = (stay: ListingStay): string[] => {
-  const nights = nightsBetween(stay.checkIn, stay.checkOut)
-  if (nights.length === 0) {
+  const nights = nightCount(stay.checkIn, stay.checkOut)
+  if (Number.isNaN(nights)) {
+    throw new Error('Check-in and check-out must be calendar days, as YYYY-MM-DD.')
+  }
+  if (nights < 1) {
     throw new Error('Check-out must be after check-in.')
   }
-  if (nights.length > MAX_STAY_NIGHTS) {
+  if (nights > MAX_STAY_NIGHTS) {
     throw new Error(`A stay can be searched for up to ${MAX_STAY_NIGHTS} nights.`)
   }
-  return nights
+  return nightsBetween(stay.checkIn, stay.checkOut)
 }
 
 type IcsEventDraft = { start: string | null; end: string | null; cancelled: boolean }
