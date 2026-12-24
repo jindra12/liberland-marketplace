@@ -66,7 +66,7 @@ import { PoppyProtocolState } from './collections/PoppyProtocolState'
 import { ensurePoppyIndexes } from './poppy/collection/utils'
 import { getTrustedBrowserOrigins, stripErrorStackInProduction } from './security/utils'
 import { logDatabaseActivity } from './security/logging/utils'
-import { isAdminUser } from './access/admin'
+import { adminOnly, isAdminUser } from './access/admin'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -232,6 +232,20 @@ const builtConfig = buildConfig({
     PaymentWebhookCredentials,
   ],
   cors: '*',
+  folders: {
+    collectionOverrides: [
+      ({ collection }) => ({
+        ...collection,
+        access: {
+          create: adminOnly,
+          delete: adminOnly,
+          read: adminOnly,
+          readVersions: adminOnly,
+          update: adminOnly,
+        },
+      }),
+    ],
+  },
   // Public bearer/anonymous federation remains cross-origin; cookie auth is origin-scoped.
   csrf: getTrustedBrowserOrigins(),
   endpoints: [

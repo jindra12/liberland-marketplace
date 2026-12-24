@@ -59,6 +59,10 @@ describe('Collections managed by administrators', () => {
     { slug: 'pages', operation: 'create' as const },
     { slug: 'pages', operation: 'update' as const },
     { slug: 'pages', operation: 'delete' as const },
+    { slug: 'payload-folders', operation: 'create' as const },
+    { slug: 'payload-folders', operation: 'read' as const },
+    { slug: 'payload-folders', operation: 'update' as const },
+    { slug: 'payload-folders', operation: 'delete' as const },
   ])('lets only administrators $operation $slug', async ({ slug, operation }) => {
     expect(await checkAccess(slug, operation, 'admin')).toBe(true)
     expect(await checkAccess(slug, operation, 'user')).toBe(false)
