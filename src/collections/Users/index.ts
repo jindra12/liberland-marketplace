@@ -1,8 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { BETTER_AUTH_CONTEXT_KEY } from 'payload-auth/better-auth'
 
-import { adminOnlyFieldAccess, isAdminUser } from '@/access/admin'
-import { anyone } from '@/access/anyone'
+import { adminOnly, adminOnlyFieldAccess, isAdminUser } from '@/access/admin'
 import { adminOrSelf } from '@/access/adminOrSelf'
 import { Forbidden } from 'payload'
 import { shippingAddressField } from '@/fields/addressFields'
@@ -17,7 +16,8 @@ export const Users: CollectionConfig = {
   slug: 'users',
   access: {
     admin: ({ req }) => Boolean(req.user),
-    create: anyone,
+    // Accounts come from sign-up and social login, which write through the Local API.
+    create: adminOnly,
     delete: adminOrSelf,
     read: adminOrSelf,
     update: adminOrSelf,

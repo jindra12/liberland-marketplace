@@ -43,7 +43,6 @@ describe('Database-enforced publication and administrator uniqueness', () => {
         ['alice', 'mallory'].map((name) =>
           payload.create({
             collection: 'users',
-            overrideAccess: false,
             data: { name, email: `${name}@example.test`, emailVerified: false },
           }),
         ),
@@ -58,7 +57,6 @@ describe('Database-enforced publication and administrator uniqueness', () => {
       expect(users.docs[0].role).toEqual(['admin'])
       const ordinary = await payload.create({
         collection: 'users',
-        overrideAccess: false,
         data: {
           name: 'Next user',
           email: 'next@example.test',

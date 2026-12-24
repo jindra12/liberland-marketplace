@@ -75,6 +75,26 @@ describe('Configured collection access boundaries', () => {
     },
   )
 
+  it.each([
+    { caller: 'an anonymous caller', role: null, allowed: false },
+    { caller: 'a regular user', role: ['user' as const], allowed: false },
+    { caller: 'an administrator', role: ['admin' as const], allowed: true },
+  ])('lets $caller create user records directly: $allowed', async (fixture) => {
+    const collection = config.collections.find((entry) => entry.slug === 'users')
+    if (!collection?.access?.create) {
+      throw new Error('Missing configured users create access policy')
+    }
+    const req = mockDeep<PayloadRequest>()
+    req.user = fixture.role
+      ? mock<User & { collection: 'users' }>({
+          id: 'caller',
+          role: fixture.role,
+          collection: 'users',
+        })
+      : null
+    expect(await collection.access.create({ req })).toBe(fixture.allowed)
+  })
+
   it.each(['orders', 'carts'])(
     'anonymous callers cannot list %s without a guest capability',
     async (slug) => {
