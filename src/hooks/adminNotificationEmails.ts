@@ -1,12 +1,5 @@
 import type { PayloadRequest } from 'payload'
 
-import { isAdminUser } from '@/access/admin'
-
-type AdminNotificationUser = {
-  email?: string | null
-  role?: string[] | null
-}
-
 export const getAdminNotificationEmails = async ({
   req,
 }: {
@@ -15,20 +8,22 @@ export const getAdminNotificationEmails = async ({
   const result = await req.payload.find({
     collection: 'users',
     depth: 0,
-    limit: 1000,
     overrideAccess: true,
     pagination: false,
     req,
     select: {
       email: true,
-      role: true,
     },
+    where: { role: { in: ['admin'] } },
   })
 
-  const users = result.docs as AdminNotificationUser[]
-
-  return users
-    .filter((user) => isAdminUser(user))
-    .map((user) => (typeof user.email === 'string' ? user.email : null))
+  const emails = result.docs
+    .map((user) => user.email)
     .filter((email): email is string => Boolean(email))
+
+  if (emails.length === 0) {
+    req.payload.logger.error('No administrator has an email address for moderation notices.')
+  }
+
+  return emails
 }
