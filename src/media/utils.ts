@@ -1,7 +1,7 @@
 import sharp, { type Metadata } from 'sharp'
 
 import { getMcpImageType } from '@/mcp/utils'
-import { SVG_RENDER_SIZE, SVG_RENDER_TIMEOUT_SECONDS } from './constants'
+import { MEDIA_MAX_MEGAPIXELS, SVG_RENDER_SIZE, SVG_RENDER_TIMEOUT_SECONDS } from './constants'
 import type { MediaImage } from './types'
 
 const POINTS_PER_INCH = 72
@@ -36,7 +36,7 @@ const drawSvg = async (data: Buffer, { height, width }: Metadata): Promise<Media
 
 /**
  * Tells an image's format from its content, whatever its name or declared type.
- * SVG drawings come back as PNG; anything the media library does not store gives null.
+ * SVG drawings come back as PNG; anything the media library does not store, or too large to resize, gives null.
  */
 export const readMediaImage = async (data: Buffer): Promise<MediaImage | null> => {
   const metadata = await readMetadata(data)
@@ -46,7 +46,11 @@ export const readMediaImage = async (data: Buffer): Promise<MediaImage | null> =
     return null
   }
 
-  return imageType.format === 'svg'
-    ? drawSvg(data, metadata)
+  if (imageType.format === 'svg') {
+    return drawSvg(data, metadata)
+  }
+
+  return metadata.width * metadata.height * (metadata.pages ?? 1) > MEDIA_MAX_MEGAPIXELS * 1_000_000
+    ? null
     : { data, extension: imageType.extension, mimeType: imageType.mimeType }
 }

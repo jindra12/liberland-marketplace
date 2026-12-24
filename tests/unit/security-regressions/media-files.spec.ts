@@ -5,7 +5,14 @@ import type { CollectionBeforeOperationHook } from 'payload'
 
 import { Media } from '@/collections/Media'
 import { prepareMediaFile } from '@/hooks/prepareMediaFile'
-import { MEDIA_FILE_REQUIRED_MESSAGE, MEDIA_MIME_TYPES } from '@/media/constants'
+import {
+  MEDIA_DAILY_MEGABYTES,
+  MEDIA_FILE_REQUIRED_MESSAGE,
+  MEDIA_MAX_BYTES,
+  MEDIA_MAX_MEGABYTES,
+  MEDIA_MIME_TYPES,
+  MEDIA_TOO_LARGE_MESSAGE,
+} from '@/media/constants'
 import type { User } from '@/payload-types'
 
 import nextConfig from '../../../next.config.mjs'
@@ -20,15 +27,15 @@ const createPhoto = () =>
 
 const upload = async (
   file: { data: Buffer; mimetype: string; name: string } | null,
-  options: { duplicateFromID?: string; signedIn?: boolean } = {},
+  options: { duplicateFromID?: string; id?: string; signedIn?: boolean } = {},
 ) => {
-  const { duplicateFromID, signedIn = true } = options
+  const { duplicateFromID, id = 'seller', signedIn = true } = options
   const req = mock<HookArgs['req']>()
   Object.assign(req, {
     file: file ? { ...file, size: file.data.byteLength } : undefined,
     user: signedIn
       ? mock<User & { collection: 'users' }>({
-          id: 'seller',
+          id,
           role: ['user'],
           bot: false,
           collection: 'users',
@@ -88,6 +95,39 @@ describe('Media files', () => {
       upload({ data: Buffer.from('<note/>'), mimetype: 'image/png', name: 'photo.png' }),
     ).rejects.toThrow('Upload a JPEG, PNG, WebP, GIF, AVIF or SVG image.')
     await expect(upload(null)).rejects.toThrow(MEDIA_FILE_REQUIRED_MESSAGE)
+  })
+
+  it('are refused above the size and pixel limits', async () => {
+    const large = Buffer.alloc(MEDIA_MAX_BYTES + 1)
+    await expect(
+      upload({ data: large, mimetype: 'image/png', name: 'photo.png' }),
+    ).rejects.toMatchObject({ message: MEDIA_TOO_LARGE_MESSAGE, status: 413 })
+
+    const wide = await sharp({
+      create: { width: 16000, height: 8000, channels: 3, background: 'red' },
+    })
+      .png()
+      .toBuffer()
+    await expect(
+      upload({ data: wide, mimetype: 'image/png', name: 'photo.png' }),
+    ).rejects.toThrow('up to 120 megapixels')
+  })
+
+  it('are counted against a daily allowance for each account', async () => {
+    const data = Buffer.concat([await createPhoto().png().toBuffer(), Buffer.alloc(MEDIA_MAX_BYTES)])
+    const file = {
+      data: data.subarray(0, MEDIA_MAX_BYTES),
+      mimetype: 'image/png',
+      name: 'photo.png',
+    }
+    const uploads = MEDIA_DAILY_MEGABYTES / MEDIA_MAX_MEGABYTES
+    await Array.from({ length: uploads }).reduce<Promise<void>>(async (previous) => {
+      await previous
+      await upload(file, { id: 'collector' })
+    }, Promise.resolve())
+
+    await expect(upload(file, { id: 'collector' })).rejects.toMatchObject({ status: 429 })
+    await expect(upload(file, { id: 'neighbour' })).resolves.toMatchObject({ name: 'photo.png' })
   })
 
   it('leave visitors to the access rules and copies to Payload', async () => {

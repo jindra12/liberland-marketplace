@@ -68,6 +68,11 @@ import { getTrustedBrowserOrigins, stripErrorStackInProduction } from './securit
 import { logDatabaseActivity } from './security/logging/utils'
 import { adminOnly, isAdminUser } from './access/admin'
 import { limitPayloadInternals } from './access/payloadInternals'
+import {
+  MEDIA_MAX_BYTES,
+  MEDIA_REQUEST_MAX_BYTES,
+  MEDIA_TOO_LARGE_MESSAGE,
+} from './media/constants'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -271,6 +276,11 @@ const builtConfig = buildConfig({
   },
   secret: payloadSecret,
   sharp,
+  upload: {
+    limits: { files: 1, fileSize: MEDIA_MAX_BYTES },
+    requestSizeLimit: MEDIA_REQUEST_MAX_BYTES,
+    responseOnLimit: MEDIA_TOO_LARGE_MESSAGE,
+  },
   typescript: {
     declare: {},
     outputFile: path.resolve(dirname, 'payload-types.ts'),
