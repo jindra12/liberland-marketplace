@@ -78,3 +78,7 @@ export const SEARCH_TITLE_PHRASE_BONUS = 3
 export const SEARCH_TITLE_EXACT_BONUS = 2
 /** Payload's page size when a query names none. */
 export const SEARCH_DEFAULT_PAGE_SIZE = 10
+
+/** Conditions one search filter may hold and how deep and/or groups may nest. The website sends three on one level. */
+export const SEARCH_WHERE_MAX_CLAUSES = 100
+export const SEARCH_WHERE_MAX_DEPTH = 10

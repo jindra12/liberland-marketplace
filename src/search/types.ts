@@ -1,4 +1,4 @@
-import type { Search } from '@/payload-types'
+import type { Company, Search } from '@/payload-types'
 import type { PayloadRequest } from 'payload'
 import { indexedCollections } from './constants'
 
@@ -113,4 +113,9 @@ export type RankableSearchDoc = {
   /** The indexed word stems, `" stem1 stem2 "`: tells a whole word from one that only starts with the search. */
   keywords?: string | null
   title?: string | null
+}
+
+export type SearchRequestContext = {
+  /** Public companies the request's caller may read, loaded once however many filters ask for them. */
+  publicCompanyIDs?: Promise<Array<Company['id']>>
 }

@@ -1,20 +1,61 @@
-import type {
-  CollectionAfterOperationHook,
-  CollectionBeforeOperationHook,
-  PayloadRequest,
-  Sort,
-  Where,
+import {
+  APIError,
+  type CollectionAfterOperationHook,
+  type CollectionBeforeOperationHook,
+  type PayloadRequest,
+  type Sort,
+  type Where,
 } from 'payload'
 
 import { activeListingWhere } from '@/listings/utils'
-import type { Search } from '@/payload-types'
+import type { Company, Search } from '@/payload-types'
 
-import { SEARCH_DEFAULT_PAGE_SIZE } from './constants'
+import {
+  SEARCH_DEFAULT_PAGE_SIZE,
+  SEARCH_WHERE_MAX_CLAUSES,
+  SEARCH_WHERE_MAX_DEPTH,
+} from './constants'
 import { applyRankedPage, rankSearchDocs, rewriteSearchWhere, sliceRankedPage } from './relevance'
 import { searchRelationshipFilterSchema } from './schema'
-import type { RankedSearchPage } from './types'
+import type { RankedSearchPage, SearchRequestContext } from './types'
 
-const publicCompanySearchFilter = async (req: PayloadRequest): Promise<Where> => {
+const isWhereGroup = (path: string, constraint: Where[string]): constraint is Where[] =>
+  ['and', 'or'].includes(path.toLowerCase()) && Array.isArray(constraint)
+
+/** Every condition and every and/or member counts, so a group of empty members is bounded too. */
+const countWhereClauses = (where: Where, depth = 1): number => {
+  if (depth > SEARCH_WHERE_MAX_DEPTH) {
+    throw new APIError(
+      `Search filters may nest and/or groups at most ${SEARCH_WHERE_MAX_DEPTH} levels deep. Flatten the filter.`,
+      400,
+      undefined,
+      true,
+    )
+  }
+  return Object.entries(where).reduce(
+    (total, [path, constraint]) =>
+      isWhereGroup(path, constraint)
+        ? constraint.reduce(
+            (count, clause) => count + Math.max(1, countWhereClauses(clause, depth + 1)),
+            total,
+          )
+        : total + 1,
+    0,
+  )
+}
+
+const assertSearchWhereSize = (where: Where) => {
+  if (countWhereClauses(where) > SEARCH_WHERE_MAX_CLAUSES) {
+    throw new APIError(
+      `Search filters may hold at most ${SEARCH_WHERE_MAX_CLAUSES} conditions. Use the "in" operator for lists, or split the search.`,
+      400,
+      undefined,
+      true,
+    )
+  }
+}
+
+const loadPublicCompanyIDs = async (req: PayloadRequest): Promise<Array<Company['id']>> => {
   const companies = await req.payload.find({
     collection: 'companies',
     where: { isPrivate: { not_equals: true } },
@@ -26,20 +67,33 @@ const publicCompanySearchFilter = async (req: PayloadRequest): Promise<Where> =>
     overrideAccess: false,
     req,
   })
-
-  return {
-    and: [
-      { 'doc.relationTo': { equals: 'companies' } },
-      { 'doc.value': { in: companies.docs.map((company) => company.id) } },
-    ],
-  }
+  return companies.docs.map((company) => company.id)
 }
+
+const getPublicCompanyIDs = (req: PayloadRequest): Promise<Array<Company['id']>> => {
+  const loaded = (req.context as SearchRequestContext).publicCompanyIDs
+  if (loaded) {
+    return loaded
+  }
+  const loading = loadPublicCompanyIDs(req)
+  // Payload replaces `req.context` while the lookup starts, so the context is read again here.
+  const context: SearchRequestContext = req.context
+  context.publicCompanyIDs = loading
+  return loading
+}
+
+const publicCompanySearchFilter = async (req: PayloadRequest): Promise<Where> => ({
+  and: [
+    { 'doc.relationTo': { equals: 'companies' } },
+    { 'doc.value': { in: await getPublicCompanyIDs(req) } },
+  ],
+})
 
 /** Convert the GraphQL relationship input into Payload operators before validation. */
 export const normalizeSearchWhere = async (where: Where, req: PayloadRequest): Promise<Where> => ({
   and: await Promise.all(
     Object.entries(where).map(async ([path, constraint]): Promise<Where> => {
-      if (['and', 'or'].includes(path.toLowerCase()) && Array.isArray(constraint)) {
+      if (isWhereGroup(path, constraint)) {
         return {
           [path]: await Promise.all(constraint.map((clause) => normalizeSearchWhere(clause, req))),
         }
@@ -112,6 +166,9 @@ export const normalizeSearchQuery: CollectionBeforeOperationHook = async ({
 }) => {
   if (operation !== 'read' || !('where' in args)) {
     return args
+  }
+  if (args.where) {
+    assertSearchWhereSize(args.where)
   }
   const activeWhere = activeListingWhere(new Date())
   const where: Where = args.where ? { and: [await normalizeSearchWhere(args.where, req), activeWhere] } : activeWhere
