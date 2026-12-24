@@ -35,6 +35,7 @@ import {
   revokeGrantsForUser,
 } from './utils'
 import { OAUTH_SCOPES } from '@/security/constants'
+import { adminOnly, adminOnlyFieldAccess } from '@/access/admin'
 
 const betterAuthSecret = process.env.BETTER_AUTH_SECRET
 
@@ -230,8 +231,13 @@ export const plugins: Plugin[] = [
       payment: false,
     },
     formOverrides: {
+      // Visitors read a form to fill it in; what it asks for and whom it mails is up to administrators.
+      access: { create: adminOnly, update: adminOnly, delete: adminOnly },
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
+          if (field.type === 'array' && field.name === 'emails') {
+            return { ...field, access: { ...field.access, read: adminOnlyFieldAccess } }
+          }
           if ('name' in field && field.name === 'confirmationMessage') {
             return {
               ...field,
