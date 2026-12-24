@@ -1,9 +1,19 @@
-import type { ClientUser, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import type {
+  ClientUser,
+  CollectionBeforeChangeHook,
+  CollectionBeforeValidateHook,
+  CollectionConfig,
+} from 'payload'
 
 import { adminOnly, isAdminUser } from '@/access/admin'
 import { createdByField } from '@/fields/createdByField'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { lazySendInformationRequestCreatedNotifications } from '@/hooks/lazyCollectionHooks'
+import { INFORMATION_REQUEST_QUOTA } from '@/moderation/constants'
+import { createActionQuota } from '@/security/quota/utils'
+
+const consumeInformationRequest = createActionQuota(INFORMATION_REQUEST_QUOTA)
+
 const ownOrAdmin = ({ req: { user } }: { req: { user?: ClientUser | null } }) => {
   if (isAdminUser(user)) {
     return true
@@ -31,6 +41,14 @@ const attachUser: CollectionBeforeValidateHook = ({ data, operation, req }) => {
   }
 }
 
+const limitInformationRequests: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
+  if (operation === 'create') {
+    await consumeInformationRequest(req)
+  }
+
+  return data
+}
+
 export const InformationRequests: CollectionConfig = {
   slug: 'information-requests',
   admin: {
@@ -47,6 +65,7 @@ export const InformationRequests: CollectionConfig = {
   },
   hooks: {
     afterChange: [lazySendInformationRequestCreatedNotifications],
+    beforeChange: [limitInformationRequests],
     beforeValidate: [attachUser],
   },
   fields: [

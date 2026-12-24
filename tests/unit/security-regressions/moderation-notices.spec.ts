@@ -7,9 +7,12 @@ import type {
   PayloadRequest,
 } from 'payload'
 
+import { InformationRequests } from '@/collections/InformationRequests'
 import { Reports } from '@/collections/Reports'
+import { sendInformationRequestCreatedNotifications } from '@/hooks/sendInformationRequestCreatedNotifications'
 import { sendReportCreatedNotifications } from '@/hooks/sendReportCreatedNotifications'
 import {
+  INFORMATION_REQUEST_QUOTA,
   MODERATION_MAIL_WINDOW_SECONDS,
   MODERATION_MAILS_PER_WINDOW,
   REPORT_QUOTA,
@@ -58,7 +61,10 @@ describe('Moderation records', () => {
     vi.unstubAllEnvs()
   })
 
-  it.each([{ collection: Reports, quota: REPORT_QUOTA }])(
+  it.each([
+    { collection: Reports, quota: REPORT_QUOTA },
+    { collection: InformationRequests, quota: INFORMATION_REQUEST_QUOTA },
+  ])(
     'limits $collection.slug from one account and leaves other accounts and admins alone',
     async ({ collection, quota }) => {
       const author = requestAs('author')
@@ -73,7 +79,10 @@ describe('Moderation records', () => {
     },
   )
 
-  it.each([{ slug: 'reports', notify: sendReportCreatedNotifications }])(
+  it.each([
+    { slug: 'reports', notify: sendReportCreatedNotifications },
+    { slug: 'information-requests', notify: sendInformationRequestCreatedNotifications },
+  ])(
     'mails the first $slug one by one and announces the rest of the hour in one follow-up',
     async ({ slug, notify }) => {
       const req = mockDeep<PayloadRequest>()
