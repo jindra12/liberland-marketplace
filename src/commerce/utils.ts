@@ -3,7 +3,11 @@ import { APIError, type PayloadRequest } from 'payload'
 import { resolveProductIDsForItems } from '@/crypto/recipient'
 import type { Order } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
-import { MAX_ORDER_ITEM_OPTION_ROWS, MAX_ORDER_ITEMS } from './constants'
+import {
+  MAX_ORDER_ITEM_OPTION_ROWS,
+  MAX_ORDER_ITEM_QUANTITY,
+  MAX_ORDER_ITEMS,
+} from './constants'
 import type { OrderItemOptionsInput } from './types'
 
 const countOptionRows = (items: OrderItemOptionsInput[]): number =>
@@ -61,6 +65,14 @@ export const assertOrderItemLimits = (items: OrderItemOptionsInput[]): void => {
       `A cart or order can hold up to ${MAX_ORDER_ITEMS} items. Raise the quantity of an item instead of repeating it, or split the purchase into several orders.`,
       400,
       { maxItems: MAX_ORDER_ITEMS },
+    )
+  }
+
+  if (items.some((item) => Number(item?.quantity) > MAX_ORDER_ITEM_QUANTITY)) {
+    throw new APIError(
+      `An item can have a quantity of up to ${MAX_ORDER_ITEM_QUANTITY}. Split a larger purchase into several orders.`,
+      400,
+      { maxQuantity: MAX_ORDER_ITEM_QUANTITY },
     )
   }
 

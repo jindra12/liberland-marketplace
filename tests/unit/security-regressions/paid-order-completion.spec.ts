@@ -4,7 +4,10 @@ import { APIError, type CollectionAfterChangeHook, type PayloadRequest } from 'p
 
 import { MAX_COUNTED_UNITS_PER_ORDER } from '@/commerce/constants'
 import { autoConfirmOrderOnPaymentProofAdd } from '@/hooks/autoConfirmOrderOnPaymentProofAdd'
-import { applyOrderPurchaseCounts } from '@/hooks/updateProductPurchaseCount'
+import {
+  applyOrderPurchaseCounts,
+  updateProductPurchaseCountAfterOrderValidation,
+} from '@/hooks/updateProductPurchaseCount'
 import type { Order, Product } from '@/payload-types'
 
 const { confirmOrder, records } = vi.hoisted(() => ({
@@ -105,5 +108,31 @@ describe('Completion of a paid order', () => {
     await applyOrderPurchaseCounts('order', createReq())
     expect(readProduct('product').purchaseCount).toBe(5)
     expect(readOrder().purchaseCountAppliedAt).toBeTruthy()
+  })
+
+  it('keeps a purchase count that reached its highest value and completes the order', async () => {
+    saveOrder({ customer: 'buyer', paymentTargets: [target('product', 2), target('other', 2)] })
+    saveProduct({ id: 'product', purchaseCount: Number.MAX_SAFE_INTEGER })
+    saveProduct({ id: 'other', purchaseCount: 0 })
+    await applyOrderPurchaseCounts('order', createReq())
+    expect(readProduct('product').purchaseCount).toBe(Number.MAX_SAFE_INTEGER)
+    expect(readProduct('other').purchaseCount).toBe(2)
+    expect(readOrder().purchaseCountAppliedAt).toBeTruthy()
+  })
+
+  it('goes on to the next completion step when counting fails', async () => {
+    const req = createReq()
+    req.payload.db.findOne.mockRejectedValue(new Error('Counting failed'))
+    const doc = mock<Order>({ id: 'order', status: 'completed' })
+    await expect(
+      updateProductPurchaseCountAfterOrderValidation(
+        Object.assign(mock<Parameters<CollectionAfterChangeHook<Order>>[0]>(), {
+          doc,
+          previousDoc: mock<Order>({ status: 'processing' }),
+          req,
+        }),
+      ),
+    ).resolves.toBe(doc)
+    expect(req.payload.logger.error).toHaveBeenCalledOnce()
   })
 })

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { MAX_ORDER_ITEM_OPTION_ROWS, MAX_ORDER_ITEMS } from '@/commerce/constants'
+import {
+  MAX_ORDER_ITEM_OPTION_ROWS,
+  MAX_ORDER_ITEM_QUANTITY,
+  MAX_ORDER_ITEMS,
+} from '@/commerce/constants'
 import { assertOrderItemLimits } from '@/commerce/utils'
 import { validateItemParametersOnChange } from '@/hooks/validateItemParameters'
 
@@ -41,5 +45,12 @@ describe('Order item limits', () => {
     expect(() =>
       assertOrderItemLimits([{ parameters: [{ values: values.slice(1) }] }]),
     ).not.toThrow()
+  })
+
+  it('refuses a quantity above the limit of one item', () => {
+    expect(() => assertOrderItemLimits([{ quantity: MAX_ORDER_ITEM_QUANTITY + 1 }])).toThrow(
+      /quantity of up to/,
+    )
+    expect(() => assertOrderItemLimits([{ quantity: MAX_ORDER_ITEM_QUANTITY }])).not.toThrow()
   })
 })

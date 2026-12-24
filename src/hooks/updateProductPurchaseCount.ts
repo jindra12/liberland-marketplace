@@ -32,11 +32,10 @@ const countPurchase = async ({
         if (buyerID && buyerID === toStringID(product.createdBy)) {
           return null
         }
-        const total =
-          (product.purchaseCount || 0) + Math.min(quantity, MAX_COUNTED_UNITS_PER_ORDER)
-        if (!Number.isSafeInteger(total)) {
-          throw new APIError('Purchase count is too large.', 409)
-        }
+        const total = Math.min(
+          (product.purchaseCount || 0) + Math.min(quantity, MAX_COUNTED_UNITS_PER_ORDER),
+          Number.MAX_SAFE_INTEGER,
+        )
         return {
           purchaseCount: total,
           contentRankScore: calculateContentRankScore({ ...product, purchaseCount: total }),
@@ -95,7 +94,13 @@ export const updateProductPurchaseCountAfterOrderValidation: CollectionAfterChan
   Order
 > = async ({ doc, previousDoc, req }) => {
   if (doc.status === 'completed') {
-    await applyOrderPurchaseCounts(doc.id, req, previousDoc?.status)
+    try {
+      await applyOrderPurchaseCounts(doc.id, req, previousDoc?.status)
+    } catch (error) {
+      // The order is paid and stored. Its notifications and stock must not depend on a popularity count,
+      // which the next save of the order resumes.
+      req.payload.logger.error(error, `Purchase count failed for order ${doc.id}`)
+    }
   }
   return doc
 }
