@@ -4,6 +4,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { z } from 'zod'
 import { getCurrentAuthContext } from '@better-auth/core/context'
 import { MARKETPLACE_ACCESS_SCOPE } from '@/security/constants'
+import { isClientRedirectAddress } from '@/security/oauth/utils'
 
 /** Resolve a live marketplace grant for both authentication and Payload's me hook. */
 export const findActiveMarketplaceGrant = async (
@@ -114,10 +115,41 @@ const rejectDisabledClientProfile = createAuthMiddleware(async (ctx) => {
   }
 })
 
+const registrationAddresses = z.object({ redirect_uris: z.array(z.string()) })
+
+/**
+ * Clients may return to websites, loopback addresses and app schemes. Addresses are stored as one
+ * comma-separated text, so a comma inside an address has to be encoded.
+ */
+const rejectUnusableRedirectAddress = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === '/oauth2/register') {
+    const { data } = registrationAddresses.safeParse(ctx.body)
+    const stored = data?.redirect_uris.flatMap((address) => address.split(','))
+    if (stored?.some((address) => !isClientRedirectAddress(address))) {
+      throw new APIError('BAD_REQUEST', {
+        error: 'invalid_redirect_uri',
+        error_description:
+          'Every redirect URI must be an absolute URL that opens a website, a loopback address or an app scheme. Percent-encode commas as %2C.',
+      })
+    }
+  }
+  if (ctx.path === '/oauth2/authorize') {
+    const address = ctx.query?.redirect_uri
+    if (typeof address === 'string' && !isClientRedirectAddress(address)) {
+      throw new APIError('BAD_REQUEST', {
+        error: 'invalid_request',
+        error_description:
+          'redirect_uri must be an absolute URL that opens a website, a loopback address or an app scheme.',
+      })
+    }
+  }
+})
+
 /** A password change always ends the account's other sessions, whatever the caller asked for. */
 export const beforeAuthRequest = createAuthMiddleware(async (ctx) => {
   await rejectSessionJwtEndpoint(ctx)
   await rejectDisabledClientProfile(ctx)
+  await rejectUnusableRedirectAddress(ctx)
   if (ctx.path === '/change-password') {
     return { context: { body: { ...ctx.body, revokeOtherSessions: true } } }
   }

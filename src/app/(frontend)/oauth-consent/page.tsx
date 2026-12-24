@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { isClientRedirectAddress } from '@/security/oauth/utils'
 
 type ConsentResponse = {
   redirectURI?: string
@@ -38,6 +39,11 @@ export default function OAuthConsentPage() {
 
       if (!response.ok || !result.redirectURI) {
         setError(result.message || result.error || 'Unable to process consent.')
+        setLoading(false)
+        return
+      }
+      if (!isClientRedirectAddress(result.redirectURI)) {
+        setError('This application did not provide a valid return address.')
         setLoading(false)
         return
       }
