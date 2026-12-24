@@ -14,10 +14,14 @@ import {
   ACCOUNT_WRITE_TOOLS,
   ENTITY_READ_TOOLS,
   ENTITY_WRITE_TOOLS,
+  OWNERSHIP_TOOLS,
+  POPPY_ALL_WRITE_SCOPES,
+  POPPY_TOOLS,
   PUBLIC_MCP_ENTITIES,
   PUBLIC_MCP_TOOLS,
 } from '../constants'
 
+/** Names the scope a call needs. Several scopes are separated by spaces and are all needed. */
 export const requiredPoppyScope = (
   name: string,
   args: Readonly<Record<string, unknown>>,
@@ -34,6 +38,9 @@ export const requiredPoppyScope = (
   }
   if (ACCOUNT_READ_TOOLS.has(name)) {
     return 'account:read'
+  }
+  if (OWNERSHIP_TOOLS.has(name)) {
+    return POPPY_ALL_WRITE_SCOPES
   }
   if (
     ENTITY_WRITE_TOOLS.has(name) &&
@@ -59,7 +66,9 @@ const withBackendClient = async <T,>(run: (client: Client) => Promise<T>): Promi
 }
 
 export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
-  const tools = await withBackendClient(async (client) => (await client.listTools()).tools)
+  const tools = await withBackendClient(async (client) =>
+    (await client.listTools()).tools.filter((tool) => POPPY_TOOLS.has(tool.name)),
+  )
   return {
     description:
       'Existing Nswap MCP tools with explicit consent, Poppy scopes and unchanged Payload account permissions.',
@@ -82,8 +91,14 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
           : { ...tool },
       ),
     call: async (name, args, call: ApiCall) => {
+      if (!POPPY_TOOLS.has(name)) {
+        return { isError: true, text: `${name} is not available here. Call tools/list for the tools that are.` }
+      }
       const scope = requiredPoppyScope(name, args)
-      if (scope && (!call.accountId || !call.scopes.includes(scope))) {
+      if (
+        scope &&
+        (!call.accountId || !scope.split(' ').every((entry) => call.scopes.includes(entry)))
+      ) {
         return ToolResults.insufficientScope(scope)
       }
       if (scope?.endsWith(':write') && args.confirmation !== true) {

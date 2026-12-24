@@ -1,12 +1,14 @@
 export const POPPY_SCOPE_DESCRIPTIONS = {
   'marketplace:read': 'Read public marketplace records and discover their schemas.',
   'marketplace:write':
-    'Create, edit or delete marketplace content within your existing account permissions.',
+    'Create, edit or delete marketplace content within your existing account permissions. Company transfers also need account:write.',
   'account:read': 'Read your private orders, saved addresses and payment-wallet capabilities.',
   'account:write':
-    'Change your carts, saved addresses and seller fulfillment within your existing permissions.',
+    'Change your carts, saved addresses and seller fulfillment within your existing permissions. Together with marketplace:write, administrators can also transfer companies to another user.',
 }
 export const POPPY_WRITE_SCOPES = ['marketplace:write', 'account:write']
+/** Changes that need both write permissions, in the space-separated form of an OAuth scope. */
+export const POPPY_ALL_WRITE_SCOPES = POPPY_WRITE_SCOPES.join(' ')
 export const POPPY_COLLECTION = 'poppy-protocol-state'
 export const POPPY_MAX_REQUEST_BYTES = 64 * 1024
 export const PUBLIC_MCP_ENTITIES = new Set([
@@ -53,4 +55,27 @@ export const ACCOUNT_WRITE_TOOLS = new Set([
   'unsubscribe',
   'create_report',
   'create_information_request',
+])
+export const MARKETPLACE_WRITE_TOOLS = new Set([
+  ...ENTITY_WRITE_TOOLS,
+  'create_comment',
+  'create_post',
+  'update_post',
+  'reply_to_comment',
+  'edit_comment',
+  'delete_comment',
+  'upload_media',
+  'publish_ai_reposts',
+  'like_entity',
+  'subscribe_to_entity',
+])
+export const OWNERSHIP_TOOLS = new Set(['transfer_company'])
+/** A tool is offered to Poppy agents only once it is listed under the permission it needs. */
+export const POPPY_TOOLS = new Set([
+  ...PUBLIC_MCP_TOOLS,
+  ...ENTITY_READ_TOOLS,
+  ...ACCOUNT_READ_TOOLS,
+  ...ACCOUNT_WRITE_TOOLS,
+  ...MARKETPLACE_WRITE_TOOLS,
+  ...OWNERSHIP_TOOLS,
 ])
