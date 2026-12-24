@@ -217,6 +217,16 @@ describe('Payload OAuth client identity round trips', () => {
     const authenticated = await payload.auth({ headers: new Headers({ authorization: `Bearer ${token.access_token}` }) })
     expect(authenticated.user?.id).toBe(fixture.userId)
   })
+
+  it('authenticates a token holder without the related account and session documents', async () => {
+    const fixture = await registerMongoOAuthGrant(payload)
+    const authenticated = await payload.auth({
+      headers: new Headers({ authorization: `Bearer ${fixture.accessToken}` }),
+    })
+    expect(authenticated.user).toMatchObject({ id: fixture.userId })
+    expect(authenticated.user?.account).toBeUndefined()
+    expect(authenticated.user?.session).toBeUndefined()
+  })
 })
 describe('Mongo-backed commerce access boundaries', () => {
   beforeEach(async () => {

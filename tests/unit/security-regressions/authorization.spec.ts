@@ -122,5 +122,11 @@ describe('Authorization boundaries', () => {
       isGraphQL: false,
     })
     expect(result).toMatchObject({ user: scenario.accepted ? { id: 'mallory' } : null })
+    if (scenario.accepted) {
+      // Related documents such as accounts and sessions stay out of the authenticated user.
+      expect(payload.findByID).toHaveBeenCalledWith(
+        expect.objectContaining({ collection: 'users', id: 'mallory', depth: 0, joins: false }),
+      )
+    }
   })
 })

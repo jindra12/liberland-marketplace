@@ -41,7 +41,14 @@ const oidcAccessTokenStrategy: AuthStrategy = {
         typeof grant.record.user === 'string' ? grant.record.user : grant.record.user?.id
       if (!userId) return { user: null }
 
-      const user = await payload.findByID({ collection: 'users', id: userId, req })
+      // The result becomes req.user, so it carries the account's own fields but no related documents.
+      const user = await payload.findByID({
+        collection: 'users',
+        id: userId,
+        depth: 0,
+        joins: false,
+        req,
+      })
       if (!user || user.banned) {
         return { user: null }
       }
