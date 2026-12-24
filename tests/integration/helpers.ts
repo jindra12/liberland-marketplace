@@ -11,13 +11,23 @@ export const deployedAdminURL = adminURL
 export const deployedAdminLoginURL = new URL('/admin/login', adminURL).toString()
 export const deployedOrigin = adminOrigin
 export const loginEmail = 'dorian.sternvukotic@gmail.com'
-export const loginPassword = 'test-password'
 export const deployedAdminUserID = '699a4fb034fa2b9e6436599c'
 
 export const generatedImagePath = path.resolve(
   process.cwd(),
   'public/test-assets/playwright-marketplace-asset.png',
 )
+
+/** The test admin's password differs per deploy, so it comes from the environment. */
+export const getLoginPassword = (): string => {
+  const password = process.env.PLAYWRIGHT_ADMIN_PASSWORD
+  if (!password) {
+    throw new Error(
+      'Set PLAYWRIGHT_ADMIN_PASSWORD to the test admin password of the deployment under test. deploy-space.sh --test-data shows it, and keeps it as TEST_ADMIN_PASSWORD in the runtime env file.',
+    )
+  }
+  return password
+}
 
 export const createUniqueLabel = (prefix: string): string =>
   `${prefix} ${Date.now()} ${Math.random().toString(36).slice(2, 8)}`
@@ -148,7 +158,7 @@ export const loginToAdmin = async (page: Page, testInfo: TestInfo): Promise<stri
   const passwordField = page.locator('input').nth(1)
 
   await emailField.fill(loginEmail)
-  await passwordField.fill(loginPassword)
+  await passwordField.fill(getLoginPassword())
 
   await page.getByRole('button', { name: /^login$/i }).click()
 

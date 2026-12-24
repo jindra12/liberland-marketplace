@@ -27,7 +27,7 @@ It provides the collections, APIs, auth, payment, publishing, and syndication da
 - Start the standalone test Mongo container with `pnpm dev:mongo`
 - Start the app with `pnpm dev`
 - Run unit and integration tests with `pnpm test:int`
-- Run end-to-end tests with `pnpm test:e2e`
+- Run end-to-end tests with `pnpm test:e2e`. Set `PLAYWRIGHT_ADMIN_PASSWORD` to the test admin password of the deployment under test
 
 ## Deployment
 
