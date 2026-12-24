@@ -6,6 +6,7 @@ import { getTrustedBrowserOrigins, guardCookieAuthStrategy } from '@/security/ut
 import type { Plugin } from 'payload'
 import { betterAuthPlugin } from 'payload-auth/better-auth'
 import { jwt, oidcProvider } from 'better-auth/plugins'
+import { limitRedirectURL } from '@/fields/redirectFields'
 import { revalidateRedirects } from '@/hooks/revalidateRedirects'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -199,6 +200,7 @@ export const plugins: Plugin[] = [
   redirectsPlugin({
     collections: ['pages', 'posts'],
     overrides: {
+      access: { create: adminOnly, update: adminOnly, delete: adminOnly },
       // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
@@ -209,6 +211,9 @@ export const plugins: Plugin[] = [
                 description: 'You will need to rebuild the website when changing this field.',
               },
             }
+          }
+          if (field.type === 'group' && 'name' in field && field.name === 'to') {
+            return { ...field, fields: field.fields.map(limitRedirectURL) }
           }
           return field
         })

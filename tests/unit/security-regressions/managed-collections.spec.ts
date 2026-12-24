@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
-import type { PayloadRequest } from 'payload'
+import type { PayloadRequest, TextFieldSingleValidation } from 'payload'
 import type { User } from '@/payload-types'
+import { validateRedirectURL } from '@/fields/redirectFields'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
   nodemailerAdapter: async () => () => ({
@@ -51,6 +52,9 @@ describe('Collections managed by administrators', () => {
     { slug: 'forms', operation: 'delete' as const },
     { slug: 'form-submissions', operation: 'read' as const },
     { slug: 'form-submissions', operation: 'delete' as const },
+    { slug: 'redirects', operation: 'create' as const },
+    { slug: 'redirects', operation: 'update' as const },
+    { slug: 'redirects', operation: 'delete' as const },
   ])('lets only administrators $operation $slug', async ({ slug, operation }) => {
     expect(await checkAccess(slug, operation, 'admin')).toBe(true)
     expect(await checkAccess(slug, operation, 'user')).toBe(false)
@@ -60,6 +64,7 @@ describe('Collections managed by administrators', () => {
   it.each([
     { slug: 'forms', operation: 'read' as const },
     { slug: 'form-submissions', operation: 'create' as const },
+    { slug: 'redirects', operation: 'read' as const },
   ])('keeps $operation on $slug public', async ({ slug, operation }) => {
     expect(await checkAccess(slug, operation)).toBe(true)
   })
@@ -72,5 +77,21 @@ describe('Collections managed by administrators', () => {
     }
     expect(await read({ req: createRequest('admin') })).toBe(true)
     expect(await read({ req: createRequest() })).toBe(false)
+  })
+
+  it.each([
+    { url: '/posts/welcome', accepted: true },
+    { url: 'https://frontend.example/companies', accepted: true },
+    { url: '//other.example', accepted: false },
+    { url: 'mailto:someone@example.test', accepted: false },
+    { url: 'posts/welcome', accepted: false },
+  ])('accepts $url as a redirect address: $accepted', async ({ url, accepted }) => {
+    const target = getCollection('redirects').flattenedFields.find((field) => field.name === 'to')
+    const field = target && 'flattenedFields' in target ? target.flattenedFields : []
+    expect(field.find((entry) => entry.name === 'url')).toMatchObject({
+      validate: validateRedirectURL,
+    })
+    const options = mockDeep<Parameters<TextFieldSingleValidation>[1]>({ maxLength: undefined })
+    expect((await validateRedirectURL(url, options)) === true).toBe(accepted)
   })
 })
