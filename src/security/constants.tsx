@@ -3,6 +3,8 @@ export const GLOBAL_REQUESTS_PER_MINUTE = 1200
 export const CLIENT_RAG_SEARCHES_PER_HOUR = 40
 export const GLOBAL_RAG_SEARCHES_PER_HOUR = 400
 export const MCP_MAX_REQUEST_BYTES = 256 * 1024
+/** The MCP SDK refuses a longer batch. */
+export const MCP_MAX_BATCH_MESSAGES = 100
 export const MCP_MAX_TOOL_INPUT_ELEMENTS = 2000
 export const PUBLIC_FETCH_TIMEOUT_MS = 15_000
 export const PUBLIC_FETCH_MAX_BYTES = 2 * 1024 * 1024

@@ -115,10 +115,11 @@ export const rateLimitResponse = (limit: RateLimiterRes): Response => {
 
 export const limitBackendRequest = async (
   request: Pick<Request, 'headers'>,
+  points = 1,
 ): Promise<Response | null> => {
   try {
-    await requests.consume(getClientKey(request.headers))
-    await globalRequests.consume('backend')
+    await requests.consume(getClientKey(request.headers), points)
+    await globalRequests.consume('backend', points)
     return null
   } catch (error) {
     if (error instanceof RateLimiterRes) {
