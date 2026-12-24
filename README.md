@@ -52,6 +52,13 @@ Duplicate checks and publication share a per-company `proper-lockfile` lock acro
 on this host. Workers must share the temporary directory; independent hosts need a shared lock
 service before running publishers concurrently. MongoDB remains standalone.
 
+### AI repost sources
+
+A scheduled run publishes only from a company's own website and from the listed news publishers.
+Results from social networks and other sites where anyone can post are logged and returned as
+`heldForReview`, in the shape that `publish_ai_reposts` accepts. Every company is researched in
+its own OpenAI request.
+
 There are two deployment paths:
 
 - `deploy-space.sh` sets up a new node on a clean server, with Docker. See [MANUAL.md](MANUAL.md).

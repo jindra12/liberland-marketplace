@@ -113,7 +113,7 @@ describe('AI repost company attribution', () => {
     },
   )
 
-  it("keeps publishing a company's own website and its own social posts, but not another company's story", async () => {
+  it("publishes from a company's own website and news publishers, and holds open platforms for review", async () => {
     const fixture = createRepostFixture(null, [
       createFixtureCompany({ id: 'luxtag', name: 'LuxTag', website: 'https://luxtag.io' }),
       createFixtureCompany({
@@ -161,11 +161,37 @@ describe('AI repost company attribution', () => {
       socialPostNamingTheBrand,
       anotherCompanysStory,
     ])
-    await runAiRepostCycle({ payload: fixture.payload })
+    const result = await runAiRepostCycle({ payload: fixture.payload })
     expect(fixture.posts.map((post) => post.repost).sort()).toEqual(
-      [ownWebsite, ownSocialHandle, newsNamingTheCompany, socialPostNamingTheBrand]
-        .map((result) => result.candidate.url)
-        .sort(),
+      [ownWebsite, newsNamingTheCompany].map(({ candidate }) => candidate.url).sort(),
     )
+    expect(result.created).toBe(2)
+    // An administrator can submit these to `publish_ai_reposts` as they are.
+    expect(result.heldForReview).toEqual(
+      [ownSocialHandle, socialPostNamingTheBrand].map(({ candidate, companyId, decision }) => ({
+        companyId,
+        description: decision.description,
+        publishedAt: candidate.publishedAtISO,
+        title: decision.title,
+        url: candidate.url,
+      })),
+    )
+  })
+
+  it('holds a fallback result from an unlisted site that only mentions the company', async () => {
+    const fixture = createRepostFixture(null, [
+      createFixtureCompany({ id: 'luxtag', name: 'LuxTag', website: 'https://luxtag.io' }),
+    ])
+    const mention = createResult({
+      companyId: 'luxtag',
+      isFallback: true,
+      title: 'LuxTag announcement',
+      url: 'https://press.example/luxtag-announcement',
+    })
+    vi.mocked(discoverBatchRepostPlans).mockResolvedValue([])
+    vi.mocked(discoverFallbackPosts).mockResolvedValue([mention])
+    const result = await runAiRepostCycle({ payload: fixture.payload })
+    expect(fixture.posts).toHaveLength(0)
+    expect(result.heldForReview.map((item) => item.url)).toEqual([mention.candidate.url])
   })
 })

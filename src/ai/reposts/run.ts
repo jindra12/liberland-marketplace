@@ -12,13 +12,16 @@ import type {
   AiRepostBatchResult,
   AiRepostCompany,
   AiRepostDiscoveryOutcome,
+  AiRepostPublication,
   AiSocialCandidate,
+  ManualAiRepostItem,
 } from './types'
 import {
   buildRepostContent,
   discoverBatchRepostPlans,
   discoverFallbackPosts,
   isCandidateAboutCompany,
+  isPublisherControlledURL,
   toPostTitle,
 } from './utils'
 import { fetchPublicResource } from '@/security/utils'
@@ -376,6 +379,40 @@ const isAboutCompany = ({
   return false
 }
 
+/**
+ * Publishes a discovered result when its source is the company itself or a listed news publisher. Anyone can write
+ * about a company on other sites, so those results are left for an administrator, who can publish them with
+ * `publish_ai_reposts`.
+ */
+const publishDiscovered = async (
+  args: Parameters<typeof createRepost>[0],
+): Promise<AiRepostPublication> => {
+  const { candidate, company, decision } = args
+
+  if (!isPublisherControlledURL({ company, url: candidate.url })) {
+    const item = {
+      companyId: company.id,
+      description: decision.description,
+      publishedAt: candidate.publishedAtISO,
+      title: decision.title,
+      url: candidate.url,
+    }
+
+    console.info('[ai-reposts] left a result for an administrator to review', item)
+
+    return { created: 0, heldForReview: [item] }
+  }
+
+  return { created: (await createRepost(args)) ? 1 : 0, heldForReview: [] }
+}
+
+const NOTHING_PUBLISHED: AiRepostPublication = { created: 0, heldForReview: [] }
+
+const sumPublications = (publications: AiRepostPublication[]): AiRepostPublication => ({
+  created: publications.reduce((sum, publication) => sum + publication.created, 0),
+  heldForReview: publications.flatMap((publication) => publication.heldForReview),
+})
+
 const getCompaniesForAutoRepost = async (payload: Payload): Promise<AiRepostCompany[]> => {
   const result = await payload.find({
     collection: 'companies',
@@ -402,6 +439,7 @@ export const runAiRepostCycle = async ({
   created: number
   companiesScanned: number
   failedDiscoveries: number
+  heldForReview: ManualAiRepostItem[]
   skipped: boolean
   skippedReason: string | null
 }> => {
@@ -410,6 +448,7 @@ export const runAiRepostCycle = async ({
       created: 0,
       companiesScanned: 0,
       failedDiscoveries: 0,
+      heldForReview: [],
       skipped: true,
       skippedReason: 'missing-chatgpt-key',
     }
@@ -422,6 +461,7 @@ export const runAiRepostCycle = async ({
       created: 0,
       companiesScanned: 0,
       failedDiscoveries: 0,
+      heldForReview: [],
       skipped: true,
       skippedReason: 'missing-chatgpt-key',
     }
@@ -435,6 +475,7 @@ export const runAiRepostCycle = async ({
       created: 0,
       companiesScanned: companies.length,
       failedDiscoveries: 0,
+      heldForReview: [],
       skipped: true,
       skippedReason: 'missing-bot-credentials',
     }
@@ -463,7 +504,7 @@ export const runAiRepostCycle = async ({
         {},
       )
 
-      const createdPosts = await Promise.all(
+      const publications = await Promise.all(
         plans.map(async ({ candidate, companyId, decision, isFallback }) => {
           const company = companyByID[companyId]
 
@@ -476,10 +517,10 @@ export const runAiRepostCycle = async ({
             (!isFallback && decision.qualityScore < 70) ||
             !isAboutCompany({ candidate, company })
           ) {
-            return 0
+            return NOTHING_PUBLISHED
           }
 
-          const created = await createRepost({
+          return publishDiscovered({
             candidate,
             company,
             decision,
@@ -487,24 +528,24 @@ export const runAiRepostCycle = async ({
             req: session.request,
             session,
           })
-
-          return created ? 1 : 0
         }),
       )
 
       return [
         ...results,
         {
-          created: createdPosts.reduce<number>((sum, value) => sum + value, 0),
+          ...sumPublications(publications),
           discovered: plans.length,
           error: discovery.error,
         },
       ]
     },
-    Promise.resolve([] as Array<{ created: number; discovered: number; error: string | null }>),
+    Promise.resolve(
+      [] as Array<AiRepostPublication & { discovered: number; error: string | null }>,
+    ),
   )
 
-  const created = batchResults.reduce<number>((sum, result) => sum + result.created, 0)
+  const { created, heldForReview } = sumPublications(batchResults)
   const discovered = batchResults.reduce<number>((sum, result) => sum + result.discovered, 0)
   const fallback =
     created === 0
@@ -528,22 +569,22 @@ export const runAiRepostCycle = async ({
     fallbackPosts: fallbackPosts.length,
   })
   // One at a time: fallback posts may share a company, and each one must see the posts created before it.
-  const fallbackCreated = await fallbackPosts.reduce(async (countPromise, fallbackPost) => {
-    const count = await countPromise
+  const fallbackPublications = await fallbackPosts.reduce(async (previous, fallbackPost) => {
+    const publications = await previous
     const fallbackCompany = companies.find((company) => company.id === fallbackPost.companyId)
 
     if (!fallbackCompany) {
-      return count
+      return publications
     }
     if (
       !fallbackPost.decision.shouldRepost ||
       fallbackPost.decision.concernFlags.some((flag) => flag !== 'evergreen_company_profile') ||
       !isAboutCompany({ candidate: fallbackPost.candidate, company: fallbackCompany })
     ) {
-      return count
+      return publications
     }
 
-    const createdFallback = await createRepost({
+    const publication = await publishDiscovered({
       candidate: fallbackPost.candidate,
       company: fallbackCompany,
       decision: fallbackPost.decision,
@@ -552,8 +593,9 @@ export const runAiRepostCycle = async ({
       session,
     })
 
-    return createdFallback ? count + 1 : count
-  }, Promise.resolve(0))
+    return [...publications, publication]
+  }, Promise.resolve<AiRepostPublication[]>([]))
+  const fallbackPublication = sumPublications(fallbackPublications)
 
   // Report a run in which no discovery request succeeded as failed, so the cron script retries it.
   if (discoveryErrors.length > 0 && failedDiscoveries.length === discoveryErrors.length) {
@@ -563,9 +605,10 @@ export const runAiRepostCycle = async ({
   }
 
   return {
-    created: created + fallbackCreated,
+    created: created + fallbackPublication.created,
     companiesScanned: companies.length,
     failedDiscoveries: failedDiscoveries.length,
+    heldForReview: [...heldForReview, ...fallbackPublication.heldForReview],
     skipped: false,
     skippedReason: null,
   }
