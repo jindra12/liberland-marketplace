@@ -1,5 +1,5 @@
 import type { Field } from 'payload'
-import { formatLabels, fieldAffectsData } from 'payload/shared'
+import { flattenTopLevelFields, formatLabels } from 'payload/shared'
 
 import { renderItemUpdateEmailHTML } from '@/emails/renderItemUpdateEmailHTML'
 import type { Company, Identity, Job, Product, Startup } from '@/payload-types'
@@ -19,6 +19,7 @@ export type NotificationChange = {
   path: string
 }
 
+type NamedField = ReturnType<typeof flattenTopLevelFields<Field>>[number]
 type NotificationTargetDoc = Company | Identity | Job | Product | Startup
 type DiffValue = Date | DiffObject | DiffValue[] | boolean | null | number | string | undefined
 
@@ -62,48 +63,28 @@ const getTopLevelFieldName = (path: string): string | null => {
   return topLevelFieldName && topLevelFieldName.length > 0 ? topLevelFieldName : null
 }
 
+const findNamedField = (fields: Field[], name: string): NamedField | null =>
+  flattenTopLevelFields(fields).find((field) => 'name' in field && field.name === name) ?? null
+
 const getTopLevelField = ({
   fields,
   path,
 }: {
   fields: Field[]
   path: string
-}): Field | null => {
+}): NamedField | null => {
   const topLevelFieldName = getTopLevelFieldName(path)
 
   if (!topLevelFieldName) {
     return null
   }
 
-  return (
-    fields.find((candidate) => fieldAffectsData(candidate) && candidate.name === topLevelFieldName) ??
-    null
-  )
+  return findNamedField(fields, topLevelFieldName)
 }
 
-const shouldExcludeNotificationPath = ({
-  fields,
-  path,
-}: {
-  fields: Field[]
-  path: string
-}): boolean => {
-  const topLevelFieldName = getTopLevelFieldName(path)
-
-  if (!topLevelFieldName) {
-    return false
-  }
-
-  if (EXCLUDED_TOP_LEVEL_FIELDS.has(topLevelFieldName)) {
-    return true
-  }
-
-  const field = getTopLevelField({ fields, path })
-
-  if (!field) {
-    return false
-  }
-
+const isPubliclyReadableField = (field: NamedField): boolean => {
+  const hasReadRule =
+    'access' in field && Boolean(field.access && 'read' in field.access && field.access.read)
   const isFieldHidden = 'hidden' in field && field.hidden === true
   const isAdminHidden =
     typeof field.admin === 'object' &&
@@ -116,9 +97,42 @@ const shouldExcludeNotificationPath = ({
     'readOnly' in field.admin &&
     field.admin.readOnly === true
 
-  const isPopulatedRelationship =
-    (field.type === 'relationship' || field.type === 'upload') && path !== topLevelFieldName
-  return isFieldHidden || isAdminHidden || isAdminReadOnly || isPopulatedRelationship
+  return !hasReadRule && !isFieldHidden && !isAdminHidden && !isAdminReadOnly
+}
+
+/**
+ * An email reaches every subscriber, so a value is reported only when each field on the way to it is
+ * known and has no read rule of its own. A new private field stays out without being listed anywhere.
+ */
+const isPublicPath = (fields: Field[], [segment, ...rest]: string[]): boolean => {
+  const name = segment.replace(/\[\d+\]/g, '')
+  const field = findNamedField(fields, name)
+
+  if (!field || !isPubliclyReadableField(field)) {
+    return false
+  }
+
+  if (field.type === 'relationship' || field.type === 'upload' || field.type === 'blocks') {
+    return segment === name && rest.length === 0
+  }
+
+  return rest.length === 0 || !('fields' in field) || isPublicPath(field.fields, rest)
+}
+
+const shouldExcludeNotificationPath = ({
+  fields,
+  path,
+}: {
+  fields: Field[]
+  path: string
+}): boolean => {
+  const topLevelFieldName = getTopLevelFieldName(path)
+
+  if (!topLevelFieldName || EXCLUDED_TOP_LEVEL_FIELDS.has(topLevelFieldName)) {
+    return true
+  }
+
+  return !isPublicPath(fields, path.split('.'))
 }
 
 const getNotificationChangeLabel = ({

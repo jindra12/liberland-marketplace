@@ -5,7 +5,8 @@ import {
   type CollectionBeforeChangeHook,
   type PayloadRequest,
 } from 'payload'
-import type { Comment, User } from '@/payload-types'
+import type { Comment, Product, User } from '@/payload-types'
+import { collectDocumentChanges } from '@/utilities/notificationDiff'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
   nodemailerAdapter: async () => () => ({
@@ -213,6 +214,47 @@ describe('Configured collection access boundaries', () => {
       siblingDoc: {},
     })
     expect(data.replyCount).toBe(0)
+  })
+
+  it('reports a listing change to subscribers only through fields that every visitor can read', () => {
+    const fields = config.collections.find((entry) => entry.slug === 'products')?.fields ?? []
+    const listing = (version: string): Product =>
+      Object.assign(mock<Product>(), {
+        name: `Cabin ${version}`,
+        startsAt: `2026-03-0${version}T10:00:00.000Z`,
+        calendarImports: [{ id: 'row', label: 'Site', url: `https://calendar.example/${version}` }],
+        publicationNotifiedAt: `2026-03-0${version}T10:00:00.000Z`,
+        valueWithoutField: version,
+      })
+    const changes = collectDocumentChanges({
+      fields,
+      nextDoc: { ...listing('2') },
+      previousDoc: { ...listing('1') },
+    })
+    expect(changes.map(({ label, path }) => ({ label, path }))).toEqual([
+      { label: 'Name', path: 'name' },
+      { label: 'Starts', path: 'startsAt' },
+    ])
+  })
+
+  it('keeps every field with a read rule of its own out of subscriber mails', () => {
+    const targets = ['companies', 'identities', 'jobs', 'products', 'startups']
+    const restricted = config.collections
+      .filter(({ slug }) => targets.includes(slug))
+      .flatMap(({ fields, flattenedFields }) =>
+        flattenedFields
+          .filter((field) => 'access' in field && field.access?.read)
+          .map(({ name }) => ({ fields, name })),
+      )
+    expect(restricted.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['calendarImports', 'paymentWebhookUrl']),
+    )
+    restricted.forEach(({ fields, name }) => {
+      const document = (value: string) => Object.assign({ ...mock<Product>() }, { [name]: value })
+      expect(
+        collectDocumentChanges({ fields, nextDoc: document('new'), previousDoc: document('old') }),
+      ).toEqual([])
+    })
   })
 
   it('derives entity-comment lookup fields from the submitted relationship', async () => {
