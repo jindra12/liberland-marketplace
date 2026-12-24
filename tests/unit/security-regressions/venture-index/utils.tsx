@@ -5,6 +5,7 @@ import { mock, mockDeep } from 'vitest-mock-extended'
 import type { PaginatedDocs, PayloadRequest } from 'payload'
 import type { Startup, VentureChainIndex } from '@/payload-types'
 import { DAO_EVENTS, POOL_EVENTS, ZERO_ADDRESS } from '@/venture/constants'
+import type { IndexedPool, IndexedProposal } from '@/venture/types'
 
 export const createVentureIndexRequest = (ventureID: string) => {
   const req = mockDeep<PayloadRequest>()
@@ -50,11 +51,18 @@ export const createVentureIndexFixture = (
     exchangePoolId?: string
     pools?: Array<{ currency0: string; id: string }>
     proposals?: Event[]
+    queryProposals?: (fromBlock: number, toBlock: number) => Promise<Event[]>
+    storedPools?: IndexedPool[]
+    symbol?: string
   } = {},
 ) => {
   const req = mockDeep<PayloadRequest>()
+  const blockHash = `0x${'ff'.repeat(32)}`
+  const stored = options.storedPools
+    ? [{ id: 'index', lastBlock: 50, blockHash, pools: options.storedPools, proposals: [] }]
+    : []
   req.payload.find.mockResolvedValue(
-    Object.assign(mock<PaginatedDocs<VentureChainIndex>>(), { docs: [] }),
+    Object.assign(mock<PaginatedDocs<VentureChainIndex>>(), { docs: stored }),
   )
   const deployment = mock<NonNullable<Startup['contractDeployments']>[number]>({
     chain: 'ethereum',
@@ -70,7 +78,7 @@ export const createVentureIndexFixture = (
   provider.getBlockNumber.mockResolvedValue(100)
   provider.getCode.mockResolvedValue('0x1234')
   provider.getBlock.mockResolvedValue(
-    mock<Awaited<ReturnType<StaticJsonRpcProvider['getBlock']>>>({ hash: `0x${'ff'.repeat(32)}` }),
+    mock<Awaited<ReturnType<StaticJsonRpcProvider['getBlock']>>>({ hash: blockHash }),
   )
   vi.mocked(StaticJsonRpcProvider).mockImplementation(() => provider)
   const eventInterface = ContractFactory.getInterface(POOL_EVENTS)
@@ -100,19 +108,28 @@ export const createVentureIndexFixture = (
     reads.highest = Math.max(reads.highest, reads.active)
     await Promise.resolve()
     reads.active -= 1
-    return 'FIX'
+    return options.symbol ?? 'FIX'
   }
   vi.mocked(Contract).mockImplementation((address) => {
     if (address === deployment.poolManagerAddress) {
       return Object.assign(mock<Contract>(), {
-        filters: { Initialize: vi.fn(() => ({ address })) },
-        queryFilter: vi.fn().mockResolvedValueOnce(events).mockResolvedValueOnce([]),
+        filters: {
+          Initialize: vi.fn((_: null, currency0: string | null) => ({ address, currency0 })),
+        },
+        // Every fixture pool lists the venture's token second.
+        queryFilter: vi.fn(async (filter: { currency0: string | null }) =>
+          filter.currency0 ? [] : events,
+        ),
       })
     }
     if (address === deployment.daoAddress) {
       return Object.assign(mock<Contract>(), {
         filters: { ProposalCreated: vi.fn(() => ({ address })) },
-        queryFilter: vi.fn().mockResolvedValue(options.proposals ?? []),
+        queryFilter: vi.fn(async (_: { address: string }, fromBlock: number, toBlock: number) =>
+          options.queryProposals
+            ? options.queryProposals(fromBlock, toBlock)
+            : (options.proposals ?? []),
+        ),
       })
     }
     const token = Object.assign(mock<Contract>(), {
@@ -126,3 +143,13 @@ export const createVentureIndexFixture = (
   })
   return { req, deployment, provider, reads, goodPoolId: `0x${'1'.repeat(64)}` }
 }
+
+export const createProposals = (count: number, description: string): IndexedProposal[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: String(index),
+    proposer: `0x${'55'.repeat(20)}`,
+    description,
+    targets: [`0x${'66'.repeat(20)}`],
+    values: ['0'],
+    calldatas: ['0x1234'],
+  }))

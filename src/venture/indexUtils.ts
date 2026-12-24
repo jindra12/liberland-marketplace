@@ -2,8 +2,9 @@ import chunk from 'lodash/chunk.js'
 import sortBy from 'lodash/sortBy.js'
 import uniq from 'lodash/uniq.js'
 import uniqBy from 'lodash/uniqBy.js'
-import { Contract, type Event } from '@ethersproject/contracts'
-import { StaticJsonRpcProvider } from '@ethersproject/providers'
+import { Contract, type Event, type EventFilter } from '@ethersproject/contracts'
+import type { StaticJsonRpcProvider } from '@ethersproject/providers'
+import { MaxBufferError } from 'get-stream'
 import { APIError, type PayloadRequest } from 'payload'
 import { getThirdwebRpcUrlForEvmChain } from '@/crypto/thirdweb'
 import type { Startup } from '@/payload-types'
@@ -11,12 +12,21 @@ import {
   CONTRACT_ADDRESS,
   DAO_EVENTS,
   INDEX_BLOCK_PAGE_SIZE,
+  INDEX_LONG_PROPOSALS_BYTES,
   INDEX_MAX_NEW_POOLS,
+  INDEX_MAX_POOLS,
+  INDEX_MAX_PROPOSAL_BYTES,
+  INDEX_MAX_PROPOSALS,
+  INDEX_MAX_SYMBOL_LENGTH,
+  INDEX_PROPOSAL_EXCERPT_LENGTH,
+  INDEX_SHORT_PROPOSAL_BYTES,
+  INDEX_SHORTENED_PROPOSAL_NOTICE,
   INDEX_TOKEN_BATCH_SIZE,
   POOL_EVENTS,
   TOKEN_METADATA,
   ZERO_ADDRESS,
 } from './constants'
+import { VentureRpcProvider } from './rpcProvider'
 import type { IndexedPool, IndexedProposal, VentureIndexSnapshot } from './types'
 
 type Deployment = NonNullable<Startup['contractDeployments']>[number]
@@ -30,7 +40,11 @@ const currencyMetadata = async (provider: StaticJsonRpcProvider, address: string
   if (!Number.isSafeInteger(Number(decimals)) || Number(decimals) < 0 || Number(decimals) > 255) {
     throw new APIError(`Token ${address} returned invalid decimals.`, 400)
   }
-  return { address, symbol: String(symbol), decimals: Number(decimals) }
+  return {
+    address,
+    symbol: String(symbol).slice(0, INDEX_MAX_SYMBOL_LENGTH),
+    decimals: Number(decimals),
+  }
 }
 
 /** Reads every token once, a few at a time, however many pools use it. */
@@ -73,6 +87,57 @@ const readProposal = (event: Event): IndexedProposal => {
     targets: Array.from(event.args.targets),
     values: Array.from(event.args[3], String),
     calldatas: Array.from(event.args.calldatas),
+  }
+}
+
+/** The description identifies a proposal on chain, so a shortened proposal says that it is incomplete. */
+const shortenProposal = (proposal: IndexedProposal): IndexedProposal => ({
+  id: proposal.id,
+  proposer: proposal.proposer,
+  description: `${INDEX_SHORTENED_PROPOSAL_NOTICE} ${proposal.description.slice(0, INDEX_PROPOSAL_EXCERPT_LENGTH)}`,
+  targets: [],
+  values: [],
+  calldatas: [],
+})
+
+/** Keeps the newest proposals. Long ones stay complete, newest first, while there is room for them. */
+export const fitProposals = (proposals: IndexedProposal[]): IndexedProposal[] =>
+  proposals.slice(-INDEX_MAX_PROPOSALS).reduceRight<{
+    longBytes: number
+    fitted: IndexedProposal[]
+  }>(
+    (result, proposal) => {
+      const size = Buffer.byteLength(JSON.stringify(proposal))
+      if (size <= INDEX_SHORT_PROPOSAL_BYTES) {
+        return { ...result, fitted: [proposal, ...result.fitted] }
+      }
+      const longBytes = result.longBytes + size
+      if (size <= INDEX_MAX_PROPOSAL_BYTES && longBytes <= INDEX_LONG_PROPOSALS_BYTES) {
+        return { longBytes, fitted: [proposal, ...result.fitted] }
+      }
+      return { ...result, fitted: [shortenProposal(proposal), ...result.fitted] }
+    },
+    { longBytes: 0, fitted: [] },
+  ).fitted
+
+type EventQuery = (fromBlock: number, toBlock: number) => Promise<Event[]>
+
+/** Reads one block range, or a shorter one when the network cannot answer for all of it. */
+const readEvents = async (
+  queries: EventQuery[],
+  fromBlock: number,
+  toBlock: number,
+): Promise<{ events: Event[][]; toBlock: number }> => {
+  try {
+    return {
+      events: await Promise.all(queries.map((query) => query(fromBlock, toBlock))),
+      toBlock,
+    }
+  } catch (error) {
+    if (toBlock === fromBlock) {
+      throw error
+    }
+    return readEvents(queries, fromBlock, fromBlock + Math.floor((toBlock - fromBlock) / 10))
   }
 }
 
@@ -132,7 +197,7 @@ export const syncVentureIndex = async (
   if (!rpcUrl) {
     throw new APIError('Thirdweb RPC is not configured for Venture indexing.', 503)
   }
-  const provider = new StaticJsonRpcProvider({ url: rpcUrl, skipFetchSetup: true }, chainId)
+  const provider = new VentureRpcProvider({ url: rpcUrl, skipFetchSetup: true }, chainId)
   provider.disableCcipRead = true
   const latest = await provider.getBlockNumber()
   if (deployment.deploymentBlock > latest) {
@@ -173,22 +238,38 @@ export const syncVentureIndex = async (
       hasMore: false,
     }
   }
-  const toBlock = Math.min(latest, fromBlock + INDEX_BLOCK_PAGE_SIZE - 1)
   const manager = new Contract(deployment.poolManagerAddress, POOL_EVENTS, provider)
   const dao = new Contract(deployment.daoAddress, DAO_EVENTS, provider)
-  const [firstPools, secondPools, proposalEvents] = await Promise.all([
-    manager.queryFilter(
-      manager.filters.Initialize(null, deployment.tokenAddress, null),
-      fromBlock,
-      toBlock,
-    ),
-    manager.queryFilter(
-      manager.filters.Initialize(null, null, deployment.tokenAddress),
-      fromBlock,
-      toBlock,
-    ),
-    dao.queryFilter(dao.filters.ProposalCreated(), fromBlock, toBlock),
-  ])
+  const queryEvents =
+    (contract: Contract, filter: EventFilter): EventQuery =>
+    async (from, to) => {
+      try {
+        return await contract.queryFilter(filter, from, to)
+      } catch (error) {
+        if (from !== to || !(error instanceof MaxBufferError)) {
+          throw error
+        }
+        req.payload.logger.error({
+          err: error,
+          ventureID,
+          block: from,
+          msg: 'Skipping the events of one block for a Venture: they are too large.',
+        })
+        return []
+      }
+    }
+  const {
+    events: [firstPools, secondPools, proposalEvents],
+    toBlock,
+  } = await readEvents(
+    [
+      queryEvents(manager, manager.filters.Initialize(null, deployment.tokenAddress, null)),
+      queryEvents(manager, manager.filters.Initialize(null, null, deployment.tokenAddress)),
+      queryEvents(dao, dao.filters.ProposalCreated()),
+    ],
+    fromBlock,
+    Math.min(latest, fromBlock + INDEX_BLOCK_PAGE_SIZE - 1),
+  )
   const logSkippedEvents = (skipped: number, err: Error) =>
     req.payload.logger.error({
       err,
@@ -201,16 +282,18 @@ export const syncVentureIndex = async (
     decodeEvents([...firstPools, ...secondPools], readPool, logSkippedEvents),
     'id',
   ).filter((pool) => !indexedPoolIDs.has(pool.id))
-  // The deployment's own exchange pool comes first, so a page full of other pools never displaces it.
-  const selectedPools = sortBy(
-    newPools,
-    (pool) => pool.id !== deployment.exchangePoolId?.toLowerCase(),
-  ).slice(0, INDEX_MAX_NEW_POOLS)
+  const isExchangePool = (pool: Pick<IndexedPool, 'id'>) =>
+    pool.id === deployment.exchangePoolId?.toLowerCase()
+  const room = previousPools.length < INDEX_MAX_POOLS ? INDEX_MAX_NEW_POOLS : 0
+  // Other pools never displace the deployment's own exchange pool.
+  const selectedPools = sortBy(newPools, (pool) => !isExchangePool(pool)).filter(
+    (pool, index) => index < room || isExchangePool(pool),
+  )
   if (selectedPools.length < newPools.length) {
     req.payload.logger.warn({
       ventureID,
       skipped: newPools.length - selectedPools.length,
-      msg: 'Skipping Venture pools: too many were opened in one block page.',
+      msg: 'Skipping Venture pools: the page or the index holds too many.',
     })
   }
   const currencies = await readCurrencies(
@@ -235,10 +318,12 @@ export const syncVentureIndex = async (
   const pools = Array.from(
     new Map([...previousPools, ...discoveredPools].map((pool) => [pool.id, pool])).values(),
   )
-  const proposals = Array.from(
-    new Map(
-      [...previousProposals, ...discoveredProposals].map((proposal) => [proposal.id, proposal]),
-    ).values(),
+  const proposals = fitProposals(
+    Array.from(
+      new Map(
+        [...previousProposals, ...discoveredProposals].map((proposal) => [proposal.id, proposal]),
+      ).values(),
+    ),
   )
   const blockHash = (await provider.getBlock(toBlock)).hash
   const data = { key, pools, proposals, lastBlock: toBlock, blockHash }

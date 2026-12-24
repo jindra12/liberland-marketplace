@@ -1,14 +1,26 @@
 import { describe, expect, it, vi } from 'vitest'
 import { StaticJsonRpcProvider } from '@ethersproject/providers'
+import { MaxBufferError } from 'get-stream'
 import {
   INDEX_MAX_NEW_POOLS,
+  INDEX_MAX_POOLS,
+  INDEX_MAX_PROPOSAL_BYTES,
+  INDEX_MAX_PROPOSALS,
+  INDEX_MAX_SYMBOL_LENGTH,
+  INDEX_SHORTENED_PROPOSAL_NOTICE,
   INDEX_TOKEN_BATCH_SIZE,
   MAX_CONTRACT_DEPLOYMENTS,
+  VENTURE_INDEX_CACHE_MAX_BYTES,
   ZERO_ADDRESS,
 } from '@/venture/constants'
 import { mergeDeploymentRecords } from '@/venture/deploymentUtils'
-import { syncVentureIndex } from '@/venture/indexUtils'
-import { createProposalEvent, createVentureIndexFixture, encodeProposal } from './venture-index/utils'
+import { fitProposals, syncVentureIndex } from '@/venture/indexUtils'
+import {
+  createProposalEvent,
+  createProposals,
+  createVentureIndexFixture,
+  encodeProposal,
+} from './venture-index/utils'
 
 vi.mock('@ethersproject/contracts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ethersproject/contracts')>()),
@@ -117,5 +129,78 @@ describe('Venture indexing resilience', () => {
     expect(() => mergeDeploymentRecords(records, [another])).toThrow(
       `at most ${MAX_CONTRACT_DEPLOYMENTS}`,
     )
+  })
+
+  it('keeps a full index at its size and still adds the exchange pool', async () => {
+    const exchangePool = { id: `0x${'e'.repeat(64)}`, currency0: ZERO_ADDRESS }
+    const currency = { address: ZERO_ADDRESS, symbol: 'ETH', decimals: 18 }
+    const fixture = createVentureIndexFixture(undefined, {
+      exchangePoolId: exchangePool.id,
+      pools: [{ id: `0x${'d'.repeat(64)}`, currency0: ZERO_ADDRESS }, exchangePool],
+      storedPools: Array.from({ length: INDEX_MAX_POOLS }, (_, index) => ({
+        id: `0x${index.toString(16).padStart(64, '0')}`,
+        key: {
+          currency0: ZERO_ADDRESS,
+          currency1: ZERO_ADDRESS,
+          fee: 3000,
+          tickSpacing: 60,
+          hooks: ZERO_ADDRESS,
+        },
+        currency0: currency,
+        currency1: currency,
+      })),
+    })
+    const result = await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(result.pools).toHaveLength(INDEX_MAX_POOLS + 1)
+    expect(result.pools.at(-1)?.id).toBe(exchangePool.id)
+  })
+
+  it('shortens a very long token symbol', async () => {
+    const fixture = createVentureIndexFixture(undefined, { symbol: 'S'.repeat(5000) })
+    const result = await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(result.pools[0].currency1.symbol).toBe('S'.repeat(INDEX_MAX_SYMBOL_LENGTH))
+  })
+
+  it('keeps ordinary proposals complete and lists an oversized one with a notice', () => {
+    // The longest description that the venture page accepts.
+    const [ordinary] = createProposals(1, 'a'.repeat(50_000))
+    const [oversized] = createProposals(1, 'b'.repeat(INDEX_MAX_PROPOSAL_BYTES))
+    const [kept, shortened] = fitProposals([ordinary, oversized])
+    expect(kept).toEqual(ordinary)
+    expect(shortened).toMatchObject({ id: oversized.id, proposer: oversized.proposer, calldatas: [] })
+    expect(shortened.description.startsWith(INDEX_SHORTENED_PROPOSAL_NOTICE)).toBe(true)
+    expect(fitProposals([kept, shortened])).toEqual([kept, shortened])
+  })
+
+  it('keeps the newest proposals within the stored size', () => {
+    const proposals = createProposals(INDEX_MAX_PROPOSALS + 500, '\u0000'.repeat(5000))
+    const fitted = fitProposals(proposals)
+    expect(fitted).toHaveLength(INDEX_MAX_PROPOSALS)
+    expect(fitted.at(-1)).toEqual(proposals.at(-1))
+    expect(Buffer.byteLength(JSON.stringify(fitted))).toBeLessThan(VENTURE_INDEX_CACHE_MAX_BYTES)
+    expect(fitProposals(fitted)).toEqual(fitted)
+  })
+
+  it('reads a shorter block range when the network cannot answer for the whole page', async () => {
+    const fixture = createVentureIndexFixture(undefined, {
+      queryProposals: async (fromBlock, toBlock) => {
+        if (toBlock - fromBlock > 10) {
+          throw new Error('The block range is too large.')
+        }
+        return [createProposalEvent(encodeProposal(1, 'Raise the quorum'))]
+      },
+    })
+    const result = await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(result).toMatchObject({ lastBlock: 10, hasMore: true })
+    expect(result.proposals).toHaveLength(1)
+  })
+
+  it('advances past a single block whose events are too large', async () => {
+    const fixture = createVentureIndexFixture(undefined, {
+      queryProposals: async () => Promise.reject(new MaxBufferError()),
+    })
+    const result = await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(result).toMatchObject({ lastBlock: 1, hasMore: true, proposals: [] })
+    expect(result.pools).toHaveLength(2)
   })
 })
