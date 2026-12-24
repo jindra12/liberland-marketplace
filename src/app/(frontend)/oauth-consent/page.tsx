@@ -1,60 +1,14 @@
-'use client'
-
-import { useEffect, useState, type FormEvent } from 'react'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { isClientRedirectAddress } from '@/security/oauth/utils'
+import { ConsentForm } from './ConsentForm'
+import { findConsentRequest } from './utils'
 
-type ConsentResponse = {
-  redirectURI?: string
-  error?: string
-  message?: string
-}
+export const dynamic = 'force-dynamic'
 
-export default function OAuthConsentPage() {
-  const [consentCode, setConsentCode] = useState('')
-  const [clientId, setClientId] = useState('')
-  const [scope, setScope] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    setConsentCode(params.get('consent_code') || '')
-    setClientId(params.get('client_id') || '')
-    setScope(params.get('scope') || '')
-  }, [])
-
-  const submitConsent = async (accept: boolean) => {
-    setError('')
-    setLoading(true)
-
-    try {
-      const response = await fetch('/api/auth/oauth2/consent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accept, consent_code: consentCode }),
-      })
-      const result = await response.json() as ConsentResponse
-
-      if (!response.ok || !result.redirectURI) {
-        setError(result.message || result.error || 'Unable to process consent.')
-        setLoading(false)
-        return
-      }
-      if (!isClientRedirectAddress(result.redirectURI)) {
-        setError('This application did not provide a valid return address.')
-        setLoading(false)
-        return
-      }
-
-      window.location.assign(result.redirectURI)
-    } catch (requestError) {
-      console.error('OAuth consent request failed.', requestError)
-      setError('Unable to process consent.')
-      setLoading(false)
-    }
-  }
+const OAuthConsentPage = async (props: {
+  searchParams: Promise<{ consent_code?: string | string[] }>
+}) => {
+  const consentCode = (await props.searchParams).consent_code
+  const request = typeof consentCode === 'string' ? await findConsentRequest(consentCode) : null
 
   return (
     <div className="container flex min-h-[60vh] items-center justify-center py-20">
@@ -62,45 +16,41 @@ export default function OAuthConsentPage() {
         <CardHeader>
           <CardTitle>Authorize MCP access</CardTitle>
           <CardDescription>
-            Allow this application to access your Nswap account using the requested permissions.
+            {request
+              ? 'An application asks for access to your Nswap account. Nswap has not verified it, so only allow it if you started this yourself and recognize where the access goes.'
+              : 'This request is no longer valid. Go back to the application and connect again.'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <dl className="mb-6 space-y-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="font-medium">Application</dt>
-              <dd className="break-all text-right">{clientId || 'MCP client'}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="font-medium">Permissions</dt>
-              <dd className="break-all text-right">{scope || 'Account access'}</dd>
-            </div>
-          </dl>
-
-          <form
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault()
-              submitConsent(true)
-            }}
-            className="flex gap-3"
-          >
-            <Button type="submit" disabled={loading || !consentCode} className="flex-1">
-              Allow
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading || !consentCode}
-              onClick={() => submitConsent(false)}
-              className="flex-1"
-            >
-              Deny
-            </Button>
-          </form>
-
-          {error && <p className="text-destructive mt-4 text-sm">{error}</p>}
-        </CardContent>
+        {request && typeof consentCode === 'string' && (
+          <CardContent>
+            <dl className="mb-6 space-y-4 text-sm">
+              <div>
+                <dt className="font-medium">Application name (unverified)</dt>
+                <dd className="break-words">
+                  <bdi>{request.applicationName}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium">Access goes to</dt>
+                <dd className="break-all">{request.destination}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">It will be able to</dt>
+                <dd>
+                  <ul className="list-disc pl-5">
+                    {request.permissions.map((permission) => (
+                      <li key={permission}>{permission}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            </dl>
+            <ConsentForm consentCode={consentCode} />
+          </CardContent>
+        )}
       </Card>
     </div>
   )
 }
+
+export default OAuthConsentPage
