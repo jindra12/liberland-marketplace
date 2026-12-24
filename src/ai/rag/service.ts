@@ -1,7 +1,7 @@
 import { Document, Settings, VectorStoreIndex } from 'llamaindex'
 import { OpenAI } from '@llamaindex/openai'
 import { createPersistedEmbeddingModel } from './utils'
-import { createLocalReq, type PayloadRequest } from 'payload'
+import { APIError, createLocalReq, type PayloadRequest } from 'payload'
 
 import { getServerSideURL } from '@/utilities/getURL'
 import { consumeRagQuota } from '@/security/utils'
@@ -178,7 +178,7 @@ export const searchRag = async (req: PayloadRequest, input: RagSearchRequest): P
   const query = input.query.trim()
 
   if (!query) {
-    throw new Error('A search query is required.')
+    throw new APIError('A search query is required.', 400, undefined, true)
   }
 
   await consumeRagQuota(req.headers, req.user ? `${req.user.collection}:${req.user.id}` : undefined)

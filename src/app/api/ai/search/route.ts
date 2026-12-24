@@ -1,13 +1,14 @@
 import config from '@payload-config'
-import { createPayloadRequest } from 'payload'
+import { APIError, createPayloadRequest } from 'payload'
 import { RateLimiterRes } from 'rate-limiter-flexible'
 
+import { RAG_QUERY_MAX_LENGTH, RAG_UNAVAILABLE_MESSAGE } from '@/ai/rag/constants'
 import { searchRag } from '@/ai/rag/service'
 import type { RagSearchRequest } from '@/ai/rag/types'
 import { limitBackendRequest, rateLimitResponse } from '@/security/utils'
 
 const parseRequest = async (request: Request): Promise<RagSearchRequest> => {
-  const body =
+  const body: RagSearchRequest | null =
     request.method === 'GET'
       ? (() => {
           const params = new URL(request.url).searchParams
@@ -17,10 +18,15 @@ const parseRequest = async (request: Request): Promise<RagSearchRequest> => {
             limit: Number(params.get('limit') ?? '') || undefined,
           }
         })()
-      : ((await request.json()) as RagSearchRequest)
+      : await request.json().catch(() => null)
 
-  if (typeof body.query !== 'string' || body.query.length > 600) {
-    throw new Error('Query must be a string of at most 600 characters.')
+  if (typeof body?.query !== 'string' || body.query.length > RAG_QUERY_MAX_LENGTH) {
+    throw new APIError(
+      `Query must be a string of at most ${RAG_QUERY_MAX_LENGTH} characters.`,
+      400,
+      undefined,
+      true,
+    )
   }
 
   return body
@@ -44,15 +50,14 @@ const handleSearch = async (request: Request): Promise<Response> => {
     if (error instanceof RateLimiterRes) {
       return rateLimitResponse(error)
     }
-    const message = error instanceof Error ? error.message : 'RAG search failed.'
-    const status =
-      message.includes('required') || message.includes('at most')
-        ? 400
-        : message.includes('429') || message.includes('no credits')
-          ? 503
-          : 500
-
-    return Response.json({ error: message }, { status })
+    if (error instanceof APIError && error.status < 500) {
+      return Response.json({ error: error.message }, { status: error.status })
+    }
+    console.error('AI search failed', error)
+    return Response.json(
+      { error: RAG_UNAVAILABLE_MESSAGE },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
 }
 

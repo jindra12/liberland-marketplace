@@ -3,10 +3,11 @@ import { APIError, type GraphQLExtension, type PayloadRequest } from 'payload'
 import { RateLimiterRes } from 'rate-limiter-flexible'
 import { z } from 'zod'
 import { protectGraphQLRequest } from '@/graphql/utils'
+import { RAG_QUERY_MAX_LENGTH, RAG_UNAVAILABLE_MESSAGE } from './constants'
 import type { RagSearchRequest } from './types'
 
 const searchInput = z.object({
-  query: z.string().min(1).max(600),
+  query: z.string().min(1).max(RAG_QUERY_MAX_LENGTH),
   limit: z.number().int().min(1).max(20).optional(),
 })
 const getGraphQLTypes = memoize((graphQL: Parameters<GraphQLExtension>[0]) => {
@@ -52,7 +53,11 @@ export const semanticSearchGraphQLQueries: GraphQLExtension = (graphQL) => {
           if (error instanceof RateLimiterRes) {
             throw new APIError('AI search quota reached. Please retry later.', 429)
           }
-          throw error
+          if (error instanceof APIError && error.status < 500) {
+            throw error
+          }
+          context.req.payload.logger.error({ err: error, msg: 'AI search failed.' })
+          throw new APIError(RAG_UNAVAILABLE_MESSAGE, 503, undefined, true)
         }
       },
     },
