@@ -70,6 +70,14 @@ export const rejectSessionJwtEndpoint = createAuthMiddleware(async (ctx) => {
   }
 })
 
+/** A password change always ends the account's other sessions, whatever the caller asked for. */
+export const beforeAuthRequest = createAuthMiddleware(async (ctx) => {
+  await rejectSessionJwtEndpoint(ctx)
+  if (ctx.path === '/change-password') {
+    return { context: { body: { ...ctx.body, revokeOtherSessions: true } } }
+  }
+})
+
 /** The legacy provider issues a new grant on refresh; retire the consumed grant only on success. */
 export const retireExchangedRefreshToken = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== '/oauth2/token' || ctx.body?.grant_type !== 'refresh_token') {
@@ -87,10 +95,46 @@ export const retireExchangedRefreshToken = createAuthMiddleware(async (ctx) => {
   })
 })
 
-export const revokeOAuthGrantsForUser = async (userId: string): Promise<void> => {
+const revokeOAuthGrantsForUser = async (userId: string, keptAccessToken?: string) => {
   const ctx = await getCurrentAuthContext()
   await ctx.context.adapter.deleteMany({
     model: 'oauthAccessToken',
-    where: [{ field: 'userId', value: userId }],
+    where: [
+      { field: 'userId', value: userId },
+      ...(keptAccessToken
+        ? [{ field: 'accessToken', operator: 'ne' as const, value: keptAccessToken }]
+        : []),
+    ],
   })
 }
+
+/** Ends every OAuth and Poppy grant of the account, except the one the current request came with. */
+export const revokeGrantsForUser = async (
+  userId: string,
+  keptAccessToken?: string,
+): Promise<void> => {
+  await revokeOAuthGrantsForUser(userId, keptAccessToken)
+  const { revokePoppyAccountGrants } = await import('@/poppy/accounts/utils')
+  await revokePoppyAccountGrants(userId)
+}
+
+/** A changed password ends grants like a reset does; a client that sends its token stays signed in. */
+const revokeGrantsAfterPasswordChange = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== '/change-password') {
+    return
+  }
+  const changed = z.object({ user: z.object({ id: z.string() }) }).safeParse(ctx.context.returned)
+  if (!changed.success) {
+    return
+  }
+  const authorization = ctx.headers?.get('authorization')
+  await revokeGrantsForUser(
+    changed.data.user.id,
+    authorization?.startsWith('Bearer ') ? authorization.slice(7) : undefined,
+  )
+})
+
+export const afterAuthRequest = createAuthMiddleware(async (ctx) => {
+  await retireExchangedRefreshToken(ctx)
+  await revokeGrantsAfterPasswordChange(ctx)
+})

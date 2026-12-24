@@ -28,9 +28,9 @@ import { sendAuthEmail } from '@/utilities/sendAuthEmail'
 import {
   restrictAuthenticationCollection,
   getFrontendOIDCClients,
-  rejectSessionJwtEndpoint,
-  retireExchangedRefreshToken,
-  revokeOAuthGrantsForUser,
+  afterAuthRequest,
+  beforeAuthRequest,
+  revokeGrantsForUser,
 } from './utils'
 import { OAUTH_SCOPES } from '@/security/constants'
 
@@ -69,16 +69,14 @@ export const plugins: Plugin[] = [
       secret: betterAuthSecret,
       baseURL: process.env.NEXT_PUBLIC_SERVER_URL,
       trustedOrigins: getTrustedBrowserOrigins(),
-      hooks: { before: rejectSessionJwtEndpoint, after: retireExchangedRefreshToken },
+      hooks: { before: beforeAuthRequest, after: afterAuthRequest },
       session: { cookieCache: { enabled: false } },
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
         revokeSessionsOnPasswordReset: true,
         onPasswordReset: async ({ user }) => {
-          await revokeOAuthGrantsForUser(user.id)
-          const { revokePoppyAccountGrants } = await import('@/poppy/accounts/utils')
-          await revokePoppyAccountGrants(user.id)
+          await revokeGrantsForUser(user.id)
         },
         sendResetPassword: async ({ user, url }) => {
           await sendAuthEmail({
