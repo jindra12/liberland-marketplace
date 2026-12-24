@@ -1,6 +1,11 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
-import type { CollectionBeforeOperationHook, PayloadRequest } from 'payload'
+import {
+  NotFound,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeOperationHook,
+  type PayloadRequest,
+} from 'payload'
 
 import { CARTS_PER_HOUR, MAX_ORDER_ITEMS, ORDERS_PER_HOUR } from '@/commerce/constants'
 
@@ -58,6 +63,28 @@ const startOperation = (
   )
 }
 
+/** Run the collection's hooks in order on the data that Payload is about to store. */
+const saveDocument = (
+  slug: 'carts' | 'orders',
+  operation: 'create' | 'update',
+  req: PayloadRequest,
+  data: object,
+) =>
+  getCollection(slug).hooks.beforeChange.reduce<Promise<object>>(
+    async (previous, hook) =>
+      hook(
+        Object.assign(mock<Parameters<CollectionBeforeChangeHook>[0]>(), {
+          collection: getCollection(slug),
+          context: req.context,
+          data: await previous,
+          operation,
+          originalDoc: operation === 'update' ? data : undefined,
+          req,
+        }),
+      ),
+    Promise.resolve(data),
+  )
+
 describe('Cart and order request boundaries', () => {
   it.each([
     { slug: 'carts' as const, operation: 'create' as const },
@@ -84,5 +111,18 @@ describe('Cart and order request boundaries', () => {
     await startOperation(fixture.slug, 'update', createReq(address), [{ product: 'product' }])
     // Calls made by this server itself carry no client address and don't share one allowance.
     await Promise.all(Array.from({ length: fixture.limit + 1 }, () => create()))
+  })
+
+  it('updates an order whose product is no longer available, but does not create one', async () => {
+    const order = { id: 'order', status: 'completed', items: [{ product: 'product', quantity: 1 }] }
+    const req = Object.assign(createReq(), {
+      payload: mock<PayloadRequest['payload']>({
+        findByID: vi.fn().mockRejectedValue(new NotFound()),
+      }),
+    })
+    await expect(saveDocument('orders', 'update', req, order)).resolves.toMatchObject(order)
+    await expect(saveDocument('orders', 'create', req, order)).rejects.toMatchObject({
+      status: 404,
+    })
   })
 })

@@ -1,5 +1,8 @@
-import { APIError } from 'payload'
+import { APIError, type PayloadRequest } from 'payload'
 
+import { resolveProductIDsForItems } from '@/crypto/recipient'
+import type { Order } from '@/payload-types'
+import { toStringID } from '@/utilities/toStringID'
 import { MAX_ORDER_ITEM_OPTION_ROWS, MAX_ORDER_ITEMS } from './constants'
 import type { OrderItemOptionsInput } from './types'
 
@@ -11,6 +14,45 @@ const countOptionRows = (items: OrderItemOptionsInput[]): number =>
       itemRows + parameters.length,
     )
   }, 0)
+
+const getOrderedProductID = async (
+  item: NonNullable<Order['items']>[number],
+  req: PayloadRequest,
+): Promise<string> => {
+  const productID = toStringID(item.product)
+  if (productID) {
+    return productID
+  }
+  const [variantProductID] = await resolveProductIDsForItems({
+    items: [item],
+    payload: req.payload,
+    req,
+  })
+  return variantProductID
+}
+
+/**
+ * The products an order was placed for and the quantity of each, as recorded when it was created. What
+ * happened to a product or variant since then makes no difference.
+ */
+export const getOrderedProducts = async (
+  order: Pick<Order, 'items' | 'paymentTargets'>,
+  req: PayloadRequest,
+): Promise<Map<string, number>> => {
+  if (order.paymentTargets?.length) {
+    return new Map(order.paymentTargets.map((target) => [target.productID, target.quantity]))
+  }
+  const lines = await Promise.all(
+    (order.items ?? []).map(async (item) => ({
+      productID: await getOrderedProductID(item, req),
+      quantity: item.quantity,
+    })),
+  )
+  return lines.reduce(
+    (totals, line) => totals.set(line.productID, (totals.get(line.productID) ?? 0) + line.quantity),
+    new Map<string, number>(),
+  )
+}
 
 /** Keep a cart or order small enough to validate and price in one request. */
 export const assertOrderItemLimits = (items: OrderItemOptionsInput[]): void => {

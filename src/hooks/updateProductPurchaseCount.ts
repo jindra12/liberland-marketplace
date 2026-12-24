@@ -1,8 +1,47 @@
 import { APIError, type CollectionAfterChangeHook, type PayloadRequest } from 'payload'
 import type { Order } from '@/payload-types'
-import { resolveProductIDsForItems } from '@/crypto/recipient'
+import { getOrderedProducts } from '@/commerce/utils'
 import { updateAtomically } from '@/utilities/atomicUpdates/utils'
 import { calculateContentRankScore } from './computeContentRanking'
+
+const countPurchase = async ({
+  orderID,
+  productID,
+  quantity,
+  req,
+}: {
+  orderID: string
+  productID: string
+  quantity: number
+  req: PayloadRequest
+}): Promise<void> => {
+  try {
+    await updateAtomically({
+      collection: 'products',
+      id: productID,
+      req,
+      update: (product) => {
+        if (product.purchaseApplications?.includes(orderID)) {
+          return null
+        }
+        const total = (product.purchaseCount || 0) + quantity
+        if (!Number.isSafeInteger(total)) {
+          throw new APIError('Purchase count is too large.', 409)
+        }
+        return {
+          purchaseCount: total,
+          contentRankScore: calculateContentRankScore({ ...product, purchaseCount: total }),
+          purchaseApplications: [...(product.purchaseApplications || []), orderID],
+        }
+      },
+    })
+  } catch (error) {
+    // A product deleted since the order was placed has no counter left to raise.
+    if (!(error instanceof APIError && error.status === 404)) {
+      throw error
+    }
+  }
+}
 
 /** Receipts live with each increment, so retries recover a partially applied order. */
 export const applyOrderPurchaseCounts = async (
@@ -21,19 +60,7 @@ export const applyOrderPurchaseCounts = async (
   if (previousStatus === 'completed' && !order.purchaseCountStartedAt) {
     return
   }
-  const quantities = await (order.items || []).reduce(async (previous, item) => {
-    const totals = await previous
-    if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
-      throw new APIError('Purchased quantities must be positive integers.', 400)
-    }
-    const [id] = await resolveProductIDsForItems({ items: [item], payload: req.payload, req })
-    const quantity = (totals.get(id) || 0) + item.quantity
-    if (!Number.isSafeInteger(quantity)) {
-      throw new APIError('Combined purchase quantity is too large.', 400)
-    }
-    totals.set(id, quantity)
-    return totals
-  }, Promise.resolve(new Map<string, number>()))
+  const quantities = await getOrderedProducts(order, req)
   await updateAtomically({
     collection: 'orders',
     id: orderID,
@@ -43,25 +70,7 @@ export const applyOrderPurchaseCounts = async (
   })
   await Array.from(quantities).reduce(async (previous, [id, quantity]) => {
     await previous
-    await updateAtomically({
-      collection: 'products',
-      id,
-      req,
-      update: (product) => {
-        if (product.purchaseApplications?.includes(orderID)) {
-          return null
-        }
-        const total = (product.purchaseCount || 0) + quantity
-        if (!Number.isSafeInteger(total)) {
-          throw new APIError('Purchase count is too large.', 409)
-        }
-        return {
-          purchaseCount: total,
-          contentRankScore: calculateContentRankScore({ ...product, purchaseCount: total }),
-          purchaseApplications: [...(product.purchaseApplications || []), orderID],
-        }
-      },
-    })
+    await countPurchase({ orderID, productID: id, quantity, req })
   }, Promise.resolve())
   await updateAtomically({
     collection: 'orders',

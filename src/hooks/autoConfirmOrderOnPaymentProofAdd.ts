@@ -1,5 +1,5 @@
 import type { CollectionAfterChangeHook } from 'payload'
-import { resolveProductIDsForItems } from '@/crypto/recipient'
+import { getOrderedProducts } from '@/commerce/utils'
 
 type PaymentProofRow = {
   chain?: unknown
@@ -74,26 +74,22 @@ export const autoConfirmOrderOnPaymentProofAdd: CollectionAfterChangeHook = asyn
   if (!hasNewRow) {
     return doc
   }
-  const products = await resolveProductIDsForItems({
-    items: orderDoc.items,
-    payload: req.payload,
-    req,
-  })
-  if (
-    products.some(
-      (product) =>
-        !currentRows.some((row) => toDocID(row.product) === product && row.transactionHash),
-    )
-  ) {
-    return doc
-  }
-
   const orderID = toDocID(orderDoc.id)
   if (!orderID) {
     return doc
   }
 
   try {
+    const products = Array.from((await getOrderedProducts(doc, req)).keys())
+    if (
+      products.some(
+        (product) =>
+          !currentRows.some((row) => toDocID(row.product) === product && row.transactionHash),
+      )
+    ) {
+      return doc
+    }
+
     const { cryptoAdapter } = await import('@/payments/cryptoAdapter')
     await cryptoAdapter().confirmOrder({
       cartsSlug: 'carts',

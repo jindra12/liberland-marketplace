@@ -1,7 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
-import { resolveProductIDsForItems } from '@/crypto/recipient'
-import type { Company, Product } from '@/payload-types'
+import { getOrderedProducts } from '@/commerce/utils'
+import type { Company, Order, Product } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
 import { buildNotificationEmail, sendNotificationEmails } from './notificationEmails'
 
@@ -10,7 +10,8 @@ type OrderDoc = {
   company?: string | Company | null
   customerEmail?: string | null
   id: string
-  items?: unknown
+  items?: Order['items']
+  paymentTargets?: Order['paymentTargets']
   status?: string | null
 }
 
@@ -67,11 +68,7 @@ const getOrderNotificationRecipients = async ({
   order: OrderDoc
   req: Parameters<CollectionAfterChangeHook>[0]['req']
 }): Promise<string[]> => {
-  const productIDs = await resolveProductIDsForItems({
-    items: order.items,
-    payload: req.payload,
-    req,
-  })
+  const productIDs = Array.from((await getOrderedProducts(order, req)).keys())
 
   const companyEmails = await Promise.all(
     productIDs.map(async (productID) => {

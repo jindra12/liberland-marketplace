@@ -357,7 +357,10 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
           ...(defaultCollection.hooks?.beforeOperation ?? []),
         ],
         beforeChange: [
-          validateItemParametersBeforeChange,
+          // Only a new order is compared with the live products: later updates, such as adding a payment proof
+          // or completing a paid order, must work whatever the seller has changed since.
+          (args) =>
+            args.operation === 'create' ? validateItemParametersBeforeChange(args) : args.data,
           ({ data, operation, req }) => {
             if (operation !== 'create' || !data) {
               return data
