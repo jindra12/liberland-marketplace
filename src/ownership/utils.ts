@@ -124,6 +124,19 @@ const assignOwner = async (
   )
 }
 
+/**
+ * The signing secret, the webhook and the notifications still on their way belong to the previous owner.
+ * The new owner starts without them and sets up their own.
+ */
+const removePaymentIntegration = async (companyID: string, req: PayloadRequest) => {
+  const { collections } = req.payload.db
+  await collections['payment-webhook-credentials'].deleteMany({ company: companyID })
+  await collections['checkout-sessions'].updateMany(
+    { company: companyID, deliveredAt: null },
+    { $unset: { webhookUrl: 1 } },
+  )
+}
+
 /** Standalone Mongo: persist first, resume on retry, and publish the company owner last. */
 export const transferCompanyOwnership = async (args: {
   companyID: string
@@ -152,9 +165,13 @@ export const transferCompanyOwnership = async (args: {
       await previous
       await assignOwner(target.collection, target.ids, pending, args.req)
     }, Promise.resolve())
+    await removePaymentIntegration(company.id, args.req)
     await args.req.payload.db.versions.companies.updateMany(
       { parent: company.id },
-      { $set: { 'version.createdBy': pending.newOwnerID } },
+      {
+        $set: { 'version.createdBy': pending.newOwnerID, 'version.acceptThirdwebDonations': false },
+        $unset: { 'version.paymentWebhookSecret': 1, 'version.paymentWebhookUrl': 1 },
+      },
     )
     // The final single-document write both changes the company owner and unlocks normal edits.
     const completed = await args.req.payload.db.collections.companies.updateOne(
@@ -163,7 +180,10 @@ export const transferCompanyOwnership = async (args: {
         createdBy: pending.previousOwnerID,
         'ownershipTransfer.newOwnerID': pending.newOwnerID,
       },
-      { $set: { createdBy: pending.newOwnerID }, $unset: { ownershipTransfer: 1 } },
+      {
+        $set: { createdBy: pending.newOwnerID, acceptThirdwebDonations: false },
+        $unset: { ownershipTransfer: 1, paymentWebhookSecret: 1, paymentWebhookUrl: 1 },
+      },
     )
     if (completed.matchedCount !== 1) {
       throw new APIError(

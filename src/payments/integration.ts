@@ -90,6 +90,17 @@ export const issueCompanyPaymentSecret = async (
   action: 'generate' | 'rotate',
 ) => {
   await authorizeIntegration(req, companyId)
+  const company = await req.payload.db.findOne<Company>({
+    collection: 'companies',
+    where: { id: { equals: companyId } },
+    req,
+  })
+  if (company?.ownershipTransfer) {
+    throw new APIError(
+      'Company ownership transfer is pending. The new owner can generate a signing secret when it is finished.',
+      409,
+    )
+  }
   const existing = await findCredential(req, companyId)
   const previousSecret = await getPaymentWebhookSecret(req, companyId)
   if ((action === 'generate' && previousSecret) || (action === 'rotate' && !previousSecret)) {

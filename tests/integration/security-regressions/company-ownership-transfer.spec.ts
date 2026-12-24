@@ -4,6 +4,7 @@ import { createLocalReq, type DataFromCollectionSlug } from 'payload'
 import type { Company } from '@/payload-types'
 import { transferCompanyOwnership } from '@/ownership/utils'
 import { pendingTransferSchema } from '@/ownership/schema'
+import { issueCompanyPaymentSecret, readCompanyPaymentSettings } from '@/payments/integration'
 import { toStringID } from '@/utilities/toStringID'
 import { createMongoSecurityFixture } from './mongo/utils'
 
@@ -337,5 +338,46 @@ describe('Recoverable standalone company ownership transfers', () => {
         (version) => toStringID(version.version.createdBy) === String(recipientIDs[1]),
       ),
     ).toBe(true)
+  })
+
+  it('hands the company over without the payment integration of its previous owner', async () => {
+    const webhook = {
+      paymentWebhookSecret: 'stored',
+      paymentWebhookUrl: 'https://seller.example/webhook',
+    }
+    await payload.db.collections.companies.collection.updateOne(
+      { _id: companyID },
+      { $set: { ...webhook, acceptThirdwebDonations: true } },
+    )
+    await payload.db.versions.companies.collection.updateMany(
+      { parent: companyID },
+      { $set: { 'version.paymentWebhookUrl': webhook.paymentWebhookUrl } },
+    )
+    await payload.db.collections['payment-webhook-credentials'].collection.insertOne({
+      company: companyID,
+      secret: 'stored',
+    })
+    const session = { company: companyID, webhookUrl: webhook.paymentWebhookUrl }
+    await payload.db.collections['checkout-sessions'].collection.insertMany([
+      { ...session, publicId: 'open', paymentId: 'open' },
+      { ...session, publicId: 'delivered', paymentId: 'delivered', deliveredAt: new Date() },
+    ])
+    await transfer()
+
+    const stored = await payload.db.collections.companies.collection.findOne({ _id: companyID })
+    expect(stored).not.toHaveProperty('paymentWebhookSecret')
+    expect(stored).not.toHaveProperty('paymentWebhookUrl')
+    expect(stored!.acceptThirdwebDonations).toBe(false)
+    const sessions = payload.db.collections['checkout-sessions'].collection
+    expect(await sessions.findOne({ publicId: 'open' })).not.toHaveProperty('webhookUrl')
+    expect(await sessions.findOne({ publicId: 'delivered' })).toHaveProperty('webhookUrl')
+
+    const user = await payload.findByID({ collection: 'users', id: String(recipientIDs[0]) })
+    const req = await createLocalReq({ user }, payload)
+    const settings = await readCompanyPaymentSettings(req, String(companyID))
+    expect(settings.hasWebhookSecret).toBe(false)
+    expect(settings.paymentWebhookUrl).toBeFalsy()
+    await issueCompanyPaymentSecret(req, String(companyID), 'generate')
+    expect((await readCompanyPaymentSettings(req, String(companyID))).hasWebhookSecret).toBe(true)
   })
 })

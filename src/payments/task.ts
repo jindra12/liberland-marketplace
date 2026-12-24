@@ -27,6 +27,10 @@ export const deliverPaymentWebhookTask: TaskConfig<'deliverPaymentWebhook'> = {
     if (session.status !== 'paid' || !session.notification) {
       throw new Error('A verified payment notification is required before delivery.')
     }
+    // The company changed owner after this checkout was created: nobody is waiting for the notification.
+    if (!session.webhookUrl) {
+      return { output: {} }
+    }
     const url = paymentWebhookUrlSchema.parse(session.webhookUrl)
     const body = JSON.stringify(session.notification)
     const timestamp = String(Math.floor(Date.now() / 1000))

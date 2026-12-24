@@ -171,6 +171,10 @@ transfers block listing edits and deletion, and reject a different recipient.
 Published content and pending drafts are preserved. This is resumable, not a database transaction.
 Posts and comments keep their author. The company's current owner can delete them but not edit them; an
 author who no longer owns the company can delete them or move them to a company they own.
+A transfer removes the company's payment signing secret and webhook URL and turns Thirdweb donations
+off, and payment notifications that were not delivered yet are dropped. The new owner sets a webhook
+URL, generates a new secret and turns donations on again. The payout wallet stays as it is, so the
+new owner should check it.
 Transfer workers must share one host and temporary directory for the process lock;
 independent hosts need distributed locking before serving transfers from both.
 
