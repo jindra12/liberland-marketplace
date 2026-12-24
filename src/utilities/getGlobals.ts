@@ -12,6 +12,8 @@ async function getGlobal(slug: Global, depth = 0) {
   const global = await payload.findGlobal({
     slug,
     depth,
+    // The header and footer show every visitor the same links.
+    overrideAccess: false,
   })
 
   return global
