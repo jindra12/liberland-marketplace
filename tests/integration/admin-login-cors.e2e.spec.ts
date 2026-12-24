@@ -4,8 +4,8 @@ import {
   captureScreenshot,
   deployedAdminURL,
   deployedAdminLoginURL,
+  getLoginPassword,
   loginEmail,
-  loginPassword,
 } from './helpers'
 
 test.describe('Deployed admin login', () => {
@@ -42,7 +42,7 @@ test.describe('Deployed admin login', () => {
     await expect(page.locator('input').nth(1)).toBeVisible()
 
     await page.locator('input').first().fill(loginEmail)
-    await page.locator('input').nth(1).fill(loginPassword)
+    await page.locator('input').nth(1).fill(getLoginPassword())
 
     const requestPromise = page.waitForRequest((request) => {
       return request.method() === 'POST' && (request.postData() || '').includes(loginEmail)

@@ -131,7 +131,13 @@ describe('Payload OAuth client identity round trips', () => {
     const signingOut = GET(
       new Request(
         'https://backend.example/api/auth/sign-out?callbackURL=https%3A%2F%2Ffrontend.example%2F',
-        { headers: { cookie: fixture.cookie } },
+        {
+          headers: {
+            cookie: fixture.cookie,
+            'sec-fetch-dest': 'document',
+            'sec-fetch-site': 'same-site',
+          },
+        },
       ),
     )
     await expect(signingOut).resolves.toMatchObject({ status: 303 })
@@ -216,6 +222,30 @@ describe('Payload OAuth client identity round trips', () => {
     expect(token.scope.split(' ')).toContain('marketplace:access')
     const authenticated = await payload.auth({ headers: new Headers({ authorization: `Bearer ${token.access_token}` }) })
     expect(authenticated.user?.id).toBe(fixture.userId)
+  })
+
+  it.each(['disabled', 'deleted'])(
+    'stops authenticating the tokens of an application once it is %s',
+    async (change) => {
+      const fixture = await registerMongoOAuthGrant(payload)
+      const headers = new Headers({ authorization: `Bearer ${fixture.accessToken}` })
+      expect((await payload.auth({ headers })).user?.id).toBe(fixture.userId)
+      const where = { clientId: { equals: fixture.clientId } }
+      await (change === 'disabled'
+        ? payload.update({ collection: 'oauthApplications', where, data: { disabled: true } })
+        : payload.delete({ collection: 'oauthApplications', where }))
+      expect((await payload.auth({ headers })).user).toBeNull()
+    },
+  )
+
+  it('authenticates a token holder without the related account and session documents', async () => {
+    const fixture = await registerMongoOAuthGrant(payload)
+    const authenticated = await payload.auth({
+      headers: new Headers({ authorization: `Bearer ${fixture.accessToken}` }),
+    })
+    expect(authenticated.user).toMatchObject({ id: fixture.userId })
+    expect(authenticated.user?.account).toBeUndefined()
+    expect(authenticated.user?.session).toBeUndefined()
   })
 })
 describe('Mongo-backed commerce access boundaries', () => {

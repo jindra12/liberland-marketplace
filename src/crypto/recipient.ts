@@ -237,8 +237,14 @@ const getProductUnitAmount = (product: ProductWalletDoc, variant?: VariantWallet
     typeof variant?.priceInUSD === 'number' && variant.priceInUSDEnabled !== false
       ? variant
       : product
-  const amount = Number(priced.priceInUSD)
-  if (priced.priceInUSDEnabled === false || !Number.isFinite(amount) || amount < 0) {
+  // An empty price means no price was set. Only a stored 0 makes an item free.
+  const amount = priced.priceInUSD
+  if (
+    priced.priceInUSDEnabled === false ||
+    typeof amount !== 'number' ||
+    !Number.isFinite(amount) ||
+    amount < 0
+  ) {
     throw new APIError('The ordered item has no enabled, finite USD price.', 400)
   }
   return new BigNumber(amount).div(USD_BASE_DIVISOR).toNumber()

@@ -3,7 +3,7 @@ import { Types } from 'mongoose'
 import { createLocalReq } from 'payload'
 import { configToSchema } from '@payloadcms/graphql'
 import { graphql } from 'graphql/index.js'
-import { createMongoSecurityFixture } from './mongo/utils'
+import { createMongoSecurityFixture, interruptOrderCompletion } from './mongo/utils'
 import { providerEvent, providerRequest } from './hostedPayments/utils'
 import {
   createOrderCheckoutSession,
@@ -380,21 +380,14 @@ describe('Thirdweb normal-order settlement', () => {
     const req = await buyerRequest()
     const session = await createOrderCheckoutSession(req, String(orderId), wallet)
     const provider = await providerRequest(payload, providerEvent(session.publicId, wallet))
-    const hooks = payload.collections.orders.config.hooks.beforeChange
-    const failure: import('payload').CollectionBeforeChangeHook = ({ data }) => {
-      if (data.status === 'completed') {
-        throw new Error('Interrupted order confirmation')
-      }
-      return data
-    }
-    hooks.push(failure)
+    const restore = interruptOrderCompletion(payload, 'Interrupted order confirmation')
     try {
       await expect(acceptThirdwebPayment(provider.req, provider.body)).rejects.toThrow(
         'Interrupted order confirmation',
       )
       expect((await findCheckoutSession(req, session.publicId)).status).toBe('paid')
     } finally {
-      hooks.splice(hooks.indexOf(failure), 1)
+      restore()
     }
     await payload.jobs.run({ queue: 'notifications', overrideAccess: true, limit: 10 })
     expect((await findCheckoutSession(req, session.publicId)).orderRecordedAt).toBeTruthy()

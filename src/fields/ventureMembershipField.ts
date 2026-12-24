@@ -10,6 +10,8 @@ export const ventureMembershipField = (): Field => ({
   relationTo: 'users',
   hasMany: true,
   hooks: {
+    // Membership is personal, so a copied venture starts without the members of the original.
+    beforeDuplicate: [() => []],
     beforeChange: [
       async ({
         operation,

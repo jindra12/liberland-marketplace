@@ -4,6 +4,10 @@ import { createdByField } from '@/fields/createdByField'
 import { TEXTAREA_MAX_LENGTH, URL_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { lazySendReportCreatedNotifications } from '@/hooks/lazyCollectionHooks'
 import { adminOnly, adminOnlyFieldAccess, isAdminUser } from '@/access/admin'
+import { REPORT_QUOTA } from '@/moderation/constants'
+import { createActionQuota } from '@/security/quota/utils'
+
+const limitReports = createActionQuota(REPORT_QUOTA)
 
 export const Reports: CollectionConfig = {
   slug: 'reports',
@@ -22,10 +26,11 @@ export const Reports: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      ({ data, operation, req }) => {
+      async ({ data, operation, req }) => {
         if (operation !== 'create' || isAdminUser(req.user)) {
           return data
         }
+        await limitReports(req)
         return { ...data, userId: req.user?.id, status: 'waiting' }
       },
     ],

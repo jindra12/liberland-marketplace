@@ -60,6 +60,12 @@ export type ManualAiRepostItem = {
   url: string
 }
 
+/** What became of one discovered result: a new post, a result left for an administrator, or neither. */
+export type AiRepostPublication = {
+  created: number
+  heldForReview: ManualAiRepostItem[]
+}
+
 export type ManualAiRepostSkipReason = (typeof MANUAL_AI_REPOST_SKIP_REASONS)[number]
 
 export type ManualAiRepostOutcome = {

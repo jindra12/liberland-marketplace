@@ -11,9 +11,17 @@ import {
   CLIENT_REQUESTS_PER_MINUTE,
   GLOBAL_RAG_SEARCHES_PER_HOUR,
   GLOBAL_REQUESTS_PER_MINUTE,
+  NETWORK_RAG_SEARCHES_PER_HOUR,
+  NETWORK_REQUESTS_PER_MINUTE,
   PUBLIC_FETCH_TIMEOUT_MS,
   PUBLIC_FETCH_MAX_BYTES,
+  RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR,
+  RESERVED_NETWORK_REQUESTS_PER_MINUTE,
+  RESERVED_RAG_SEARCHES_PER_HOUR,
+  RESERVED_REQUESTS_PER_MINUTE,
+  UNIDENTIFIED_CLIENT_KEY,
 } from './constants'
+import type { BackendFeature, SharedBudget } from './types'
 
 export const getTrustedBrowserOrigins = (): string[] => [
   ...new Set(
@@ -85,25 +93,52 @@ export const fetchPublicResource = async (
 }
 
 const requests = new RateLimiterMemory({ points: CLIENT_REQUESTS_PER_MINUTE, duration: 60 })
-const globalRequests = new RateLimiterMemory({ points: GLOBAL_REQUESTS_PER_MINUTE, duration: 60 })
+const networkRequests = new RateLimiterMemory({ points: NETWORK_REQUESTS_PER_MINUTE, duration: 60 })
+const globalRequests: SharedBudget = {
+  shared: new RateLimiterMemory({ points: GLOBAL_REQUESTS_PER_MINUTE, duration: 60 }),
+  reserved: new RateLimiterMemory({ points: RESERVED_REQUESTS_PER_MINUTE, duration: 60 }),
+  reservedPerNetwork: new RateLimiterMemory({
+    points: RESERVED_NETWORK_REQUESTS_PER_MINUTE,
+    duration: 60,
+  }),
+}
 const searches = new RateLimiterMemory({ points: CLIENT_RAG_SEARCHES_PER_HOUR, duration: 3600 })
-const globalSearches = new RateLimiterMemory({
-  points: GLOBAL_RAG_SEARCHES_PER_HOUR,
+const networkSearches = new RateLimiterMemory({
+  points: NETWORK_RAG_SEARCHES_PER_HOUR,
   duration: 3600,
 })
+const globalSearches: SharedBudget = {
+  shared: new RateLimiterMemory({
+    points: GLOBAL_RAG_SEARCHES_PER_HOUR - RESERVED_RAG_SEARCHES_PER_HOUR,
+    duration: 3600,
+  }),
+  reserved: new RateLimiterMemory({ points: RESERVED_RAG_SEARCHES_PER_HOUR, duration: 3600 }),
+  reservedPerNetwork: new RateLimiterMemory({
+    points: RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR,
+    duration: 3600,
+  }),
+}
 
-const getClientKey = (headers: Headers): string => {
+const hashClientAddress = (headers: Headers, ipv6PrefixBytes: number): string => {
   // nginx overwrites X-Real-IP; the Node server must remain behind trusted ingress.
   const header = process.env.VERCEL === '1' ? 'x-vercel-forwarded-for' : 'x-real-ip'
   const address = headers.get(header) || ''
   if (!ipaddr.isValid(address)) {
-    return 'unidentified-client'
+    return UNIDENTIFIED_CLIENT_KEY
   }
   const parsed = ipaddr.process(address)
   const key =
-    parsed.kind() === 'ipv6' ? parsed.toByteArray().slice(0, 8).join('.') : parsed.toString()
+    parsed.kind() === 'ipv6'
+      ? parsed.toByteArray().slice(0, ipv6PrefixBytes).join('.')
+      : parsed.toString()
   return createHash('sha256').update(key).digest('hex')
 }
+
+/** One IPv4 address or IPv6 /64: usually one household or server. */
+export const getClientKey = (headers: Headers): string => hashClientAddress(headers, 8)
+
+/** One IPv4 address or IPv6 /48: the most one customer of a provider usually gets. */
+export const getNetworkKey = (headers: Headers): string => hashClientAddress(headers, 6)
 
 export const rateLimitResponse = (limit: RateLimiterRes): Response => {
   const retryAfter = Math.max(1, Math.ceil(limit.msBeforeNext / 1000))
@@ -113,12 +148,34 @@ export const rateLimitResponse = (limit: RateLimiterRes): Response => {
   )
 }
 
+/** Take from a shared budget or, once busy callers have used it up, from the caller's part of the reserve. */
+const consumeSharedBudget = async (
+  budget: SharedBudget,
+  key: string,
+  networkKey: string,
+  points = 1,
+): Promise<void> => {
+  try {
+    await budget.shared.consume(key, points)
+  } catch (error) {
+    if (!(error instanceof RateLimiterRes)) {
+      throw error
+    }
+    await budget.reservedPerNetwork.consume(`${key}:${networkKey}`, points)
+    await budget.reserved.consume(key, points)
+  }
+}
+
 export const limitBackendRequest = async (
   request: Pick<Request, 'headers'>,
+  feature: BackendFeature = 'general',
+  points = 1,
 ): Promise<Response | null> => {
   try {
-    await requests.consume(getClientKey(request.headers))
-    await globalRequests.consume('backend')
+    await requests.consume(getClientKey(request.headers), points)
+    const networkKey = getNetworkKey(request.headers)
+    await networkRequests.consume(networkKey, points)
+    await consumeSharedBudget(globalRequests, feature, networkKey, points)
     return null
   } catch (error) {
     if (error instanceof RateLimiterRes) {
@@ -133,6 +190,8 @@ export const consumeRagQuota = async (
   authenticatedUser?: string,
 ): Promise<void> => {
   const key = authenticatedUser ? `user:${authenticatedUser}` : `client:${getClientKey(headers)}`
+  const networkKey = getNetworkKey(headers)
   await searches.consume(key)
-  await globalSearches.consume('backend')
+  await networkSearches.consume(networkKey)
+  await consumeSharedBudget(globalSearches, 'ai-search', networkKey)
 }

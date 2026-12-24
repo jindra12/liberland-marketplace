@@ -19,6 +19,7 @@ const completedRun: RunResult = {
   created: 1,
   companiesScanned: 1,
   failedDiscoveries: 0,
+  heldForReview: [],
   skipped: false,
   skippedReason: null,
 }

@@ -27,9 +27,20 @@ It provides the collections, APIs, auth, payment, publishing, and syndication da
 - Start the standalone test Mongo container with `pnpm dev:mongo`
 - Start the app with `pnpm dev`
 - Run unit and integration tests with `pnpm test:int`
-- Run end-to-end tests with `pnpm test:e2e`
+- Run end-to-end tests with `pnpm test:e2e`. Set `PLAYWRIGHT_ADMIN_PASSWORD` to the test admin password of the deployment under test
 
 ## Deployment
+
+### First administrator
+
+Set `INITIAL_ADMIN_EMAIL` before a new production server is reachable, then sign up at `/signup` with
+that address and confirm the verification email. That account becomes the administrator; every other
+sign-up is a regular user. Without the variable, no sign-up becomes an administrator in production.
+Outside production (`pnpm dev`, tests) the first account still does. The variable has no effect once an
+administrator exists, so running servers need no change.
+
+If a verification email arrives before you signed up, somebody else used your address. Don't open its
+link: choose **Forgot password** on `/login` to set your own password first.
 
 ### AI repost deduplication
 
@@ -40,6 +51,13 @@ paraphrases may publish twice; avoiding false suppression takes priority, with n
 Duplicate checks and publication share a per-company `proper-lockfile` lock across Node workers
 on this host. Workers must share the temporary directory; independent hosts need a shared lock
 service before running publishers concurrently. MongoDB remains standalone.
+
+### AI repost sources
+
+A scheduled run publishes only from a company's own website and from the listed news publishers.
+Results from social networks and other sites where anyone can post are logged and returned as
+`heldForReview`, in the shape that `publish_ai_reposts` accepts. Every company is researched in
+its own OpenAI request.
 
 There are two deployment paths:
 
@@ -151,6 +169,12 @@ Admins use `transferCompanyOwnership` or MCP `transfer_company`. An interrupted 
 keeps its plan in MongoDB: retry the same company and recipient to finish it. Pending
 transfers block listing edits and deletion, and reject a different recipient.
 Published content and pending drafts are preserved. This is resumable, not a database transaction.
+Posts and comments keep their author. The company's current owner can delete them but not edit them; an
+author who no longer owns the company can delete them or move them to a company they own.
+A transfer removes the company's payment signing secret and webhook URL and turns Thirdweb donations
+off, and payment notifications that were not delivered yet are dropped. The new owner sets a webhook
+URL, generates a new secret and turns donations on again. The payout wallet stays as it is, so the
+new owner should check it.
 Transfer workers must share one host and temporary directory for the process lock;
 independent hosts need distributed locking before serving transfers from both.
 

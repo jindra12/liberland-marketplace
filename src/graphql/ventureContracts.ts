@@ -89,7 +89,7 @@ export const ventureContractGraphQLQueries: GraphQLExtension = (graphQL) => {
         args: { ventureId: string; deploymentId: string },
         context: Context,
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'ventures')
         return getVentureIndex(context.req, args.ventureId, args.deploymentId)
       },
     },
@@ -97,7 +97,7 @@ export const ventureContractGraphQLQueries: GraphQLExtension = (graphQL) => {
       type: recoveryType,
       args: identityArgs,
       resolve: async (_source: null, args: RecoveryArgs, context: Context) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'ventures')
         return accessVentureRecovery(context.req, args.ventureId, args.walletAddress, 'get')
       },
     },
@@ -116,7 +116,7 @@ export const ventureContractGraphQLMutations: GraphQLExtension = (graphQL) => {
         args: RecoveryArgs & { record: z.input<typeof recoveryRecordSchema> },
         context: Context,
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'ventures')
         return accessVentureRecovery(
           context.req,
           args.ventureId,
@@ -130,7 +130,7 @@ export const ventureContractGraphQLMutations: GraphQLExtension = (graphQL) => {
       type: GraphQLBoolean,
       args: identityArgs,
       resolve: async (_source: null, args: RecoveryArgs, context: Context) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'ventures')
         await accessVentureRecovery(context.req, args.ventureId, args.walletAddress, 'delete')
         return true
       },
@@ -149,7 +149,7 @@ export const ventureContractGraphQLMutations: GraphQLExtension = (graphQL) => {
         args: RecoveryArgs & z.input<typeof recoveryActionSchema>,
         context: Context,
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'ventures')
         return accessVentureRecovery(context.req, args.ventureId, args.walletAddress, 'post', args)
       },
     },

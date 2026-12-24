@@ -60,6 +60,10 @@ export const SEARCH_MIN_WORD_LENGTH = 2
 
 export const SEARCH_KEYWORDS_MAX_LENGTH = 10000
 
+/** Characters of a search that are read, and distinct words it can ask for. Text past either limit is ignored. */
+export const SEARCH_TEXT_MAX_LENGTH = 500
+export const SEARCH_MAX_TERMS = 32
+
 /** A word in the title counts three times as much as one found only in the description. */
 export const SEARCH_TITLE_TERM_WEIGHT = 3
 export const SEARCH_DESCRIPTION_TERM_WEIGHT = 1
@@ -74,3 +78,10 @@ export const SEARCH_TITLE_PHRASE_BONUS = 3
 export const SEARCH_TITLE_EXACT_BONUS = 2
 /** Payload's page size when a query names none. */
 export const SEARCH_DEFAULT_PAGE_SIZE = 10
+
+/** Conditions one search filter may hold and how deep and/or groups may nest. The website sends three on one level. */
+export const SEARCH_WHERE_MAX_CLAUSES = 100
+export const SEARCH_WHERE_MAX_DEPTH = 10
+
+/** Matches one search reads to rank by relevance. A longer list keeps its own order after the ranked ones. */
+export const SEARCH_RANKED_MATCHES_MAX = 500

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { buildPublicSearchDemand, isPublicSearchTerm } from '@/utilities/analytics/publicSearchDemand'
 import type { SearchDemandData, SearchDemandTerm } from '@/utilities/analytics/searchDemand'
 
-const term = (name: string, searchers: number, noResultSearches = 0): SearchDemandTerm => ({
+const term = (name: string, searchers: number, noResultSearches = 0, networks = searchers): SearchDemandTerm => ({
   lastSearchedAt: Date.UTC(2026, 11, 10, 21, 3),
+  networks,
   noResultSearches,
   searchers,
   searches: searchers + 1,
@@ -34,6 +35,22 @@ describe('public search demand', () => {
     expect(isPublicSearchTerm('`')).toBe(false)
     expect(isPublicSearchTerm('coffee.u0026format=jsonldu0026format=jsonld')).toBe(false)
     expect(isPublicSearchTerm('coffee.')).toBe(true)
+    expect(isPublicSearchTerm('buy at example.com')).toBe(false)
+    expect(isPublicSearchTerm('node.js developer')).toBe(true)
+    expect(isPublicSearchTerm('web 3.0 agency')).toBe(true)
+  })
+
+  it('puts searches from several networks first and counts at most five searchers per network', async () => {
+    const data = await buildPublicSearchDemand(
+      report([term('one network', 300, 0, 1), term('coffee', 2), term('tea', 7, 0, 2)], []),
+      async () => 1,
+    )
+
+    expect(data.searches.map((search) => [search.term, search.searchers])).toEqual([
+      ['tea', 7],
+      ['coffee', 2],
+      ['one network', 5],
+    ])
   })
 
   it('says what each search finds today and lists the ones still unmatched, most wanted first', async () => {

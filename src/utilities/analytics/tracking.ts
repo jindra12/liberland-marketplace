@@ -2,7 +2,7 @@ import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 import { trackAnalyticsEvent } from './locallytics'
 import { normalizeSearchKey, SEARCH_EVENT_TYPE, searchEventMetadataSchema } from './search'
-import { getAnalyticsRequestMetadata } from './shared'
+import { getAnalyticsRequestMetadata, getRequestNetwork } from './shared'
 
 const stringIdSchema = z.union([z.number().finite(), z.string()]).transform(String).pipe(z.string().min(1).max(200))
 
@@ -66,6 +66,8 @@ export const trackAnalyticsRequest = async ({
     ...input.metadata,
     ...(input.route ? { route: input.route } : {}),
     requestIp: ip,
+    // The demand report counts the networks a search came from; nothing reads it on other events.
+    requestNetwork: input.type === SEARCH_EVENT_TYPE ? getRequestNetwork(req) : undefined,
     requestOrigin: origin ?? undefined,
     requestReferer: referer ?? undefined,
     requestUserAgent: userAgent ?? undefined,

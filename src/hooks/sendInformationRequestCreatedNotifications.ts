@@ -1,13 +1,17 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
-import { getAdminNotificationEmails } from './adminNotificationEmails'
-import { buildNotificationEmail, sendNotificationEmails } from './notificationEmails'
+import { createModerationNotifier } from '@/moderation/utils'
 
 type InformationRequestDoc = {
   id: string
   reason: string
   user: string | { id?: string | null } | null
 }
+
+const notifyAdministrators = createModerationNotifier({
+  collection: 'information-requests',
+  recordName: 'information requests',
+})
 
 export const sendInformationRequestCreatedNotifications: CollectionAfterChangeHook<
   InformationRequestDoc
@@ -16,13 +20,7 @@ export const sendInformationRequestCreatedNotifications: CollectionAfterChangeHo
     return doc
   }
 
-  const recipients = await getAdminNotificationEmails({ req })
-
-  if (recipients.length === 0) {
-    return doc
-  }
-
-  const content = await buildNotificationEmail({
+  await notifyAdministrators(req, {
     details: [
       {
         label: 'User',
@@ -34,14 +32,8 @@ export const sendInformationRequestCreatedNotifications: CollectionAfterChangeHo
       },
     ],
     intro: 'A new GDPR information request has been created.',
-    title: 'New information request',
-  })
-
-  await sendNotificationEmails({
-    content,
-    recipients,
-    req,
     subject: 'New information request received',
+    title: 'New information request',
   })
 
   return doc

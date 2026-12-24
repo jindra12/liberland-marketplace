@@ -37,6 +37,10 @@ import type { AccessUser } from '@/access/types'
 import { toStringID } from '@/utilities/toStringID'
 import { operationalUpdatedAtField } from '@/fields/operationalUpdatedAtField'
 import { authorizeCartRequest } from '@/hooks/authorizeCartRequest'
+import { canSetCartCustomer } from '@/access/canSetCartCustomer'
+import { limitDocumentCreation } from '@/hooks/limitDocumentCreation'
+import { limitOrderItems } from '@/hooks/limitOrderItems'
+import { CARTS_PER_HOUR, ORDERS_PER_HOUR } from '@/commerce/constants'
 
 const nonAdminOrderUpdateKeys = new Set(['payerAddress', 'paymentProofs'])
 
@@ -154,9 +158,19 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
             return {
               ...secretField,
               access: {
+                // Only the server sets the secret.
+                create: () => false,
+                update: () => false,
                 // Allow filtering carts by secret in GraphQL/Local API.
                 read: () => true,
               },
+            } as Field
+          }
+
+          if ('name' in field && field.name === 'customer') {
+            return {
+              ...field,
+              access: { create: canSetCartCustomer, update: canSetCartCustomer },
             } as Field
           }
 
@@ -165,7 +179,16 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
       ),
       hooks: {
         ...defaultCollection.hooks,
-        beforeOperation: [authorizeCartRequest, ...(defaultCollection.hooks?.beforeOperation ?? [])],
+        beforeOperation: [
+          limitOrderItems,
+          limitDocumentCreation({
+            action: 'create-cart',
+            points: CARTS_PER_HOUR,
+            durationSeconds: 3600,
+          }),
+          authorizeCartRequest,
+          ...(defaultCollection.hooks?.beforeOperation ?? []),
+        ],
         beforeChange: [
           validateItemParametersBeforeChange,
           ...(defaultCollection.hooks?.beforeChange ?? []),
@@ -335,8 +358,20 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
       ),
       hooks: {
         ...defaultCollection.hooks,
+        beforeOperation: [
+          limitOrderItems,
+          limitDocumentCreation({
+            action: 'create-order',
+            points: ORDERS_PER_HOUR,
+            durationSeconds: 3600,
+          }),
+          ...(defaultCollection.hooks?.beforeOperation ?? []),
+        ],
         beforeChange: [
-          validateItemParametersBeforeChange,
+          // Only a new order is compared with the live products: later updates, such as adding a payment proof
+          // or completing a paid order, must work whatever the seller has changed since.
+          (args) =>
+            args.operation === 'create' ? validateItemParametersBeforeChange(args) : args.data,
           ({ data, operation, req }) => {
             if (operation !== 'create' || !data) {
               return data

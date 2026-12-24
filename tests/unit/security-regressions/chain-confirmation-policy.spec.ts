@@ -91,6 +91,13 @@ describe('Payment chain confirmation policy', () => {
       blockNumber: 10,
       accepted: true,
     },
+    {
+      label: 'a recent solidified block that holds another transaction',
+      blockTimeStamp: Date.now(),
+      blockNumber: 10,
+      txID: 'bb'.repeat(32),
+      accepted: false,
+    },
   ])('checks solidified TRON inclusion with $label', async (fixture) => {
     const tron = mockDeep<TronWeb>()
     const recipient = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
@@ -105,6 +112,7 @@ describe('Payment chain confirmation policy', () => {
     vi.mocked(createTronClient).mockResolvedValue(tron)
     tron.trx.getConfirmedTransaction.mockResolvedValue(
       Object.assign(mock<Awaited<ReturnType<TronWeb['trx']['getTransaction']>>>(), {
+        txID: fixture.txID ?? 'aa'.repeat(32),
         ret: [{ contractRet: 'SUCCESS' }],
         raw_data: {
           timestamp: now,

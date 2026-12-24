@@ -9,6 +9,7 @@ SERVER_URL="${SERVER_URL:-https://backend.nswap.io}"
 SILENT="${SILENT:-false}"
 TEST_DATA="${TEST_DATA:-false}"
 TEST_DATA_DIR="${TEST_DATA_DIR:-testdata}"
+TEST_ADMIN_PASSWORD_GENERATED="false"
 REUSE_ENV_FILE="${REUSE_ENV_FILE:-${REUSE_EXISTING_ENV:-}}"
 BLOCK_NON_ADMIN_CONTENT_CREATION="${BLOCK_NON_ADMIN_CONTENT_CREATION:-}"
 CLEAN_SOURCE_AFTER_DEPLOY="${CLEAN_SOURCE_AFTER_DEPLOY:-true}"
@@ -44,9 +45,11 @@ Environment overrides:
 - SYNDICATION_NAME: optional name used when creating the syndication draft
 - SYNDICATION_DESCRIPTION: optional description used when creating the syndication draft
 - BLOCK_NON_ADMIN_CONTENT_CREATION: set to true to make the server a no-permission server
+- INITIAL_ADMIN_EMAIL: address whose sign-up becomes the first administrator
 - SILENT: set to true to skip the syndication draft submission
 - TEST_DATA: set to true to seed the database from ./testdata
 - TEST_DATA_DIR: fixture directory relative to the installer script, defaults to testdata
+- TEST_ADMIN_PASSWORD: password of the seeded test admin; generated and shown once when unset
 - REUSE_ENV_FILE: env file to reuse values from before prompting
 - CLEAN_SOURCE_AFTER_DEPLOY: set to false to keep the cloned source checkout after deploy
 EOF
@@ -340,6 +343,37 @@ prepare_test_data() {
   echo "Test data fixtures copied to: $TESTDATA_DEPLOY_DIR"
 }
 
+prepare_test_admin_password() {
+  if [[ "$TEST_DATA" != "true" ]]; then
+    return 0
+  fi
+
+  # A value from the shell or --reuse-env replaces the one kept from the previous deploy.
+  TEST_ADMIN_PASSWORD="${REQUESTED_TEST_ADMIN_PASSWORD:-${TEST_ADMIN_PASSWORD:-}}"
+  if [[ -z "$TEST_ADMIN_PASSWORD" ]]; then
+    TEST_ADMIN_PASSWORD="$(generate_secret)"
+    TEST_ADMIN_PASSWORD_GENERATED="true"
+  fi
+
+  if [[ ! "$TEST_ADMIN_PASSWORD" =~ ^[A-Za-z0-9_-]{16,128}$ ]]; then
+    echo "Error: TEST_ADMIN_PASSWORD must be 16 to 128 letters, digits, '-' or '_'." >&2
+    exit 1
+  fi
+}
+
+print_test_admin_password() {
+  if [[ "$TEST_DATA" != "true" ]]; then
+    return 0
+  fi
+
+  echo "Test admin: see 'Test login' in ${TEST_DATA_DIR:-testdata}/README.md"
+  if [[ "$TEST_ADMIN_PASSWORD_GENERATED" == "true" ]]; then
+    echo "Test admin password (shown once): $TEST_ADMIN_PASSWORD"
+  else
+    echo "Test admin password: TEST_ADMIN_PASSWORD in the runtime env file"
+  fi
+}
+
 reindex_search_if_needed() {
   if [[ "$TEST_DATA" != "true" ]]; then
     return 0
@@ -492,8 +526,10 @@ mkdir -p "$DEPLOY_DIR"
 
 PUBLIC_IP="$(detect_public_ip)"
 ensure_reuse_env_loaded
+REQUESTED_TEST_ADMIN_PASSWORD="${TEST_ADMIN_PASSWORD:-}"
 ensure_generated_env_loaded
 prepare_test_data
+prepare_test_admin_password
 DEFAULT_SUBDOMAIN="marketplace"
 DEFAULT_DOMAIN="$(make_nip_domain "$PUBLIC_IP" "$DEFAULT_SUBDOMAIN")"
 
@@ -541,6 +577,11 @@ COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-liberland_${APP_SUBDOMAIN}}"
 APP_DOMAIN="$(make_nip_domain "$PUBLIC_IP" "$APP_SUBDOMAIN")"
 
 prompt_secret_or_env CHATGPT_KEY CHATGPT_KEY "OpenAI API key for the default bot user"
+
+if [[ "$SILENT" != "true" && -z "$REUSE_ENV_FILE" ]]; then
+  prompt_value_or_env INITIAL_ADMIN_EMAIL INITIAL_ADMIN_EMAIL "Email address of the first administrator" ""
+fi
+INITIAL_ADMIN_EMAIL="${INITIAL_ADMIN_EMAIL:-}"
 
 PAYLOAD_SECRET="${PAYLOAD_SECRET:-$(generate_secret)}"
 BETTER_AUTH_SECRET="${BETTER_AUTH_SECRET:-$(generate_secret)}"
@@ -629,6 +670,7 @@ set_and_export PAYLOAD_DEBUG "$PAYLOAD_DEBUG"
 set_and_export PAYLOAD_ENABLE_LIVE_PREVIEW "$PAYLOAD_ENABLE_LIVE_PREVIEW"
 set_and_export PAYLOAD_LOG_LEVEL "$PAYLOAD_LOG_LEVEL"
 set_and_export BLOCK_NON_ADMIN_CONTENT_CREATION "$BLOCK_NON_ADMIN_CONTENT_CREATION"
+set_and_export INITIAL_ADMIN_EMAIL "$INITIAL_ADMIN_EMAIL"
 set_and_export SMTP_HOST "$SMTP_HOST"
 set_and_export SMTP_PORT "$SMTP_PORT"
 set_and_export SMTP_USER "$SMTP_USER"
@@ -698,6 +740,7 @@ PAYLOAD_DEBUG=$(quote_env_value "$PAYLOAD_DEBUG")
 PAYLOAD_ENABLE_LIVE_PREVIEW=$(quote_env_value "$PAYLOAD_ENABLE_LIVE_PREVIEW")
 PAYLOAD_LOG_LEVEL=$(quote_env_value "$PAYLOAD_LOG_LEVEL")
 BLOCK_NON_ADMIN_CONTENT_CREATION=$(quote_env_value "$BLOCK_NON_ADMIN_CONTENT_CREATION")
+INITIAL_ADMIN_EMAIL=$(quote_env_value "$INITIAL_ADMIN_EMAIL")
 SMTP_HOST=$(quote_env_value "$SMTP_HOST")
 SMTP_PORT=$(quote_env_value "$SMTP_PORT")
 SMTP_USER=$(quote_env_value "$SMTP_USER")
@@ -751,6 +794,10 @@ HOST=$(quote_env_value "$HOST")
 PORT=$(quote_env_value "$PORT")
 CRON_HOST=$(quote_env_value "$CRON_HOST")
 EOF
+
+if [[ "$TEST_DATA" == "true" ]]; then
+  write_env_line TEST_ADMIN_PASSWORD "$TEST_ADMIN_PASSWORD"
+fi
 
 cat > "$MONGO_INIT_FILE" <<'EOF'
 const appDbName = process.env.MONGO_APP_DB_NAME
@@ -828,6 +875,7 @@ if [[ "$TEST_DATA" == "true" ]]; then
   cat > "$MONGO_SEED_FILE" <<'EOF'
 const fs = require('fs')
 const path = require('path')
+const { randomBytes, scryptSync } = require('crypto')
 
 const dbName = process.env.MONGO_APP_DB_NAME
 const dataDir = '/testdata'
@@ -838,6 +886,28 @@ const collections = fs
 
 if (!dbName) {
   throw new Error('Missing MONGO_APP_DB_NAME.')
+}
+
+const testAdminPassword = process.env.TEST_ADMIN_PASSWORD
+
+if (!testAdminPassword) {
+  throw new Error('Missing TEST_ADMIN_PASSWORD.')
+}
+
+// The fixtures contain no usable password. The hash format is Better Auth's: "<salt>:<scrypt key>".
+const withTestPassword = (account) => {
+  if (account.providerId !== 'credential') {
+    return account
+  }
+
+  const salt = randomBytes(16).toString('hex')
+  const key = scryptSync(testAdminPassword.normalize('NFKC'), salt, 64, {
+    N: 16384,
+    r: 16,
+    p: 1,
+    maxmem: 128 * 16384 * 16 * 2,
+  })
+  return { ...account, password: `${salt}:${key.toString('hex')}` }
 }
 
 const appDb = db.getSiblingDB(dbName)
@@ -859,11 +929,13 @@ for (const fileName of collections) {
   }
 
   const collectionName = fileName === 'searches.json' ? 'search' : path.basename(fileName, '.json')
-  const documents = parseFixture(raw)
+  const fixtures = parseFixture(raw)
 
-  if (!Array.isArray(documents)) {
+  if (!Array.isArray(fixtures)) {
     throw new Error(`Fixture file is not an array: ${fileName}`)
   }
+
+  const documents = collectionName === 'accounts' ? fixtures.map(withTestPassword) : fixtures
 
   appDb.getCollection(collectionName).deleteMany({})
 
@@ -886,6 +958,7 @@ EOF
       MONGO_APP_DB_NAME: \${MONGO_APP_DB_NAME}
       MONGO_APP_USER: \${MONGO_APP_USER}
       MONGO_APP_PASSWORD: \${MONGO_APP_PASSWORD}
+      TEST_ADMIN_PASSWORD: \${TEST_ADMIN_PASSWORD}
     volumes:
       - ./testdata:/testdata:ro
       - ./mongo-seed.js:/mongo-seed.js:ro
@@ -1069,7 +1142,7 @@ server {
   listen [::]:80;
   server_name $APP_DOMAIN;
 
-  client_max_body_size 100m;
+  client_max_body_size 25m;
 
   location / {
     proxy_pass http://127.0.0.1:$APP_PORT;
@@ -1187,8 +1260,14 @@ echo "Compose project: $COMPOSE_PROJECT_NAME"
 echo "Domain: https://$APP_DOMAIN"
 echo "App port: $APP_PORT"
 echo "Admin: https://$APP_DOMAIN/admin"
+echo "If this server has no administrator yet:"
+if [[ -z "$INITIAL_ADMIN_EMAIL" ]]; then
+  echo "  Set INITIAL_ADMIN_EMAIL to your address and run the installer again."
+fi
+echo "  Sign up at https://$APP_DOMAIN/signup with the address in INITIAL_ADMIN_EMAIL."
 echo "Installer: https://$APP_DOMAIN/deploy-space"
 echo "Installer source: ${SERVER_URL%/}/deploy-space"
 echo "MongoDB database: $MONGO_APP_DB_NAME"
 echo "App user: $MONGO_APP_USER"
 echo "Runtime env file: $RUNTIME_ENV_FILE"
+print_test_admin_password

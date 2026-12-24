@@ -1,6 +1,7 @@
-import * as cheerio from 'cheerio'
+import type * as cheerio from 'cheerio'
 
 import type { Where } from 'payload'
+import { loadPublicHTML } from './html'
 
 export class ShareApiError extends Error {
   status: number
@@ -84,16 +85,22 @@ const resolveURL = (value: string | null, baseURL: URL): string | null => {
   }
 }
 
-const getLargestParagraph = ($: cheerio.CheerioAPI): string | null => {
-  const paragraphs = $('p').toArray()
-
-  return (
-    paragraphs
-      .map((paragraph) => normalizeText($(paragraph).text()))
-      .reduce((largest, current) => (current.length > largest.length ? current : largest), '') ||
-    null
-  )
-}
+/** Paragraphs that do not nest hold no more text than the page, so reading stops once that much was read. */
+const getLargestParagraph = ($: cheerio.CheerioAPI, pageLength: number): string | null =>
+  $('p')
+    .toArray()
+    .reduce(
+      (found, paragraph) => {
+        if (found.readLength > pageLength) {
+          return found
+        }
+        const text = $(paragraph).text()
+        const readLength = found.readLength + text.length
+        const current = text.length > found.largest.length ? normalizeText(text) : ''
+        return { largest: current.length > found.largest.length ? current : found.largest, readLength }
+      },
+      { largest: '', readLength: 0 },
+    ).largest || null
 
 const getFirstHeading = ($: cheerio.CheerioAPI): string | null => {
   const heading = $('h1').first().text()
@@ -136,7 +143,7 @@ export const extractShareMetadataFromHTML = async ({
   pageURL: string
 }): Promise<ShareMetadata> => {
   const baseURL = new URL(pageURL)
-  const $ = cheerio.load(html)
+  const $ = await loadPublicHTML(html)
 
   const headTitle =
     getMetaValue($, ['meta[property="og:title"]', 'meta[name="twitter:title"]']) ||
@@ -158,7 +165,7 @@ export const extractShareMetadataFromHTML = async ({
   const isSinglePageApp = detectSinglePageApp($) || (!headTitle && !headDescription && !headImage)
 
   return {
-    description: headDescription || getLargestParagraph($) || '',
+    description: headDescription || getLargestParagraph($, html.length) || '',
     imageURL: headImage || getLargestImageURL($, baseURL),
     isSinglePageApp,
     title: headTitle || getFirstHeading($) || baseURL.hostname,

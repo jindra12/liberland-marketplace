@@ -1,7 +1,7 @@
 import type { Field, FieldHookArgs } from 'payload'
 import type { Startup } from '@/payload-types'
 import { updateAtomically } from '@/utilities/atomicUpdates/utils'
-import { mergeDeploymentRecords } from '@/venture/deploymentUtils'
+import { assertDeploymentLimit, mergeDeploymentRecords } from '@/venture/deploymentUtils'
 
 const CONTRACT_ADDRESS_MAX_LENGTH = 128
 
@@ -25,8 +25,11 @@ export const contractDeploymentsField = (): Field => ({
         siblingData,
         req,
       }: FieldHookArgs<Startup, Startup['contractDeployments'], Partial<Startup>>) => {
-        if (operation !== 'update' || !Array.isArray(value)) {
+        if (!Array.isArray(value)) {
           return value
+        }
+        if (operation !== 'update') {
+          return assertDeploymentLimit(value)
         }
         await updateAtomically({
           collection: 'startups',

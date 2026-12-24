@@ -7,11 +7,6 @@ type LikeRequestContext = {
   likedTargetIDsByCollection?: Record<string, Promise<Set<string>>>
 }
 
-type LikeDocumentIDLike = {
-  id?: number | string
-  targetID?: unknown
-}
-
 export const getLikeCollectionConfig = (
   collectionSlug: LikeableCollectionSlug,
 ): (typeof LIKEABLE_COLLECTIONS)[number] => {
@@ -68,11 +63,11 @@ export const getLikeTargetID = (value: unknown): string | null => {
   return toStringID(value)
 }
 
-export const getLikeDocumentID = (value: LikeDocumentIDLike): string | null => {
-  if (typeof value.id === 'string') return value.id
-  if (typeof value.id === 'number') return String(value.id)
-  return getLikeTargetID(value.targetID)
-}
+const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i
+
+/** MongoDB reads an ObjectId in any letter case, so likes are matched to their document in a single spelling. */
+export const toLikeTargetKey = (targetID: string): string =>
+  OBJECT_ID_PATTERN.test(targetID) ? targetID.toLowerCase() : targetID
 
 export const getCachedLikedTargetIDs = async ({
   actorKey,
@@ -116,7 +111,8 @@ export const getCachedLikedTargetIDs = async ({
       return new Set(
         result.docs
           .map((doc) => getLikeTargetID((doc as { targetID?: unknown }).targetID))
-          .filter((targetID): targetID is string => typeof targetID === 'string'),
+          .filter((targetID): targetID is string => typeof targetID === 'string')
+          .map(toLikeTargetKey),
       )
     })
 

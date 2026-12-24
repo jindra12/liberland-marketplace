@@ -217,7 +217,11 @@ export const recordOrderCheckoutPayment = async (req: PayloadRequest, session: C
     )
   ) {
     const { cryptoAdapter } = await import('../cryptoAdapter')
-    await cryptoAdapter().confirmOrder({ data: { orderID: orderId }, req: customerReq })
+    await cryptoAdapter().confirmOrder({
+      data: { orderID: orderId },
+      req: customerReq,
+      verifiedReceipt: true,
+    })
   }
   await req.payload.update({
     collection: 'checkout-sessions',

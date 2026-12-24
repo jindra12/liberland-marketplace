@@ -1,8 +1,19 @@
 import { APIError } from 'payload'
 import isEqual from 'lodash/isEqual.js'
 import type { Startup } from '@/payload-types'
+import { MAX_CONTRACT_DEPLOYMENTS } from './constants'
 
 type VentureDeployment = NonNullable<Startup['contractDeployments']>[number]
+
+export const assertDeploymentLimit = (records: VentureDeployment[]): VentureDeployment[] => {
+  if (records.length > MAX_CONTRACT_DEPLOYMENTS) {
+    throw new APIError(
+      `A venture can register at most ${MAX_CONTRACT_DEPLOYMENTS} contract deployments.`,
+      400,
+    )
+  }
+  return records
+}
 
 /** Contract registrations are append-only; stale clients cannot remove or rewrite deployed addresses. */
 export const mergeDeploymentRecords = (
@@ -18,7 +29,7 @@ export const mergeDeploymentRecords = (
           entry.tokenAddress?.toLowerCase() === deployment.tokenAddress?.toLowerCase()),
     )
     if (!saved) {
-      return [...records, deployment]
+      return assertDeploymentLimit([...records, deployment])
     }
     if (
       Object.entries(deployment).some(

@@ -68,6 +68,9 @@ export const CALENDAR_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 /** How far ahead a rent's calendar is worked out, exported and searchable: two years, as far as Airbnb imports. */
 export const CALENDAR_HORIZON_DAYS = 730
 
+/** Enough for a window of its own for every night in the calendar. */
+export const MAX_AVAILABILITY_WINDOWS = CALENDAR_HORIZON_DAYS
+
 /** A stay searched by check-in and check-out covers at most this many nights. */
 export const MAX_STAY_NIGHTS = 90
 

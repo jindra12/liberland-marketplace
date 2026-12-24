@@ -1,6 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import sharp from 'sharp'
 import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
+
+const heroImage = await sharp({
+  create: { width: 2, height: 2, channels: 3, background: 'red' },
+})
+  .jpeg()
+  .toBuffer()
 
 let payload: Payload | null = null
 let bootstrapError: Error | null = null
@@ -239,7 +246,7 @@ describe('share GraphQL mutation', () => {
         }
 
         if (resolvedURL === imageURL) {
-          return new Response(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]), {
+          return new Response(new Uint8Array(heroImage), {
             headers: {
               'content-type': 'image/jpeg',
             },

@@ -27,7 +27,12 @@ export const GET = async (req: NextRequest): Promise<Response> => {
   }
 
   const destination = new URL(path, req.url)
-  if (!path.startsWith('/') || destination.origin !== req.nextUrl.origin) {
+  // Browsers read a path that starts with two slashes as another host.
+  if (
+    !path.startsWith('/') ||
+    destination.origin !== req.nextUrl.origin ||
+    destination.pathname.startsWith('//')
+  ) {
     return new Response('This endpoint can only be used for same-origin previews', { status: 400 })
   }
 

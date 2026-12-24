@@ -1,7 +1,7 @@
-import type { CollectionAfterChangeHook } from 'payload'
+import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
 
-import { resolveProductIDsForItems } from '@/crypto/recipient'
-import type { Company, Product } from '@/payload-types'
+import { getOrderedProducts } from '@/commerce/utils'
+import type { Company, Order, Product } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
 import { buildNotificationEmail, sendNotificationEmails } from './notificationEmails'
 
@@ -10,7 +10,8 @@ type OrderDoc = {
   company?: string | Company | null
   customerEmail?: string | null
   id: string
-  items?: unknown
+  items?: Order['items']
+  paymentTargets?: Order['paymentTargets']
   status?: string | null
 }
 
@@ -49,15 +50,14 @@ const getCompanyEmail = async ({
     return typeof company.email === 'string' && company.email.length > 0 ? company.email : null
   }
 
-  const companyDoc = await req.payload.findByID({
+  // Read by the server, not as the buyer: a seller whose company is no longer public is still notified.
+  const companyDoc = await req.payload.db.findOne<Company>({
     collection: 'companies',
-    depth: 0,
-    id: company,
-    overrideAccess: false,
+    where: { id: { equals: company } },
     req,
   })
 
-  return typeof companyDoc.email === 'string' && companyDoc.email.length > 0 ? companyDoc.email : null
+  return companyDoc?.email || null
 }
 
 const getOrderNotificationRecipients = async ({
@@ -67,13 +67,9 @@ const getOrderNotificationRecipients = async ({
   order: OrderDoc
   req: Parameters<CollectionAfterChangeHook>[0]['req']
 }): Promise<string[]> => {
-  const productIDs = await resolveProductIDsForItems({
-    items: order.items,
-    payload: req.payload,
-    req,
-  })
+  const productIDs = Array.from((await getOrderedProducts(order, req)).keys())
 
-  const companyEmails = await Promise.all(
+  const companyEmails = await Promise.allSettled(
     productIDs.map(async (productID) => {
       // The order was paid, so its seller is notified even when the product has been unpublished since.
       const product = await req.payload.db.findOne<Product>({
@@ -88,31 +84,30 @@ const getOrderNotificationRecipients = async ({
       })
     }),
   )
+  // One seller without a readable address must not keep the buyer and the other sellers uninformed.
+  companyEmails.forEach((lookup) => {
+    if (lookup.status === 'rejected') {
+      req.payload.logger.error(lookup.reason, `No seller address for order ${order.id}`)
+    }
+  })
 
   return Array.from(new Set(
-    [...companyEmails, order.customerEmail].filter((email): email is string => Boolean(email)),
+    [
+      ...companyEmails.map((lookup) => (lookup.status === 'fulfilled' ? lookup.value : null)),
+      order.customerEmail,
+    ].filter((email): email is string => Boolean(email)),
   ))
 }
 
-export const sendOrderCompletedNotifications: CollectionAfterChangeHook = async ({
-  doc,
-  operation,
-  previousDoc,
-  req,
-}) => {
-  const order = doc as OrderDoc
-
-  if (!isCompletedOrder({ doc: order, operation, previousDoc: previousDoc as OrderDoc })) {
-    return doc
-  }
-
+/** Tells the sellers and the buyer. Call it once, for the change that completed the order. */
+export const sendOrderCompletedEmails = async (order: OrderDoc, req: PayloadRequest) => {
   const recipients = await getOrderNotificationRecipients({
     order,
     req,
   })
 
   if (recipients.length === 0) {
-    return doc
+    return
   }
 
   const amount = typeof order.amount === 'number' ? (order.amount / 100).toFixed(2) : 'unknown'
@@ -144,6 +139,19 @@ export const sendOrderCompletedNotifications: CollectionAfterChangeHook = async 
     req,
     subject: `Order verified: ${order.id}`,
   })
+}
+
+export const sendOrderCompletedNotifications: CollectionAfterChangeHook = async ({
+  doc,
+  operation,
+  previousDoc,
+  req,
+}) => {
+  const order = doc as OrderDoc
+
+  if (isCompletedOrder({ doc: order, operation, previousDoc: previousDoc as OrderDoc })) {
+    await sendOrderCompletedEmails(order, req)
+  }
 
   return doc
 }

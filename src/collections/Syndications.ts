@@ -3,9 +3,18 @@ import { adminOnly, isAdminUser } from '@/access/admin'
 import { createdByField } from '@/fields/createdByField'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { markdownField } from '@/fields/markdownField'
-import type { Access, CollectionBeforeValidateHook, CollectionConfig } from 'payload'
+import { limitSyndicationRequests } from '@/hooks/limitSyndicationRequests'
+import {
+  ValidationError,
+  type Access,
+  type CollectionBeforeValidateHook,
+  type CollectionConfig,
+} from 'payload'
 
 import type { Syndication } from '@/payload-types'
+
+/** Longest description of a marketplace that is still waiting for review. */
+const REQUEST_DESCRIPTION_MAX_LENGTH = 5000
 
 const publishedOrAdmin: Access = ({ req: { user } }) => {
   if (isAdminUser(user)) {
@@ -26,6 +35,18 @@ const forceDraftOnCreate: CollectionBeforeValidateHook<Syndication> = ({
 }) => {
   if (operation !== 'create' || isAdminUser(req.user)) {
     return data
+  }
+  if ((data?.description?.length ?? 0) > REQUEST_DESCRIPTION_MAX_LENGTH) {
+    throw new ValidationError({
+      collection: 'syndications',
+      errors: [
+        {
+          message: `Use at most ${REQUEST_DESCRIPTION_MAX_LENGTH} characters for the description.`,
+          path: 'description',
+        },
+      ],
+      req,
+    })
   }
 
   return {
@@ -52,6 +73,7 @@ export const Syndications: CollectionConfig = {
     update: adminOnly,
   },
   hooks: {
+    beforeOperation: [limitSyndicationRequests],
     beforeValidate: [forceDraftOnCreate],
   },
   fields: [

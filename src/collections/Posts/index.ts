@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
+import { canDeleteCompanyContent } from '@/access/canDeleteCompanyContent'
 import { onlyOwnDocsOrAdmin, onlyOwnDocsOrAdminFilter } from '@/access/onlyOwnDocsOrAdmin'
 import { completenessScoreField } from '@/fields/completenessScoreField'
 import { createdByField } from '@/fields/createdByField'
@@ -27,13 +28,18 @@ import {
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
 import { slugField } from 'payload'
+import {
+  RELATED_POSTS_COMPLEXITY,
+  RELATED_POSTS_MAX,
+  RELATED_POSTS_MAX_DEPTH,
+} from './constants'
 
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
   defaultSort: '-contentRankScore',
   access: {
     create: authenticated,
-    delete: onlyOwnDocsOrAdmin,
+    delete: canDeleteCompanyContent,
     read: authenticatedOrPublished,
     update: onlyOwnDocsOrAdmin,
   },
@@ -155,6 +161,9 @@ export const Posts: CollectionConfig<'posts'> = {
                 }
               },
               hasMany: true,
+              maxRows: RELATED_POSTS_MAX,
+              maxDepth: RELATED_POSTS_MAX_DEPTH,
+              graphQL: { complexity: RELATED_POSTS_COMPLEXITY },
               relationTo: ['companies', 'jobs', 'posts', 'products', 'identities', 'startups'],
             },
             {

@@ -58,13 +58,21 @@ import { hostedCheckoutGraphQLMutations, hostedCheckoutGraphQLQueries } from './
 import { semanticSearchGraphQLQueries } from './ai/rag/graphql'
 import { userGraphQLMutations, userGraphQLQueries } from './graphql/users'
 import { companyOwnershipGraphQLMutations } from './graphql/companyOwnership'
+import { restrictDocumentLocks } from './security/documentLocks/utils'
 import { aiRepostGraphQLMutations } from './graphql/aiReposts'
 import { Reports } from './collections/Reports'
 import { InformationRequests } from './collections/InformationRequests'
 import { PoppyProtocolState } from './collections/PoppyProtocolState'
 import { ensurePoppyIndexes } from './poppy/collection/utils'
 import { getTrustedBrowserOrigins, stripErrorStackInProduction } from './security/utils'
-import { isAdminUser } from './access/admin'
+import { logDatabaseActivity } from './security/logging/utils'
+import { adminOnly, isAdminUser } from './access/admin'
+import { limitPayloadInternals } from './access/payloadInternals'
+import {
+  MEDIA_MAX_BYTES,
+  MEDIA_REQUEST_MAX_BYTES,
+  MEDIA_TOO_LARGE_MESSAGE,
+} from './media/constants'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -77,7 +85,7 @@ if (!payloadSecret) {
   throw new Error('Missing PAYLOAD_SECRET environment variable')
 }
 
-export default buildConfig({
+const builtConfig = buildConfig({
   onInit: ensurePoppyIndexes,
   admin: {
     ...(enablePayloadLivePreview
@@ -147,13 +155,7 @@ export default buildConfig({
       if (!payloadDebug) return
 
       mongoose.set('debug', (collectionName, method, query, doc, options) => {
-        console.log('[mongo] mongoose', {
-          collectionName,
-          method,
-          query,
-          doc,
-          options,
-        })
+        logDatabaseActivity('mongoose', { collectionName, method }, { query, doc, options })
       })
 
       const client = adapter.connection.getClient()
@@ -166,11 +168,11 @@ export default buildConfig({
           event.commandName === 'update' ||
           event.commandName === 'find'
         ) {
-          console.log('[mongo] commandStarted', {
-            commandName: event.commandName,
-            databaseName: event.databaseName,
-            command: event.command,
-          })
+          logDatabaseActivity(
+            'commandStarted',
+            { commandName: event.commandName, databaseName: event.databaseName },
+            { command: event.command },
+          )
         }
       })
       client.on('commandSucceeded', (event) => {
@@ -179,21 +181,24 @@ export default buildConfig({
           event.commandName === 'update' ||
           event.commandName === 'find'
         ) {
-          console.log('[mongo] commandSucceeded', {
-            commandName: event.commandName,
-            duration: event.duration,
-            reply: event.reply,
-          })
+          logDatabaseActivity(
+            'commandSucceeded',
+            { commandName: event.commandName, duration: event.duration },
+            { reply: event.reply },
+          )
         }
       })
       client.on('commandFailed', (event) => {
-        console.log('[mongo] commandFailed', {
-          commandName: event.commandName,
-          duration: event.duration,
-          failure: event.failure,
-          requestId: event.requestId,
-          connectionId: event.connectionId,
-        })
+        logDatabaseActivity(
+          'commandFailed',
+          {
+            commandName: event.commandName,
+            duration: event.duration,
+            failureName: event.failure.name,
+            requestId: event.requestId,
+          },
+          { failure: event.failure, connectionId: event.connectionId },
+        )
       })
     },
   }),
@@ -233,6 +238,20 @@ export default buildConfig({
     PaymentWebhookCredentials,
   ],
   cors: '*',
+  folders: {
+    collectionOverrides: [
+      ({ collection }) => ({
+        ...collection,
+        access: {
+          create: adminOnly,
+          delete: adminOnly,
+          read: adminOnly,
+          readVersions: adminOnly,
+          update: adminOnly,
+        },
+      }),
+    ],
+  },
   // Public bearer/anonymous federation remains cross-origin; cookie auth is origin-scoped.
   csrf: getTrustedBrowserOrigins(),
   endpoints: [
@@ -257,6 +276,11 @@ export default buildConfig({
   },
   secret: payloadSecret,
   sharp,
+  upload: {
+    limits: { files: 1, fileSize: MEDIA_MAX_BYTES },
+    requestSizeLimit: MEDIA_REQUEST_MAX_BYTES,
+    responseOnLimit: MEDIA_TOO_LARGE_MESSAGE,
+  },
   typescript: {
     declare: {},
     outputFile: path.resolve(dirname, 'payload-types.ts'),
@@ -355,3 +379,5 @@ export default buildConfig({
     }),
   },
 })
+
+export default restrictDocumentLocks(limitPayloadInternals(builtConfig))

@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { discoverBatchRepostPlans, discoverFallbackPosts } from '@/ai/reposts/utils'
+import {
+  discoverBatchRepostPlans,
+  discoverFallbackPosts,
+  isCandidateAboutCompany,
+} from '@/ai/reposts/utils'
 import type { AiRepostDiscoveryClient } from '@/ai/reposts/utils'
 import { PUBLIC_FETCH_MAX_BYTES, PUBLIC_FETCH_TIMEOUT_MS } from '@/security/constants'
 import { createDiscoveryClient } from './ai/utils'
@@ -138,5 +142,116 @@ describe('AI repost source boundaries', () => {
       ],
     })
     expect(results.map((result) => result.companyId)).toEqual(['reachable'])
+  })
+
+  it.each([
+    ['Acme Co., Ltd.', 'Acme opens a second office', true],
+    ['The Acme s.r.o.', 'Acme opens a second office', true],
+    ['Acme S.A.S. Works', 'Acme opens a second office', false],
+    ['Acme S.A.S. Works', 'Acme S.A.S. Works opens a second office', true],
+  ])('matches the company "%s" in the title "%s": %s', (name, title, expected) => {
+    expect(
+      isCandidateAboutCompany({
+        candidate: {
+          description: '',
+          imageURL: null,
+          publishedAtISO: null,
+          title,
+          url: 'https://www.reuters.com/news',
+        },
+        company: { id: 'acme', name },
+      }),
+    ).toBe(expected)
+  })
+
+  it('compares a company name with many legal forms without a noticeable delay', () => {
+    const startedAt = performance.now()
+    isCandidateAboutCompany({
+      candidate: {
+        description: '',
+        imageURL: null,
+        publishedAtISO: null,
+        title: 'Acme opens a second office',
+        url: 'https://www.reuters.com/news',
+      },
+      company: { id: 'acme', name: `Acme ${'S.A.S.A.S.A.S. '.repeat(12)}Works` },
+    })
+    expect(performance.now() - startedAt).toBeLessThan(500)
+  })
+
+  it.each([
+    ['batch', discoverBatchRepostPlans],
+    ['fallback', discoverFallbackPosts],
+  ])('researches every company of a %s in its own request', async (_, discover) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>().mockRejectedValue(new TypeError('fetch failed')),
+    )
+    const plan = {
+      concernFlags: [],
+      description: 'A recent company update.',
+      qualityScore: 99,
+      reason: 'Recent company update.',
+      shouldRepost: true,
+      title: 'Company update',
+      url: 'https://first.example/news',
+    }
+    const parse = vi.fn<AiRepostDiscoveryClient['responses']['parse']>(async () => ({
+      output_parsed: {
+        items: [
+          { ...plan, companyId: 'first' },
+          { ...plan, companyId: 'second', url: 'https://other.example/news' },
+        ],
+      },
+    }))
+    parse.mockRejectedValueOnce(new Error('Rate limit reached.'))
+    await discover({
+      client: { responses: { parse } },
+      companies: [
+        { id: 'first', name: 'First Works', website: 'https://first.example' },
+        { id: 'second', name: 'Second Works', website: 'https://second.example' },
+      ],
+    })
+    const prompts = parse.mock.calls.map(([body]) => String(body.input))
+    expect(prompts).toHaveLength(2)
+    expect(prompts.filter((prompt) => prompt.includes('First Works'))).toHaveLength(1)
+    expect(prompts.filter((prompt) => prompt.includes('Second Works'))).toHaveLength(1)
+    expect(prompts.some((prompt) => /First Works.*Second Works/.test(prompt))).toBe(false)
+  })
+
+  it("ignores a result that a company's research returns for another company", async () => {
+    const publishedAt = new Date().toISOString()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>().mockImplementation(
+        async () =>
+          new Response(
+            `<html><head><title>Second Works news</title><meta property="article:published_time" content="${publishedAt}"></head></html>`,
+            { headers: { 'content-type': 'text/html' } },
+          ),
+      ),
+    )
+    const results = await discoverBatchRepostPlans({
+      client: createDiscoveryClient('https://www.reuters.com/second-works', {
+        companyId: 'second',
+      }),
+      companies: [{ id: 'first', name: 'First Works', website: 'https://first.example' }],
+    })
+    expect(results).toEqual([])
+  })
+
+  it('reports a failure when no company could be researched', async () => {
+    const client: AiRepostDiscoveryClient = {
+      responses: { parse: async () => Promise.reject(new Error('Rate limit reached.')) },
+    }
+    await expect(
+      discoverBatchRepostPlans({
+        client,
+        companies: [
+          { id: 'first', name: 'First Works' },
+          { id: 'second', name: 'Second Works' },
+        ],
+      }),
+    ).rejects.toThrow('Rate limit reached.')
   })
 })

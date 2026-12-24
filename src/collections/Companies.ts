@@ -9,6 +9,7 @@ import { cryptoAddressesField } from '@/fields/cryptoAddressesField'
 import { galleryField } from '@/fields/galleryField'
 import { publishedOrOwnDocsOrAdmin } from '@/access/publishedOrOwnDocsOrAdmin'
 import { canCreateContentWithPublicCompany } from '@/access/publicCompanyAccess'
+import { keepCompanyPrivate } from '@/hooks/keepCompanyPrivate'
 import { requireVerifiedEmailToPublish } from '@/hooks/requireVerifiedEmailToPublish'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { syncCompanyChildrenIdentity } from '@/hooks/syncCompanyIdentityId'
@@ -39,6 +40,7 @@ export const Companies: CollectionConfig = {
       },
     ],
     beforeChange: [
+      keepCompanyPrivate,
       preserveLegacyPaymentSecret,
       computeContentRanking({
         fieldPaths: ['website', 'phone', 'email', 'image', 'description'],
@@ -88,6 +90,7 @@ export const Companies: CollectionConfig = {
       type: 'json',
       admin: { hidden: true },
       access: { create: () => false, read: () => false, update: () => false },
+      disableDuplicate: true,
     },
     serverURLField(),
     {

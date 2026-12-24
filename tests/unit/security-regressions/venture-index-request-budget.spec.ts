@@ -1,3 +1,4 @@
+import { APIError } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 import { ventureChainIndexEndpoint } from '@/endpoints/ventureChainIndex'
 import { syncVentureIndex } from '@/venture/indexUtils'
@@ -22,6 +23,24 @@ describe('Public venture indexing request budget', () => {
     expect(vi.mocked(syncVentureIndex).mock.calls.length).toBeLessThanOrEqual(1)
   })
 
+  it('uses one index for a venture, however its ID is written in the request', async () => {
+    const req = createVentureIndexRequest('66aabbccddeeff0011223344')
+    vi.mocked(syncVentureIndex).mockReset()
+    vi.mocked(syncVentureIndex).mockResolvedValue({
+      pools: [],
+      proposals: [],
+      lastBlock: 100,
+      blockHash: `0x${'11'.repeat(32)}`,
+      hasMore: false,
+    })
+    await ventureChainIndexEndpoint.handler(req)
+    req.routeParams = { id: '66AABBCCDDEEFF0011223344' }
+    await ventureChainIndexEndpoint.handler(req)
+    expect(vi.mocked(syncVentureIndex).mock.calls.map(([, ventureID]) => ventureID)).toEqual([
+      '66aabbccddeeff0011223344',
+    ])
+  })
+
   it('advances unfinished backfill pages instead of repeatedly serving the cached cursor', async () => {
     const req = createVentureIndexRequest('backfill-venture')
     const snapshot = { pools: [], proposals: [], lastBlock: 100, blockHash: `0x${'11'.repeat(32)}`, hasMore: true }
@@ -44,5 +63,22 @@ describe('Public venture indexing request budget', () => {
     req.payload.findByID.mockRejectedValue(new Error('The venture is no longer readable.'))
     expect((await ventureChainIndexEndpoint.handler(req)).status).not.toBe(200)
     expect(syncVentureIndex).toHaveBeenCalledTimes(1)
+  })
+
+  it('explains a deployment that cannot be indexed but keeps network response details in the log', async () => {
+    const req = createVentureIndexRequest('failing-venture')
+    vi.mocked(syncVentureIndex).mockReset()
+    vi.mocked(syncVentureIndex)
+      .mockRejectedValueOnce(new APIError('Register a deployment with 0x addresses.', 400))
+      .mockRejectedValueOnce(new Error('processing response error (body="upstream text")'))
+    const explained = await ventureChainIndexEndpoint.handler(req)
+    expect(explained.status).toBe(400)
+    expect(await explained.json()).toEqual({ error: 'Register a deployment with 0x addresses.' })
+    const failed = await ventureChainIndexEndpoint.handler(req)
+    expect(failed.status).toBe(502)
+    expect(await failed.text()).not.toContain('upstream text')
+    expect(req.payload.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ ventureID: 'failing-venture', err: expect.any(Error) }),
+    )
   })
 })

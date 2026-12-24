@@ -1,5 +1,6 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 
+import { assertOrderItemLimits } from '@/commerce/utils'
 import { toStringID } from '@/utilities/toStringID'
 
 type ParameterValueInput = {
@@ -64,12 +65,24 @@ type ValidateItemParametersFindByID = (
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
+/** Read each product and variant once, however many items refer to it. */
+const createItemDocLoader = (req: ValidateItemParametersRequest): ValidateItemParametersFindByID => {
+  const docs = new Map<string, ReturnType<ValidateItemParametersFindByID>>()
+
+  return (args) => {
+    const key = `${args.collection}:${args.id}`
+    const doc = docs.get(key) ?? req.payload.findByID(args)
+    docs.set(key, doc)
+    return doc
+  }
+}
+
 const getProductIDFromItem = async ({
+  findByID,
   item,
-  req,
 }: {
+  findByID: ValidateItemParametersFindByID
   item: ItemInput
-  req: ValidateItemParametersRequest
 }): Promise<string | null> => {
   const directProductID = toStringID(item.product)
   if (directProductID) {
@@ -81,7 +94,7 @@ const getProductIDFromItem = async ({
     return null
   }
 
-  const variant = (await req.payload.findByID({
+  const variant = (await findByID({
     collection: 'variants',
     depth: 0,
     id: variantID,
@@ -95,13 +108,13 @@ const getProductIDFromItem = async ({
 }
 
 const loadProduct = async ({
+  findByID,
   productID,
-  req,
 }: {
+  findByID: ValidateItemParametersFindByID
   productID: string
-  req: ValidateItemParametersRequest
 }): Promise<ProductParameterSourceDoc> => {
-  return (await req.payload.findByID({
+  return (await findByID({
     collection: 'products',
     depth: 0,
     id: productID,
@@ -150,20 +163,20 @@ const validateItemParameter = ({
 }
 
 const validateItemParameters = async ({
+  findByID,
   item,
   itemIndex,
-  req,
 }: {
+  findByID: ValidateItemParametersFindByID
   item: ItemInput
   itemIndex: number
-  req: ValidateItemParametersRequest
 }) => {
-  const productID = await getProductIDFromItem({ item, req })
+  const productID = await getProductIDFromItem({ findByID, item })
   if (!productID) {
     throw new APIError(`Order item at index ${itemIndex} must include a product or variant.`, 400)
   }
 
-  const product = await loadProduct({ productID, req })
+  const product = await loadProduct({ findByID, productID })
   const productParameters = Array.isArray(product.parameters) ? product.parameters : []
   const incomingParameters = Array.isArray(item.parameters) ? item.parameters : []
 
@@ -219,12 +232,15 @@ export const validateItemParametersOnChange = async ({
     return data
   }
 
+  assertOrderItemLimits(items)
+  const findByID = createItemDocLoader(req)
+
   await Promise.all(
     items.map(async (item, itemIndex) => {
       await validateItemParameters({
+        findByID,
         item,
         itemIndex,
-        req,
       })
     }),
   )

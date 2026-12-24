@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   bookableNights,
@@ -7,6 +7,7 @@ import {
   stayNights,
   upcomingAvailability,
 } from '@/listings/calendar'
+import { listingFields } from '@/listings/fields'
 import type { AvailabilityWindow, BlockedNights, ListingData } from '@/listings/types'
 import { normalizeListingData } from '@/listings/utils'
 
@@ -72,6 +73,39 @@ describe('rent calendar', () => {
       { from: '2027-01-08', until: '2027-01-14' },
       { from: '2027-01-20', until: null },
     ])
+  })
+
+  it('joins windows and blocks that overlap or touch, in any order', () => {
+    const overlapping: AvailabilityWindow[] = [
+      { from: '2027-01-10', until: '2027-01-14' },
+      { from: '2027-01-02', until: '2027-01-08' },
+      { from: '2027-01-08', until: '2027-01-11' },
+      { from: '2027-01-03', until: '2027-01-04' },
+      { from: '2020-01-01', until: '2020-02-01' },
+    ]
+    const blocks: BlockedNights[] = [
+      { from: '2027-01-06', until: '2027-01-07', importId: 'booking' },
+      { from: '2027-01-05', until: '2027-01-08', importId: 'airbnb' },
+    ]
+    expect(upcomingAvailability(overlapping, [], now)).toEqual([{ from: '2027-01-02', until: '2027-01-14' }])
+    expect(bookableNights(overlapping, blocks, now)).toEqual([
+      '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-08', '2027-01-09',
+      '2027-01-10', '2027-01-11', '2027-01-12', '2027-01-13',
+    ])
+  })
+
+  it('works out each night once, however many windows cover it', () => {
+    const toDay = vi.spyOn(Date.prototype, 'toISOString')
+    const covering = Array.from({ length: 500 }, () => ({ from: '2020-01-01', until: null }))
+    expect(upcomingAvailability(covering, [], now)).toEqual([{ from: '2026-12-11', until: null }])
+    expect(toDay.mock.calls.length).toBeLessThan(5000)
+    toDay.mockRestore()
+  })
+
+  it('takes a window of its own for every night of a year', () => {
+    const field = listingFields.find((entry) => 'name' in entry && entry.name === 'availability')
+    expect(field && 'maxRows' in field ? field.maxRows : 0).toBeGreaterThanOrEqual(366)
+    expect(field && 'maxRows' in field ? field.maxRows : Infinity).toBeLessThanOrEqual(1000)
   })
 
   it('is always available without windows', () => {

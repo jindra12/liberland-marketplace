@@ -89,6 +89,28 @@ describe('Authentication lifecycle security', () => {
     expect(response.status).toBe(401)
   })
 
+  it('stops serving the profile once the application is disabled', async () => {
+    const auth = await createAuthenticationFixture(options)
+    const account = await registerAuthenticationUser(auth)
+    await seedOAuthGrant(auth, account.userId)
+    const readProfile = () =>
+      auth.handler(
+        new Request('https://auth.example/api/auth/oauth2/userinfo', {
+          headers: { authorization: 'Bearer initial-access-token' },
+        }),
+      )
+    expect((await readProfile()).status).toBe(200)
+    const context = await auth.$context
+    await context.adapter.update({
+      model: 'oauthApplication',
+      where: [{ field: 'clientId', value: 'confidential-client' }],
+      update: { disabled: true },
+    })
+    const refused = await readProfile()
+    expect(refused.status).toBe(401)
+    expect(await refused.json()).toMatchObject({ error: 'invalid_token' })
+  })
+
   it('rejects reuse of a refresh token after exchanging it successfully', async () => {
     const auth = await createAuthenticationFixture(options)
     const account = await registerAuthenticationUser(auth)

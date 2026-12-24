@@ -5,6 +5,7 @@ import { mock } from 'vitest-mock-extended'
 import { calculateContentRankScore } from '@/hooks/computeContentRanking'
 import { updateCommentReplyCountAfterChange } from '@/hooks/updateCommentReplyCount'
 import { up as recountContentCounters } from '@/migrations/20261208_120000_recount_content_counters'
+import type { Comment } from '@/payload-types'
 import { createMongoSecurityFixture } from './mongo/utils'
 
 vi.mock('@/utilities/sendAuthEmail', () => ({ sendAuthEmail: vi.fn() }))
@@ -102,15 +103,50 @@ describe('Persisted content counters', () => {
 
   it('atomically retains overlapping replies against the persisted parent rather than updating a string-ID shadow', async () => {
     const parent = new ObjectId()
-    await payload.db.collections.comments.collection.insertOne({ _id: parent, replyCount: 0 })
+    const comments = payload.db.collections.comments.collection
+    await comments.insertOne({ _id: parent, replyCount: 0 })
     const req = await createLocalReq({}, payload)
-    await Promise.all(['first', 'second'].map((id) => updateCommentReplyCountAfterChange(
-      Object.assign(mock<Parameters<CollectionAfterChangeHook>[0]>(), {
-        req, operation: 'create', doc: { id, replyComment: parent.toHexString() },
-      }),
-    )))
-    const stored = await payload.db.collections.comments.collection.findOne({ _id: parent })
+    await Promise.all([new ObjectId(), new ObjectId()].map(async (id) => {
+      await comments.insertOne({ _id: id, replyComment: parent })
+      await updateCommentReplyCountAfterChange(
+        Object.assign(mock<Parameters<CollectionAfterChangeHook<Comment>>[0]>(), {
+          req, operation: 'create', data: { replyComment: parent.toHexString() },
+          doc: { id: id.toHexString() }, previousDoc: {},
+        }),
+      )
+    }))
+    const stored = await comments.findOne({ _id: parent })
     expect(stored?.replyCount).toBe(2)
-    expect(await payload.db.collections.comments.collection.countDocuments({})).toBe(1)
+    expect(await comments.countDocuments({})).toBe(3)
+  })
+
+  it('keeps the reply count right when replies are saved and deleted with a partial selection', async () => {
+    const owner = new ObjectId()
+    const company = new ObjectId()
+    const parent = new ObjectId()
+    const reply = new ObjectId()
+    const comments = payload.db.collections.comments.collection
+    await payload.db.collections.companies.collection.insertOne({
+      _id: company, name: 'Replying company', createdBy: owner, _status: 'published',
+    })
+    const comment = {
+      content: 'Fixture comment', company, createdBy: owner,
+      replyPost: { relationTo: 'companies', value: company },
+    }
+    await comments.insertMany([
+      { ...comment, _id: parent, replyCount: 1 },
+      { ...comment, _id: reply, replyComment: parent },
+    ])
+    const update = () => payload.update({
+      collection: 'comments', id: reply.toHexString(), data: { content: 'Edited reply' },
+      select: { content: true },
+    })
+    await update()
+    await update()
+    expect((await comments.findOne({ _id: parent }))?.replyCount).toBe(1)
+    await payload.delete({
+      collection: 'comments', id: reply.toHexString(), select: { replyComment: false },
+    })
+    expect((await comments.findOne({ _id: parent }))?.replyCount).toBe(0)
   })
 })

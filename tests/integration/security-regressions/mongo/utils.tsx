@@ -115,6 +115,21 @@ export const synchronizeMongoWrites = (
   }
 }
 
+/** Fails the write that would complete an order, as a crash or a lost connection would. */
+export const interruptOrderCompletion = (
+  payload: Awaited<ReturnType<typeof getPayloadAuth>>,
+  message: string,
+) => {
+  const update = payload.db.updateOne.bind(payload.db)
+  const spy = vi.spyOn(payload.db, 'updateOne').mockImplementation(async (args) => {
+    if (args.collection === 'orders' && args.data.status === 'completed') {
+      throw new Error(message)
+    }
+    return update(args)
+  })
+  return () => spy.mockRestore()
+}
+
 export const createPersistedFulfillmentSchema = () => {
   const product = new graphQL.GraphQLObjectType({
     name: 'Product',

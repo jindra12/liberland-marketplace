@@ -3,6 +3,7 @@ import { MaxBufferError } from 'get-stream'
 import { createLocalReq, getPayload, type PayloadRequest } from 'payload'
 import sharp, { type Metadata } from 'sharp'
 
+import { runPublicTransfer } from '@/security/concurrency/utils'
 import { PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
 import { fetchPublicResource } from '@/security/utils'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -79,12 +80,10 @@ const readImageType = async (data: Buffer): Promise<McpMediaImageType> => {
   return imageType
 }
 
-export const uploadMediaForMcp = async (
-  authorization: string | undefined,
+const storeUpload = async (
+  req: PayloadRequest,
   input: McpUploadMediaInput,
 ): Promise<McpUploadedMedia> => {
-  // Authenticate before any download so anonymous callers cannot make the backend fetch URLs.
-  const req = await getUploadRequest(authorization)
   const source = await readUploadSource(input)
   const imageType = await readImageType(source.data)
   const media = await req.payload.create({
@@ -110,4 +109,14 @@ export const uploadMediaForMcp = async (
     height: media.height ?? null,
     alt: media.alt ?? null,
   }
+}
+
+export const uploadMediaForMcp = async (
+  authorization: string | undefined,
+  input: McpUploadMediaInput,
+): Promise<McpUploadedMedia> => {
+  // Authenticate before any download so anonymous callers cannot make the backend fetch URLs.
+  const req = await getUploadRequest(authorization)
+  // The turn lasts until the image is stored, because its bytes stay in memory until then.
+  return runPublicTransfer(String(req.user?.id), () => storeUpload(req, input))
 }

@@ -1,7 +1,12 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
-import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
-import type { Comment, User } from '@/payload-types'
+import {
+  beforeValidateTraverseFields,
+  type CollectionBeforeChangeHook,
+  type PayloadRequest,
+} from 'payload'
+import type { Comment, Product, User } from '@/payload-types'
+import { collectDocumentChanges } from '@/utilities/notificationDiff'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
   nodemailerAdapter: async () => () => ({
@@ -75,6 +80,26 @@ describe('Configured collection access boundaries', () => {
     },
   )
 
+  it.each([
+    { caller: 'an anonymous caller', role: null, allowed: false },
+    { caller: 'a regular user', role: ['user' as const], allowed: false },
+    { caller: 'an administrator', role: ['admin' as const], allowed: true },
+  ])('lets $caller create user records directly: $allowed', async (fixture) => {
+    const collection = config.collections.find((entry) => entry.slug === 'users')
+    if (!collection?.access?.create) {
+      throw new Error('Missing configured users create access policy')
+    }
+    const req = mockDeep<PayloadRequest>()
+    req.user = fixture.role
+      ? mock<User & { collection: 'users' }>({
+          id: 'caller',
+          role: fixture.role,
+          collection: 'users',
+        })
+      : null
+    expect(await collection.access.create({ req })).toBe(fixture.allowed)
+  })
+
   it.each(['orders', 'carts'])(
     'anonymous callers cannot list %s without a guest capability',
     async (slug) => {
@@ -134,6 +159,102 @@ describe('Configured collection access boundaries', () => {
       collection: 'users',
     })
     expect(await run({ req })).toBe(false)
+  })
+
+  it.each(['posts', 'comments'])(
+    'lets a company owner remove %s by others, including the news bot, but edit only their own',
+    async (slug) => {
+      const access = config.collections.find((entry) => entry.slug === slug)?.access
+      const askAs = async (operation: 'delete' | 'update', role: 'admin' | 'user') => {
+        const req = mockDeep<PayloadRequest>()
+        req.user = mock<User & { collection: 'users' }>({
+          id: 'company-owner',
+          role: [role],
+          collection: 'users',
+        })
+        return access?.[operation]?.({ req })
+      }
+      const written = { createdBy: { equals: 'company-owner' } }
+      expect(await askAs('update', 'user')).toEqual(written)
+      expect(await askAs('delete', 'user')).toEqual({
+        or: [written, { 'company.createdBy': { equals: 'company-owner' } }],
+      })
+      expect(await askAs('update', 'admin')).toBe(true)
+      expect(await askAs('delete', 'admin')).toBe(true)
+    },
+  )
+
+  it('starts a new comment at zero replies whatever the author submits', async () => {
+    const collection = config.collections.find((entry) => entry.slug === 'comments')
+    if (!collection) {
+      throw new Error('Missing configured comments collection')
+    }
+    const req = mockDeep<PayloadRequest>()
+    req.context = {}
+    req.user = mock<User & { collection: 'users' }>({
+      id: 'author',
+      role: ['user'],
+      collection: 'users',
+    })
+    const data: Partial<Comment> = { content: 'Fixture comment', replyCount: 12 }
+    await beforeValidateTraverseFields({
+      collection,
+      context: req.context,
+      data,
+      doc: {},
+      fields: collection.fields,
+      global: null,
+      operation: 'create',
+      overrideAccess: false,
+      parentIndexPath: '',
+      parentPath: '',
+      parentSchemaPath: 'comments',
+      req,
+      siblingData: data,
+      siblingDoc: {},
+    })
+    expect(data.replyCount).toBe(0)
+  })
+
+  it('reports a listing change to subscribers only through fields that every visitor can read', () => {
+    const fields = config.collections.find((entry) => entry.slug === 'products')?.fields ?? []
+    const listing = (version: string): Product =>
+      Object.assign(mock<Product>(), {
+        name: `Cabin ${version}`,
+        startsAt: `2026-03-0${version}T10:00:00.000Z`,
+        calendarImports: [{ id: 'row', label: 'Site', url: `https://calendar.example/${version}` }],
+        publicationNotifiedAt: `2026-03-0${version}T10:00:00.000Z`,
+        valueWithoutField: version,
+      })
+    const changes = collectDocumentChanges({
+      fields,
+      nextDoc: { ...listing('2') },
+      previousDoc: { ...listing('1') },
+    })
+    expect(changes.map(({ label, path }) => ({ label, path }))).toEqual([
+      { label: 'Name', path: 'name' },
+      { label: 'Starts', path: 'startsAt' },
+    ])
+  })
+
+  it('keeps every field with a read rule of its own out of subscriber mails', () => {
+    const targets = ['companies', 'identities', 'jobs', 'products', 'startups']
+    const restricted = config.collections
+      .filter(({ slug }) => targets.includes(slug))
+      .flatMap(({ fields, flattenedFields }) =>
+        flattenedFields
+          .filter((field) => 'access' in field && field.access?.read)
+          .map(({ name }) => ({ fields, name })),
+      )
+    expect(restricted.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['calendarImports', 'paymentWebhookUrl']),
+    )
+    restricted.forEach(({ fields, name }) => {
+      const document = (value: string) => Object.assign({ ...mock<Product>() }, { [name]: value })
+      expect(
+        collectDocumentChanges({ fields, nextDoc: document('new'), previousDoc: document('old') }),
+      ).toEqual([])
+    })
   })
 
   it('derives entity-comment lookup fields from the submitted relationship', async () => {

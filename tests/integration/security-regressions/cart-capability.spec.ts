@@ -129,6 +129,27 @@ describe('Secret-authorized GraphQL cart lifecycle', () => {
     expect((await deleteCart(cart.id, cart.secret!)).data?.deleteCart?.id).toBe(cart.id)
   })
 
+  it('stores neither a chosen secret nor another customer on a cart', async () => {
+    const owner = await registerMongoOAuthGrant(payload)
+    const created = await request(
+      `mutation CreateCart($data: mutationCartInput!) { createCart(data: $data) { ${selection} } }`,
+      { data: { customer: owner.userId, items: [], secret: 'chosen-by-the-caller' } },
+    )
+    expect(created.errors).toBeUndefined()
+    const { id, secret } = created.data!.createCart!
+    expect(secret).toBeTruthy()
+    expect(secret).not.toBe('chosen-by-the-caller')
+    await request(
+      `mutation UpdateCart($id: String!, $data: mutationCartUpdateInput!) {
+        updateCart(id: $id, data: $data) { id }
+      }`,
+      { id, data: { customer: owner.userId } },
+      secret!,
+    )
+    const stored = await payload.findByID({ collection: 'carts', id, depth: 0 })
+    expect(stored.customer).toBeFalsy()
+  })
+
   it.each(['', 'incorrect-secret'])(
     'rejects read, update and delete with capability "%s"',
     async (secret) => {

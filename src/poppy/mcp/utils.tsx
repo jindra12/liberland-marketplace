@@ -10,14 +10,37 @@ import { createBackendMcpServer } from '@/mcp/server'
 import { withMcpAccountRequest } from '@/mcp/graphql'
 import { findPoppyAccount } from '../accounts/utils'
 import {
+  ACCOUNT_CHANGE_REFUSAL,
   ACCOUNT_READ_TOOLS,
   ACCOUNT_WRITE_TOOLS,
   ENTITY_READ_TOOLS,
   ENTITY_WRITE_TOOLS,
+  OWNERSHIP_TOOLS,
+  PAYOUT_FIELDS,
+  POPPY_ALL_WRITE_SCOPES,
+  POPPY_TOOLS,
+  PROFILE_FIELDS,
   PUBLIC_MCP_ENTITIES,
   PUBLIC_MCP_TOOLS,
+  PUBLIC_RECORDS_NOTE,
 } from '../constants'
 
+const getChangedFields = (args: Readonly<Record<string, unknown>>): string[] =>
+  typeof args.data === 'object' && args.data !== null ? Object.keys(args.data) : []
+
+const changesAccounts = (name: string, args: Readonly<Record<string, unknown>>): boolean =>
+  ENTITY_WRITE_TOOLS.has(name) && args.entity === 'users'
+
+const isOwnProfileUpdate = (
+  name: string,
+  args: Readonly<Record<string, unknown>>,
+  accountId?: string,
+): boolean =>
+  name === 'update_entity' &&
+  args.id === accountId &&
+  getChangedFields(args).every((field) => PROFILE_FIELDS.includes(field))
+
+/** Names the scope a call needs. Several scopes are separated by spaces and are all needed. */
 export const requiredPoppyScope = (
   name: string,
   args: Readonly<Record<string, unknown>>,
@@ -35,11 +58,20 @@ export const requiredPoppyScope = (
   if (ACCOUNT_READ_TOOLS.has(name)) {
     return 'account:read'
   }
+  if (OWNERSHIP_TOOLS.has(name)) {
+    return POPPY_ALL_WRITE_SCOPES
+  }
   if (
     ENTITY_WRITE_TOOLS.has(name) &&
     !(typeof args.entity === 'string' && PUBLIC_MCP_ENTITIES.has(args.entity))
   ) {
     return 'account:write'
+  }
+  if (
+    ENTITY_WRITE_TOOLS.has(name) &&
+    getChangedFields(args).some((field) => PAYOUT_FIELDS.has(field))
+  ) {
+    return POPPY_ALL_WRITE_SCOPES
   }
   return ACCOUNT_WRITE_TOOLS.has(name) ? 'account:write' : 'marketplace:write'
 }
@@ -59,7 +91,9 @@ const withBackendClient = async <T,>(run: (client: Client) => Promise<T>): Promi
 }
 
 export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
-  const tools = await withBackendClient(async (client) => (await client.listTools()).tools)
+  const tools = await withBackendClient(async (client) =>
+    (await client.listTools()).tools.filter((tool) => POPPY_TOOLS.has(tool.name)),
+  )
   return {
     description:
       'Existing Nswap MCP tools with explicit consent, Poppy scopes and unchanged Payload account permissions.',
@@ -82,9 +116,18 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
           : { ...tool },
       ),
     call: async (name, args, call: ApiCall) => {
+      if (!POPPY_TOOLS.has(name)) {
+        return { isError: true, text: `${name} is not available here. Call tools/list for the tools that are.` }
+      }
       const scope = requiredPoppyScope(name, args)
-      if (scope && (!call.accountId || !call.scopes.includes(scope))) {
+      if (
+        scope &&
+        (!call.accountId || !scope.split(' ').every((entry) => call.scopes.includes(entry)))
+      ) {
         return ToolResults.insufficientScope(scope)
+      }
+      if (changesAccounts(name, args) && !isOwnProfileUpdate(name, args, call.accountId)) {
+        return { isError: true, text: ACCOUNT_CHANGE_REFUSAL }
       }
       if (scope?.endsWith(':write') && args.confirmation !== true) {
         return {
@@ -92,11 +135,15 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
           text: 'Obtain explicit user confirmation and send confirmation: true before this change.',
         }
       }
-      const execute = async () => {
+      const execute = async (note?: string) => {
         const result = await withBackendClient((client) =>
           client.callTool({ name, arguments: { ...args } }),
         )
-        return { text: JSON.stringify(result.content), isError: Boolean(result.isError) }
+        const content = Array.isArray(result.content) ? result.content : []
+        return {
+          text: JSON.stringify(note ? [...content, { type: 'text', text: note }] : content),
+          isError: Boolean(result.isError),
+        }
       }
       if (!call.accountId) {
         return execute()
@@ -105,8 +152,12 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
       if (!user) {
         return { isError: true, text: 'This account is not permitted to access the marketplace.' }
       }
+      // A public read shows what any visitor sees, unless the account also shared its private records.
+      if (!scope && !call.scopes.includes('account:read')) {
+        return execute(ENTITY_READ_TOOLS.has(name) ? PUBLIC_RECORDS_NOTE : undefined)
+      }
       const request = await createLocalReq({ user: { ...user, collection: 'users' } }, payload)
-      return withMcpAccountRequest(request, execute)
+      return withMcpAccountRequest(request, () => execute())
     },
   }
 }

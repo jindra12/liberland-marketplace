@@ -60,7 +60,7 @@ export const fromPoppyResponse = (response: CompanyResponse): Response => {
 }
 
 export const handlePoppyRequest = async (request: Request): Promise<Response> => {
-  const limited = await limitBackendRequest(request)
+  const limited = await limitBackendRequest(request, 'poppy')
   if (limited) {
     return limited
   }
@@ -96,7 +96,7 @@ export const handlePoppyOAuth = async (request: Request): Promise<Response> => {
       legacyUrl.search = new URL(request.url).search
       return payloadAuth.betterAuth.handler(new Request(legacyUrl, request))
     }
-    const limited = await limitBackendRequest(request)
+    const limited = await limitBackendRequest(request, 'poppy')
     if (limited) {
       return limited
     }

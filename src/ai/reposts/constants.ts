@@ -202,3 +202,22 @@ export const AI_REPOST_SOCIAL_DOMAINS = [
   'zdnet.com',
   'quartz.com',
 ]
+
+/** Listed sites where anyone can post under any name, so a page there does not show who published it. */
+export const AI_REPOST_OPEN_PLATFORM_DOMAINS = [
+  'bsky.app',
+  'facebook.com',
+  'instagram.com',
+  'linkedin.com',
+  'mastodon.social',
+  'medium.com',
+  'news.ycombinator.com',
+  'reddit.com',
+  'slashdot.org',
+  'threads.net',
+  'tiktok.com',
+  'tumblr.com',
+  'vimeo.com',
+  'x.com',
+  'youtube.com',
+]

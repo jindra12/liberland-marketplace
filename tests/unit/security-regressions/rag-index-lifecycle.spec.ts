@@ -7,7 +7,12 @@ import { invalidateRagIndex, searchRag } from '@/ai/rag/service'
 import { RAG_INDEX_TTL_MS } from '@/ai/rag/constants'
 
 vi.mock('@/security/utils', () => ({ consumeRagQuota: vi.fn() }))
-vi.mock('@llamaindex/openai', () => ({ OpenAI: vi.fn(), OpenAIEmbedding: vi.fn() }))
+vi.mock('@llamaindex/openai', () => ({
+  OpenAI: class {
+    metadata = { contextWindow: 128_000 }
+  },
+  OpenAIEmbedding: vi.fn(),
+}))
 vi.mock('payload', async (importOriginal) => ({
   ...(await importOriginal<typeof import('payload')>()),
   createLocalReq: vi.fn(),
@@ -47,7 +52,7 @@ describe('RAG index lifecycle', () => {
     req.user = null
     vi.mocked(createLocalReq).mockResolvedValue(req)
     const companies = Array.from({ length: 1001 }, (_, index) =>
-      mock<Company>({ id: `company-${index}`, name: `Company ${index}` }),
+      mock<Company>({ id: `company-${index}`, name: `Company ${index}`, description: 'Fixture' }),
     )
     req.payload.find.mockImplementation(async (options) =>
       Object.assign(mock<PaginatedDocs<Company>>(), {
@@ -91,6 +96,9 @@ describe('RAG index lifecycle', () => {
     await expect(searchRag(req, { query: 'initial query' })).resolves.toMatchObject({
       answer: 'Previously indexed answer',
     })
+    expect(index.asQueryEngine).toHaveBeenCalledWith(
+      expect.objectContaining({ responseSynthesizer: expect.anything() }),
+    )
     vi.setSystemTime(Date.now() + RAG_INDEX_TTL_MS + 1)
     await expect(searchRag(req, { query: 'query during outage' })).resolves.toMatchObject({
       answer: 'Previously indexed answer',

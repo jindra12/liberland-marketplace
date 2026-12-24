@@ -49,7 +49,7 @@ describe('Standalone MongoDB commerce', () => {
     })
     await payload.db.collections.orders.collection.insertOne({
       _id: orderID,
-      customer: userID,
+      customer: new ObjectId(),
       status: 'processing',
       items: [{ product: productID, quantity: 3 }],
     })

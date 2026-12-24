@@ -7,7 +7,7 @@ import type {
   Payload,
   PayloadRequest,
 } from 'payload'
-import type { Company, OauthAccessToken, User } from '@/payload-types'
+import type { Company, OauthAccessToken, OauthApplication, User } from '@/payload-types'
 import { requireOwnCompany } from '@/hooks/requireOwnCompany'
 import { addOIDCTokenStrategy } from '@/plugins/oidcTokenStrategy'
 import { MARKETPLACE_ACCESS_SCOPE } from '@/security/constants'
@@ -58,6 +58,47 @@ describe('Authorization boundaries', () => {
   )
 
   it.each([
+    { slug: 'posts', company: 'sold-company', allowed: false },
+    { slug: 'comments', company: 'sold-company', allowed: false },
+    { slug: 'posts', company: 'own-company', allowed: true },
+    { slug: 'startups', company: 'sold-company', allowed: true },
+  ])(
+    'after a transfer the author can save $slug under $company: $allowed',
+    async ({ slug, company, allowed }) => {
+      const req = mockDeep<PayloadRequest>()
+      req.user = mock<User & { collection: 'users' }>({
+        id: 'former-owner',
+        role: ['user'],
+        bot: false,
+        collection: 'users',
+      })
+      req.payload.find.mockImplementation(async (options) =>
+        mock<PaginatedDocs<Company>>({
+          docs: [],
+          totalDocs: options.where?.and?.some(
+            (clause) => !Array.isArray(clause.id) && clause.id?.equals === 'own-company',
+          )
+            ? 1
+            : 0,
+        }),
+      )
+      const data = { company, content: 'New wording' }
+      const save = requireOwnCompany(
+        Object.assign(mock<Parameters<CollectionBeforeChangeHook>[0]>(), {
+          collection: { slug },
+          req,
+          operation: 'update',
+          data,
+          originalDoc: { company: 'sold-company', createdBy: 'former-owner' },
+        }),
+      )
+      await (allowed
+        ? expect(save).resolves.toBe(data)
+        : expect(save).rejects.toMatchObject({ status: 403 }))
+    },
+  )
+
+  it.each([
     {
       label: 'banned account',
       banned: true,
@@ -93,18 +134,40 @@ describe('Authorization boundaries', () => {
       expiresAt: 'not-a-date',
       accepted: false,
     },
+    {
+      label: 'disabled application',
+      banned: false,
+      scopes: [MARKETPLACE_ACCESS_SCOPE],
+      expiresAt: '2099-01-01T00:00:00Z',
+      application: { disabled: true },
+      accepted: false,
+    },
+    {
+      label: 'deleted application',
+      banned: false,
+      scopes: [MARKETPLACE_ACCESS_SCOPE],
+      expiresAt: '2099-01-01T00:00:00Z',
+      application: null,
+      accepted: false,
+    },
   ])('enforces delegation scope, status and expiry for $label', async (scenario) => {
     const payload = mockDeep<Payload>()
-    payload.find.mockResolvedValue(
-      mock<PaginatedDocs<OauthAccessToken>>({
-        docs: [
-          mock<OauthAccessToken>({
-            user: 'mallory',
-            accessTokenExpiresAt: scenario.expiresAt,
-            scopes: scenario.scopes.join(' '),
+    const application = 'application' in scenario ? scenario.application : { disabled: false }
+    payload.find.mockImplementation(async (options) =>
+      options.collection === 'oauthApplications'
+        ? Object.assign(mock<PaginatedDocs<OauthApplication>>(), {
+            docs: application ? [mock<OauthApplication>(application)] : [],
+          })
+        : mock<PaginatedDocs<OauthAccessToken>>({
+            docs: [
+              mock<OauthAccessToken>({
+                user: 'mallory',
+                client: 'fixture-client',
+                accessTokenExpiresAt: scenario.expiresAt,
+                scopes: scenario.scopes.join(' '),
+              }),
+            ],
           }),
-        ],
-      }),
     )
     payload.findByID.mockResolvedValue(
       mock<User>({ id: 'mallory', role: ['user'], banned: scenario.banned }),
@@ -122,5 +185,11 @@ describe('Authorization boundaries', () => {
       isGraphQL: false,
     })
     expect(result).toMatchObject({ user: scenario.accepted ? { id: 'mallory' } : null })
+    if (scenario.accepted) {
+      // Related documents such as accounts and sessions stay out of the authenticated user.
+      expect(payload.findByID).toHaveBeenCalledWith(
+        expect.objectContaining({ collection: 'users', id: 'mallory', depth: 0, joins: false }),
+      )
+    }
   })
 })

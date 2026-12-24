@@ -48,6 +48,8 @@ export const paymentWebhookFields: Field[] = [
     type: 'text',
     maxLength: 100,
     access: { read: readIntegration },
+    // A copy can belong to somebody else, who sets up their own webhook.
+    disableDuplicate: true,
     validate: (value: string | null | undefined) =>
       !value ||
       paymentWebhookUrlSchema.safeParse(value).success ||
@@ -62,6 +64,7 @@ export const paymentWebhookFields: Field[] = [
     type: 'text',
     hidden: true,
     access: { read: () => false, create: () => false, update: () => false },
+    disableDuplicate: true,
     admin: {
       readOnly: true,
       description:
@@ -70,7 +73,11 @@ export const paymentWebhookFields: Field[] = [
   },
 ]
 
-export const preserveLegacyPaymentSecret: CollectionBeforeChangeHook = ({ data, originalDoc }) => ({
+export const preserveLegacyPaymentSecret: CollectionBeforeChangeHook = ({
+  data,
+  operation,
+  originalDoc,
+}) => ({
   ...data,
-  paymentWebhookSecret: originalDoc?.paymentWebhookSecret,
+  paymentWebhookSecret: operation === 'update' ? originalDoc?.paymentWebhookSecret : undefined,
 })

@@ -1,4 +1,5 @@
-import type { Post, ArchiveBlock as ArchiveBlockProps } from '@/payload-types'
+import type { ArchiveBlock as ArchiveBlockProps } from '@/payload-types'
+import type { CardPostData } from '@/components/Card'
 
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
@@ -6,6 +7,7 @@ import React from 'react'
 import RichText from '@/components/RichText'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
+import { ARCHIVE_MAX_POSTS } from './constants'
 
 export const ArchiveBlock: React.FC<
   ArchiveBlockProps & {
@@ -14,9 +16,9 @@ export const ArchiveBlock: React.FC<
 > = async (props) => {
   const { id, categories, introContent, limit: limitFromProps, populateBy, selectedDocs } = props
 
-  const limit = limitFromProps || 3
+  const limit = Math.min(limitFromProps || 3, ARCHIVE_MAX_POSTS)
 
-  let posts: Post[] = []
+  let posts: CardPostData[] = []
 
   if (populateBy === 'collection') {
     const payload = await getPayload({ config: configPromise })
@@ -30,6 +32,15 @@ export const ArchiveBlock: React.FC<
       collection: 'posts',
       depth: 1,
       limit,
+      // The block shows every visitor the same published posts.
+      overrideAccess: false,
+      pagination: false,
+      select: {
+        title: true,
+        slug: true,
+        categories: true,
+        meta: true,
+      },
       ...(flattenedCategories && flattenedCategories.length > 0
         ? {
             where: {
@@ -41,14 +52,10 @@ export const ArchiveBlock: React.FC<
         : {}),
     })
 
-    posts = fetchedPosts.docs as unknown as Post[]
+    posts = fetchedPosts.docs
   } else {
     if (selectedDocs?.length) {
-      const filteredSelectedPosts = selectedDocs.map((post) => {
-        if (typeof post.value === 'object') return post.value
-      }) as Post[]
-
-      posts = filteredSelectedPosts
+      posts = selectedDocs.flatMap((post) => (typeof post.value === 'object' ? [post.value] : []))
     }
   }
 

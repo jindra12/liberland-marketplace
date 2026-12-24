@@ -69,7 +69,12 @@ export const updateAtomically = async <T extends AtomicCollection>(args: {
       if ('inventory' in data && 'inventory' in current) {
         conditions.push(matchCurrentValue('inventory', current.inventory))
       }
-      if (args.collection === 'orders' && 'paymentProofs' in data && 'status' in current) {
+      // A status change or a new payment proof is only valid for the status it was decided on.
+      if (
+        args.collection === 'orders' &&
+        ('paymentProofs' in data || 'status' in data) &&
+        'status' in current
+      ) {
         conditions.push(matchCurrentValue('status', current.status))
       }
       const updated: DataFromCollectionSlug<T> | null = await write({

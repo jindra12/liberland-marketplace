@@ -1,6 +1,8 @@
 import type { GraphQLInputType, GraphQLOutputType } from 'graphql'
 import type { GraphQLExtension, PayloadRequest } from 'payload'
 
+import { isAdminUser } from '@/access/admin'
+
 type ExistingGraphQLArgument = {
   name: string
   type: GraphQLInputType
@@ -104,14 +106,11 @@ const findUserByEmail = async ({
     limit: 1,
     overrideAccess: false,
     req,
-    where: {
-      email: {
-        equals: email,
-      },
-    },
+    // Only administrators may filter accounts by email; everyone else can only match their own.
+    where: isAdminUser(req.user) ? { email: { equals: email } } : { id: { equals: req.user?.id } },
   })
 
-  return (users.docs[0] as UserDocument | undefined) ?? null
+  return users.docs.find((user) => user.email === email) ?? null
 }
 
 export const userGraphQLQueries: GraphQLExtension = (graphQL, context) => {

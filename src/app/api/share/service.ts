@@ -1,11 +1,15 @@
 import config from '@payload-config'
 import type { Payload, PayloadRequest } from 'payload'
-import { getPayload } from 'payload'
+import { APIError, getPayload } from 'payload'
 
 import { toStringID } from '@/utilities/toStringID'
 import { resolveSafeURL } from './security'
 import { fetchPublicResource } from '@/security/utils'
-import { PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
+import { PUBLIC_IMAGE_MAX_BYTES, SHARED_LINKS_PER_HOUR } from '@/security/constants'
+import { runPublicTransfer } from '@/security/concurrency/utils'
+import { createActionQuota } from '@/security/quota/utils'
+import { buildMediaFilename } from '@/mcp/utils'
+import { readMediaImage } from '@/media/utils'
 import {
   ShareApiError,
   extractShareMetadataFromHTML,
@@ -36,25 +40,11 @@ export type ShareRepostResult = {
   source: ShareSource
 }
 
-const getFileExtension = (mimeType: string): string => {
-  if (mimeType.includes('png')) return 'png'
-  if (mimeType.includes('webp')) return 'webp'
-  if (mimeType.includes('gif')) return 'gif'
-  if (mimeType.includes('avif')) return 'avif'
-  if (mimeType.includes('svg')) return 'svg'
-  return 'jpg'
-}
-
-const getImageFileName = (imageURL: string, mimeType: string): string => {
-  const pathname = new URL(imageURL).pathname
-  const lastSegment = pathname.split('/').pop() || 'share-image'
-
-  if (lastSegment.includes('.')) {
-    return lastSegment
-  }
-
-  return `${lastSegment}.${getFileExtension(mimeType)}`
-}
+export const consumeShareQuota = createActionQuota({
+  action: 'share-repost',
+  durationSeconds: 3600,
+  points: SHARED_LINKS_PER_HOUR,
+})
 
 const createSharedImage = async ({
   imageURL,
@@ -81,18 +71,17 @@ const createSharedImage = async ({
     return null
   }
 
-  const mimeType = resource.response.headers.get('content-type')?.split(';')[0] || 'image/jpeg'
+  const image = await readMediaImage(Buffer.from(resource.bytes))
 
-  if (!mimeType.startsWith('image/')) {
+  if (!image) {
     return null
   }
 
-  const fileBuffer = Buffer.from(resource.bytes)
   const file = {
-    data: fileBuffer,
-    mimetype: mimeType,
-    name: getImageFileName(imageURL, mimeType),
-    size: fileBuffer.byteLength,
+    data: image.data,
+    mimetype: image.mimeType,
+    name: buildMediaFilename(targetURL.pathname, image.extension),
+    size: image.data.byteLength,
   }
 
   const media = await payload.create({
@@ -110,7 +99,7 @@ const createSharedImage = async ({
   return toStringID(media.id)
 }
 
-export const createShareRepost = async ({
+const publishShareRepost = async ({
   description,
   link,
   companyId,
@@ -210,6 +199,12 @@ export const createShareRepost = async ({
   }
 }
 
+/** The turn lasts until the repost is stored, because the page and its image stay in memory until then. */
+export const createShareRepost = (
+  args: Parameters<typeof publishShareRepost>[0],
+): Promise<ShareRepostResult> =>
+  runPublicTransfer(String(args.user.id), () => publishShareRepost(args))
+
 export const handleShareRequest = async (request: Request): Promise<Response> => {
   const payload = await getPayload({ config })
   const auth = await payload.auth({ headers: request.headers })
@@ -229,6 +224,7 @@ export const handleShareRequest = async (request: Request): Promise<Response> =>
   }
 
   try {
+    await consumeShareQuota({ headers: request.headers, user })
     const result = await createShareRepost({
       companyId,
       description,
@@ -241,6 +237,13 @@ export const handleShareRequest = async (request: Request): Promise<Response> =>
   } catch (error) {
     if (error instanceof ShareApiError) {
       return Response.json({ error: error.message }, { status: error.status })
+    }
+    if (error instanceof APIError && error.status === 429) {
+      const retryAfter = Number(error.data?.retryAfter)
+      return Response.json(
+        { error: error.message, retryAfter },
+        { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+      )
     }
 
     const message = error instanceof Error ? error.message : 'Failed to create a repost.'

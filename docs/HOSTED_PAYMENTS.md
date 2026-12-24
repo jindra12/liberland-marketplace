@@ -145,6 +145,8 @@ override it. The return visit is not proof of payment; use the verified webhook 
 Successful verified settlement produces a `payment.completed` JSON event with:
 
 - `version`, `id`, `type`, `createdAt`, `serverUrl`, `sessionId`, `companyId`, `productId`.
+- `session`: `createdAt`, `expiresAt` and `confirmedAfterExpiry`. The price was fixed at `createdAt`.
+  See [Payments confirmed after expiry](#payments-confirmed-after-expiry).
 - `kind` (`donation` or `product`), `quantity`, `externalReference`, `requestedAmountUsdCents`.
 - `settlement`: receiver, chainId, tokenAddress, tokenSymbol, amount and decimals.
   `amount` is a decimal string of integer token units (10 USDC = `"10000000"`).
@@ -170,3 +172,16 @@ our signature and independently inspect destination transactions, but cannot ver
 HMAC without the operator's secret. Do not disclose that secret or treat a browser success
 callback as proof of payment. Webhook destinations must be public HTTPS URLs; redirects are
 disabled and DNS-safe fetching blocks private/internal destinations at connection time.
+
+### Payments confirmed after expiry
+
+A payment that settles after `session.expiresAt` is recorded and delivered like any other, with
+`session.confirmedAfterExpiry: true`, because the money has already reached your wallet. The
+price may have changed since then, or the product may no longer be for sale. Don't fulfill such an
+event automatically and don't ignore it: compare the price and availability, then fulfill the
+order or refund the buyer.
+
+The flag compares `expiresAt` with the time the confirmation reached this backend. A buyer can
+have paid in time while the confirmation was delayed. The block time of the destination
+transaction in `thirdweb.transactions` shows when the payment was made. Payments for cart orders
+are not affected: they always apply to the order they were made for.

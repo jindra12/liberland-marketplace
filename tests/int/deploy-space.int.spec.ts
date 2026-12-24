@@ -537,6 +537,7 @@ exit 0
         NGINX_SITES_AVAILABLE_DIR: nginxSitesAvailableDir,
         NGINX_SITES_ENABLED_DIR: nginxSitesEnabledDir,
         DOCKER_INFO_FAIL: '1',
+        INITIAL_ADMIN_EMAIL: 'operator@example.test',
         INSTALL_ROOT: installRoot,
         PATH: `${stubBinDir}:${process.env.PATH || ''}`,
         REPO_URL: bareRepoDir,
@@ -574,6 +575,7 @@ exit 0
       expect(readFileSync(dockerfile, 'utf8')).toContain('RUN corepack enable && corepack prepare pnpm@10.30.1 --activate')
       expect(readFileSync(runtimeEnv, 'utf8')).toContain('OIDC_REDIRECT_URLS="https://')
       expect(readFileSync(runtimeEnv, 'utf8')).toContain('/auth/callback"')
+      expect(readFileSync(runtimeEnv, 'utf8')).toContain('INITIAL_ADMIN_EMAIL="operator@example.test"')
       expect(readFileSync(composeFile, 'utf8')).toContain('127.0.0.1:3001:3001')
       expect(readFileSync(composeFile, 'utf8')).not.toContain('caddy:')
       expect(readFileSync(composeFile, 'utf8')).toContain('image: mongo:8.0.19')
@@ -645,6 +647,7 @@ exit 0
         DEPLOY_SPACE_TEST_PORT: String(appPort),
         DEPLOY_SPACE_SCRIPT_TEXT: deployScriptText,
         CLEAN_SOURCE_AFTER_DEPLOY: 'false',
+        INITIAL_ADMIN_EMAIL: 'operator@example.test',
         INSTALL_ROOT: path.join(fixtureRoot, 'install-skip-apt'),
         NGINX_SITES_AVAILABLE_DIR: nginxSitesAvailableDir,
         NGINX_SITES_ENABLED_DIR: nginxSitesEnabledDir,

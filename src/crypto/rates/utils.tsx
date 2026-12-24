@@ -6,6 +6,7 @@ import {
   RATE_OBSERVATION_INTERVAL_MS,
   RATE_OBSERVATION_MAX_AGE_MS,
   RATE_OBSERVATION_MAX_GAP_MS,
+  RATE_OBSERVATION_MIN_SAMPLES,
   RATE_OBSERVATION_WINDOW_MS,
 } from './constants'
 
@@ -56,7 +57,12 @@ export const observePoolRate = (rate: ChainPoolRate, previous: ChainPoolRate[]) 
     last &&
     Math.abs(rate.stablePerNative / last.stablePerNative - 1) > RATE_MAX_DEVIATION
   ) {
-    return { observations: history, rate: null }
+    // An established price outlasts a spike. Before that every sample has to agree with the previous
+    // one, so a different price starts the full observation window again.
+    const established =
+      history.length >= RATE_OBSERVATION_MIN_SAMPLES &&
+      last.fetchedAt - history[0].fetchedAt >= RATE_OBSERVATION_WINDOW_MS
+    return { observations: established ? history : [rate], rate: null }
   }
   // Do not let request volume create the appearance of a time-spanning history.
   const observations =
@@ -67,7 +73,7 @@ export const observePoolRate = (rate: ChainPoolRate, previous: ChainPoolRate[]) 
   const ready =
     first &&
     rate.fetchedAt - first.fetchedAt >= RATE_OBSERVATION_WINDOW_MS &&
-    observations.length >= 4 &&
+    observations.length >= RATE_OBSERVATION_MIN_SAMPLES &&
     observations.every(
       (sample, index) =>
         index === 0 ||

@@ -7,12 +7,15 @@ import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { markdownField } from '@/fields/markdownField'
 import { requireOwnCompany } from '@/hooks/requireOwnCompany'
 import { requireVerifiedEmailToCreate } from '@/hooks/requireVerifiedEmail'
+import { canDeleteCompanyContent } from '@/access/canDeleteCompanyContent'
 import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
 import { onlyOwnDocsOrAdminFilter } from '@/access/onlyOwnDocsOrAdmin'
 import { computeContentRanking } from '@/hooks/computeContentRanking'
+import { keepStoredCounter } from '@/hooks/keepStoredCounter'
 import { setCommentServerUrl } from '@/hooks/setCommentServerUrl'
 import { syncCommentTarget } from '@/hooks/syncCommentTarget'
 import {
+  rememberReplyParentBeforeDelete,
   updateCommentReplyCountAfterChange,
   updateCommentReplyCountAfterDelete,
 } from '@/hooks/updateCommentReplyCount'
@@ -40,16 +43,20 @@ const baseComments = commentsPlugin({
       filterOptions: onlyOwnDocsOrAdminFilter,
     },
     { name: 'replyPost', type: 'relationship', relationTo: [...commentTargets], required: true },
-    { name: 'replyComment', type: 'relationship', relationTo: 'comments' },
+    { name: 'replyComment', type: 'relationship', relationTo: 'comments', index: true },
     {
       name: 'replyCount',
       type: 'number',
       defaultValue: 0,
       access: {
+        create: () => false,
         update: () => false,
       },
       admin: {
         readOnly: true,
+      },
+      hooks: {
+        beforeChange: [keepStoredCounter],
       },
     },
     {
@@ -99,7 +106,7 @@ export const comments: Plugin = (config: Config): Config => {
           create: authenticated,
           read: anyone,
           update: onlyOwnDocsOrAdmin,
-          delete: onlyOwnDocsOrAdmin,
+          delete: canDeleteCompanyContent,
         },
         fields: (collection.fields ?? []).filter(
           (field: Field) =>
@@ -126,6 +133,10 @@ export const comments: Plugin = (config: Config): Config => {
           afterChange: [
             updateCommentReplyCountAfterChange,
             ...(collection.hooks?.afterChange ?? []),
+          ],
+          beforeDelete: [
+            rememberReplyParentBeforeDelete,
+            ...(collection.hooks?.beforeDelete ?? []),
           ],
           afterDelete: [
             updateCommentReplyCountAfterDelete,

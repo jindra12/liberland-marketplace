@@ -90,6 +90,23 @@ describe('Atomic standalone search replacement', () => {
     ])
   })
 
+  it('leaves out a record deleted during the rebuild and lets later deletions reach the rebuilt index', async () => {
+    const service = createSearchReindexService(await createLocalReq({}, payload))
+    const { replace } = service.payload
+    service.payload.replace = async (docs) => {
+      await payload.db.collections.companies.collection.deleteOne({ _id: companyIDs[0] })
+      await replace(docs)
+    }
+    await reindexSearch(service)
+    const search = payload.db.collections.search.collection
+    expect((await search.find({}).toArray()).map((entry) => String(entry.doc.value))).toEqual([
+      String(companyIDs[1]),
+    ])
+
+    await payload.delete({ collection: 'companies', id: String(companyIDs[1]) })
+    expect(await search.countDocuments({})).toBe(0)
+  })
+
   it('publishes simultaneous complete replacements without duplicates even when the original index is empty', async () => {
     const results = await Promise.allSettled(
       [1, 2].map(async () => {

@@ -13,7 +13,7 @@ export const publicSearchDemandEndpoint: Endpoint = {
   path: '/analytics/search-demand/public',
   method: 'get',
   handler: async (req) => {
-    const limited = await limitBackendRequest(req)
+    const limited = await limitBackendRequest(req, 'analytics')
     if (limited) {
       return limited
     }

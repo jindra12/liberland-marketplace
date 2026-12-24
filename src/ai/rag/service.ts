@@ -1,7 +1,8 @@
 import { Document, Settings, VectorStoreIndex } from 'llamaindex'
 import { OpenAI } from '@llamaindex/openai'
-import { createPersistedEmbeddingModel } from './utils'
-import { createLocalReq, type PayloadRequest } from 'payload'
+import { createListingSynthesizer } from './prompt/utils'
+import { createPersistedEmbeddingModel, deleteUnusedEmbeddings, getRecordFields } from './utils'
+import { APIError, createLocalReq, type PayloadRequest } from 'payload'
 
 import { getServerSideURL } from '@/utilities/getURL'
 import { consumeRagQuota } from '@/security/utils'
@@ -13,6 +14,7 @@ import {
   RAG_INDEX_MAX_STALE_MS,
   RAG_BUILD_RETRY_DELAY_MS,
   RAG_MAX_LIMIT,
+  RAG_RECORD_PART_MAX_LENGTH,
   type RagCollection,
 } from './constants'
 import type { RagIndex, RagBuildFailure, RagRecord, RagSearchRequest, RagSearchResponse, RagSource } from './types'
@@ -57,13 +59,9 @@ const getDescription = (record: RagRecord): string => {
 
 const getRecordText = (collection: RagCollection, record: RagRecord): string => {
   const title = getTitle(record)
-  const description = getDescription(record)
-  const structuredFields = Object.entries(record)
-    .filter(([key]) => !['id', 'description', 'meta'].includes(key))
-    .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
-    .join('\n')
+  const description = getDescription(record).slice(0, RAG_RECORD_PART_MAX_LENGTH)
 
-  return [`Type: ${collection}`, `Title: ${title}`, description, structuredFields]
+  return [`Type: ${collection}`, `Title: ${title}`, description, getRecordFields(record)]
     .filter((value) => value.length > 0)
     .join('\n')
 }
@@ -116,16 +114,20 @@ const createDocuments = async (req: PayloadRequest): Promise<Document<RagDocumen
 
 const buildIndex = async (req: PayloadRequest): Promise<RagIndex> => {
   const apiKey = getOpenAIKey()
+  const usedKeys = new Set<string>()
   Settings.llm = new OpenAI({ apiKey, model: process.env.RAG_MODEL || 'gpt-4o-mini' })
-  Settings.embedModel = createPersistedEmbeddingModel(req.payload, {
-    apiKey,
-    model: process.env.RAG_EMBEDDING_MODEL || 'text-embedding-3-small',
-  })
+  Settings.embedModel = createPersistedEmbeddingModel(
+    req.payload,
+    { apiKey, model: process.env.RAG_EMBEDDING_MODEL || 'text-embedding-3-small' },
+    usedKeys,
+  )
 
-  return {
-    createdAt: Date.now(),
-    index: await VectorStoreIndex.fromDocuments(await createDocuments(req)),
-  }
+  const index = await VectorStoreIndex.fromDocuments(await createDocuments(req))
+  // The search that started the rebuild need not wait for the clean-up.
+  deleteUnusedEmbeddings(req.payload, usedKeys).catch((error) =>
+    req.payload.logger.error({ err: error, msg: 'Deleting unused RAG embeddings failed.' }),
+  )
+  return { createdAt: Date.now(), index }
 }
 
 const getIndex = async (req: PayloadRequest): Promise<VectorStoreIndex> => {
@@ -178,12 +180,16 @@ export const searchRag = async (req: PayloadRequest, input: RagSearchRequest): P
   const query = input.query.trim()
 
   if (!query) {
-    throw new Error('A search query is required.')
+    throw new APIError('A search query is required.', 400, undefined, true)
   }
 
   await consumeRagQuota(req.headers, req.user ? `${req.user.collection}:${req.user.id}` : undefined)
   const limit = getLimit(input.limit)
-  const queryEngine = (await getIndex(req)).asQueryEngine({ similarityTopK: limit })
+  const index = await getIndex(req)
+  const queryEngine = index.asQueryEngine({
+    similarityTopK: limit,
+    responseSynthesizer: createListingSynthesizer(),
+  })
   const response = await queryEngine.query({ query })
   const sources = (response.sourceNodes || [])
     .map((node) => node.node.metadata as RagDocumentMetadata)

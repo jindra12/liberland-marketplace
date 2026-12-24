@@ -13,7 +13,7 @@ export const GET = async (
   request: Request,
   context: { params: Promise<{ file: string }> },
 ): Promise<Response> => {
-  const limited = await limitBackendRequest(request)
+  const limited = await limitBackendRequest(request, 'sitemaps')
   if (limited) {
     return limited
   }

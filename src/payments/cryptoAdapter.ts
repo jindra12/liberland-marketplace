@@ -1,13 +1,13 @@
 import type { VerifyOrderPaymentResult } from '@/crypto'
-import type { ProductPaymentTarget } from '@/crypto/recipient'
-import { getOrderPaymentTargetEntries } from '@/crypto/order'
-import type { PaymentProofRow } from '@/fields/orderFields'
 import { TEXTAREA_MAX_LENGTH } from '@/fields/constants'
 import type { Order } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
 import uniq from 'lodash/uniq.js'
 import { APIError, ValidationError, type GroupField, type PayloadRequest } from 'payload'
 import { recordPaymentSettlements } from '@/crypto/settlements/utils'
+import { updateAtomically } from '@/utilities/atomicUpdates/utils'
+import { CHECKOUT_SETTLEMENT } from './constants'
+import { countPaymentLookups } from './quota'
 
 type InitiatePaymentArgs = {
   data: unknown
@@ -21,6 +21,8 @@ type ConfirmOrderArgs = {
   ordersSlug?: string
   req: PayloadRequest
   transactionsSlug?: string
+  /** The server already holds a verified receipt for this order, so the customer's quota does not apply. */
+  verifiedReceipt?: boolean
 }
 
 const group: GroupField = {
@@ -46,35 +48,8 @@ const group: GroupField = {
   ],
 }
 
-const buildPaymentRef = ({
-  paymentTargets,
-  paymentProofEntries,
-}: {
-  paymentTargets: ProductPaymentTarget[]
-  paymentProofEntries: PaymentProofRow[] | null | undefined
-}): string => {
-  const paymentTargetByProductID = new Map(
-    paymentTargets.map((target) => [target.productID, target]),
-  )
-
-  return uniq(
-    paymentProofEntries
-      ?.map((entry) => {
-        const productID = toStringID(entry.product)
-        if (!productID) {
-          return null
-        }
-
-        const target = paymentTargetByProductID.get(productID)
-        if (!target || !entry.chain) {
-          return null
-        }
-
-        return `${entry.chain}:${target.recipientAddress}`
-      })
-      .filter((value): value is string => Boolean(value)) || [],
-  ).join(' | ')
-}
+const buildPaymentRef = (results: VerifyOrderPaymentResult['results']): string =>
+  uniq(results.map((result) => `${result.chain}:${result.recipientAddress}`)).join(' | ')
 
 const buildVerificationErrorMessage = (result: VerifyOrderPaymentResult): string => {
   if (result.error) {
@@ -188,6 +163,81 @@ const upsertTransaction = async ({
   }
 }
 
+const findCryptoTransactions = async (req: PayloadRequest, orderID: string) => {
+  const transactions = await req.payload.find({
+    collection: 'transactions',
+    where: {
+      and: [{ order: { equals: orderID } }, { paymentMethod: { equals: 'crypto' } }],
+    },
+    limit: 2,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  return transactions.docs
+}
+
+/** A closed order stays closed until an administrator reopens it. */
+const assertPayableStatus = (status: Order['status']) => {
+  if (status && status !== 'processing') {
+    throw new APIError(
+      `This order is ${status}. An administrator must set it back to processing before its payment can be confirmed.`,
+      409,
+    )
+  }
+}
+
+/** Finishes what an interrupted confirmation left open. Every step skips work that is already done. */
+const resumeCompletedOrder = async (
+  order: Pick<Order, 'id' | 'paymentProofs'>,
+  req: PayloadRequest,
+) => {
+  const { countOrderPurchases } = await import('@/hooks/updateProductPurchaseCount')
+  await countOrderPurchases(order.id, req, 'completed')
+  if (order.paymentProofs?.some((proof) => proof.chainId === CHECKOUT_SETTLEMENT.chainId)) {
+    const { applyOrderInventory } = await import('@/commerce/inventory/utils')
+    await applyOrderInventory(order.id, req)
+  }
+}
+
+/**
+ * Exactly one confirmation moves the order from processing to completed and sends its emails.
+ * Returns whether this one did.
+ */
+const completeOrder = async (orderID: string, transactionID: string, req: PayloadRequest) => {
+  const change: { previousStatus?: Order['status'] } = {}
+  const completed = await updateAtomically({
+    collection: 'orders',
+    id: orderID,
+    req,
+    update: (current): Partial<Order> | null => {
+      change.previousStatus = current.status
+      const transactions = appendTransactionToOrder({ order: current, transactionID })
+      if (current.status === 'completed') {
+        return transactions.length === current.transactions?.length ? null : { transactions }
+      }
+      assertPayableStatus(current.status)
+      return {
+        status: 'completed',
+        transactions,
+        purchaseCountStartedAt: current.purchaseCountStartedAt || new Date().toISOString(),
+      }
+    },
+  })
+  const { countOrderPurchases } = await import('@/hooks/updateProductPurchaseCount')
+  await countOrderPurchases(orderID, req, change.previousStatus)
+  if (change.previousStatus === 'completed') {
+    return false
+  }
+  try {
+    const { sendOrderCompletedEmails } = await import('@/hooks/sendOrderCompletedNotifications')
+    await sendOrderCompletedEmails(completed, req)
+  } catch (error) {
+    req.payload.logger.error(error, `Order ${orderID} is completed, but its emails were not sent.`)
+  }
+  return true
+}
+
 export const cryptoAdapter = () => ({
   initiatePayment: async (_args: InitiatePaymentArgs) => {
     return {
@@ -195,7 +245,7 @@ export const cryptoAdapter = () => ({
     }
   },
 
-  confirmOrder: async ({ data, req }: ConfirmOrderArgs) => {
+  confirmOrder: async ({ data, req, verifiedReceipt }: ConfirmOrderArgs) => {
     const { verifyTransactionOccurred } = await import('@/crypto')
     const payloadData = data as { orderID: string }
 
@@ -212,23 +262,24 @@ export const cryptoAdapter = () => ({
         customerEmail: true,
         items: true,
         paymentProofs: true,
-        paymentTargets: true,
-        transactions: true,
+        status: true,
       },
     })
 
-    const resolvedPaymentTargets = getOrderPaymentTargetEntries(order)
+    if (order.status === 'completed') {
+      const [settled] = await findCryptoTransactions(req, payloadData.orderID)
+      if (settled) {
+        await resumeCompletedOrder(order, req)
+        return {
+          message: 'Crypto order confirmed.',
+          orderID: payloadData.orderID,
+          transactionID: settled.id,
+        }
+      }
+    } else {
+      assertPayableStatus(order.status)
+    }
 
-    const paymentProofEntries = Array.isArray(order.paymentProofs) ? order.paymentProofs : []
-
-    const paymentRef = buildPaymentRef({
-      paymentTargets: resolvedPaymentTargets,
-      paymentProofEntries,
-    })
-
-    const transactionHashReference = uniq(
-      paymentProofEntries.map((entry) => entry.transactionHash),
-    ).join(',')
     const customerID = toStringID(order.customer) || toStringID(req.user)
 
     if (!customerID) {
@@ -244,29 +295,21 @@ export const cryptoAdapter = () => ({
       throw new APIError('Missing customer email for transaction.', 409)
     }
 
+    if (!verifiedReceipt) {
+      await countPaymentLookups(order, req)
+    }
     const verification = await verifyTransactionOccurred(payloadData.orderID)
     if (!verification.ok) {
       // Missing proofs and nonfinal receipts must remain retryable, not cancel a paid order.
       throw new APIError(buildVerificationErrorMessage(verification), 409)
     }
-    const thirdwebHashes = verification.results.flatMap((result) =>
-      result.provider === 'thirdweb' && result.transactionHash ? [result.transactionHash] : [],
-    )
-    await recordPaymentSettlements(req, payloadData.orderID, paymentProofEntries, thirdwebHashes)
+    // Proofs can be added while verification runs, so everything below uses what it actually checked.
+    await recordPaymentSettlements(req, payloadData.orderID, verification.results)
 
     // The caller-authorized order can contain ACL-filtered relationships. Reconcile
     // against server-owned payment records only after verifying that order's proof.
-    const priorTransactions = await req.payload.find({
-      collection: 'transactions',
-      where: {
-        and: [{ order: { equals: payloadData.orderID } }, { paymentMethod: { equals: 'crypto' } }],
-      },
-      limit: 2,
-      depth: 0,
-      overrideAccess: true,
-      req,
-    })
-    if (priorTransactions.docs.length > 1) {
+    const priorTransactions = await findCryptoTransactions(req, payloadData.orderID)
+    if (priorTransactions.length > 1) {
       throw new Error(
         'Multiple crypto transactions exist for this order; administrator review is required.',
       )
@@ -279,32 +322,34 @@ export const cryptoAdapter = () => ({
       customerEmail,
       items,
       orderID: payloadData.orderID,
-      paymentRef,
+      paymentRef: buildPaymentRef(verification.results),
       req,
       status: 'succeeded',
-      transactionHashReference,
-      transactionID: priorTransactions.docs[0]?.id,
+      transactionHashReference: uniq(
+        verification.results.map((result) => result.transactionHash),
+      ).join(','),
+      transactionID: priorTransactions[0]?.id,
     })
 
-    await req.payload.update({
-      collection: 'orders',
-      id: payloadData.orderID,
-      data: {
-        status: 'completed',
-        transactions: appendTransactionToOrder({
-          order,
-          transactionID: toStringID(transaction.id) ?? '',
-        }),
-      },
-      context: {
-        skipAutoOrderCryptoConfirm: true,
-      },
-      req,
-    })
+    const completedNow = await completeOrder(payloadData.orderID, transaction.id, req)
 
-    if (thirdwebHashes.length) {
+    const hasThirdwebReceipt = verification.results.some((result) => result.provider === 'thirdweb')
+    // An order that was completed before may have had its stock adjusted by hand. Update Inventory covers it.
+    if (completedNow || hasThirdwebReceipt) {
       const { applyOrderInventory } = await import('@/commerce/inventory/utils')
-      await applyOrderInventory(payloadData.orderID, req)
+      try {
+        await applyOrderInventory(payloadData.orderID, req)
+      } catch (error) {
+        // The job behind a Thirdweb receipt retries until the stock is deducted, so it needs the error.
+        if (hasThirdwebReceipt) {
+          throw error
+        }
+        // The payment was accepted, so the buyer must not see a failure and pay again.
+        req.payload.logger.error(
+          error,
+          `Order ${payloadData.orderID} is paid and completed, but its stock was not deducted. Run Update Inventory on it.`,
+        )
+      }
     }
 
     return {

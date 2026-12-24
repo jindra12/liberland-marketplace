@@ -45,4 +45,4 @@ These files are raw `mongoexport` output. They keep Mongo fields like `_id`, dat
 
 Test login:
 - Email: `dorian.sternvukotic+testdata1@gmail.com`
-- Password: `test-password`
+- Password: none in this directory. `deploy-space.sh --test-data` sets the value of `TEST_ADMIN_PASSWORD` (16 to 128 letters, digits, `-` or `_`), or generates one and shows it once at the end of the deploy.

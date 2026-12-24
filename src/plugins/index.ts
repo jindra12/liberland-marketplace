@@ -6,7 +6,9 @@ import { getTrustedBrowserOrigins, guardCookieAuthStrategy } from '@/security/ut
 import type { Plugin } from 'payload'
 import { betterAuthPlugin } from 'payload-auth/better-auth'
 import { jwt, oidcProvider } from 'better-auth/plugins'
-import { revalidateRedirects } from '@/hooks/revalidateRedirects'
+import { limitRedirectURL } from '@/fields/redirectFields'
+import { URL_INPUT_MAX_LENGTH } from '@/fields/constants'
+import { limitFormEmails, limitFormSubmissions } from '@/forms/hooks'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 
@@ -24,15 +26,18 @@ import { likesPlugin } from './likes'
 import { marketplaceSearchPlugin } from './search'
 import { notificationCleanupPlugin } from './notificationSubscriptions'
 import { publicGraphQLCachePlugin } from './publicGraphQLCache'
+import { publicReadBoundsPlugin } from '@/plugins/publicReadBounds'
+import { documentLocksPlugin } from '@/plugins/documentLocks'
 import { sendAuthEmail } from '@/utilities/sendAuthEmail'
 import {
   restrictAuthenticationCollection,
   getFrontendOIDCClients,
-  rejectSessionJwtEndpoint,
-  retireExchangedRefreshToken,
-  revokeOAuthGrantsForUser,
+  afterAuthRequest,
+  beforeAuthRequest,
+  revokeGrantsForUser,
 } from './utils'
 import { OAUTH_SCOPES } from '@/security/constants'
+import { adminOnly, adminOnlyFieldAccess } from '@/access/admin'
 
 const betterAuthSecret = process.env.BETTER_AUTH_SECRET
 
@@ -69,16 +74,14 @@ export const plugins: Plugin[] = [
       secret: betterAuthSecret,
       baseURL: process.env.NEXT_PUBLIC_SERVER_URL,
       trustedOrigins: getTrustedBrowserOrigins(),
-      hooks: { before: rejectSessionJwtEndpoint, after: retireExchangedRefreshToken },
+      hooks: { before: beforeAuthRequest, after: afterAuthRequest },
       session: { cookieCache: { enabled: false } },
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
         revokeSessionsOnPasswordReset: true,
         onPasswordReset: async ({ user }) => {
-          await revokeOAuthGrantsForUser(user.id)
-          const { revokePoppyAccountGrants } = await import('@/poppy/accounts/utils')
-          await revokePoppyAccountGrants(user.id)
+          await revokeGrantsForUser(user.id)
         },
         sendResetPassword: async ({ user, url }) => {
           await sendAuthEmail({
@@ -198,22 +201,23 @@ export const plugins: Plugin[] = [
   redirectsPlugin({
     collections: ['pages', 'posts'],
     overrides: {
-      // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
+      access: { create: adminOnly, update: adminOnly, delete: adminOnly },
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
-          if ('name' in field && field.name === 'from') {
+          if (field.type === 'text' && field.name === 'from') {
             return {
               ...field,
+              maxLength: URL_INPUT_MAX_LENGTH,
               admin: {
                 description: 'You will need to rebuild the website when changing this field.',
               },
             }
           }
+          if (field.type === 'group' && 'name' in field && field.name === 'to') {
+            return { ...field, fields: field.fields.map(limitRedirectURL) }
+          }
           return field
         })
-      },
-      hooks: {
-        afterChange: [revalidateRedirects],
       },
     },
   }),
@@ -226,12 +230,18 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   formBuilderPlugin({
+    beforeEmail: limitFormEmails,
     fields: {
       payment: false,
     },
     formOverrides: {
+      // Visitors read a form to fill it in; what it asks for and whom it mails is up to administrators.
+      access: { create: adminOnly, update: adminOnly, delete: adminOnly },
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
+          if (field.type === 'array' && field.name === 'emails') {
+            return { ...field, access: { ...field.access, read: adminOnlyFieldAccess } }
+          }
           if ('name' in field && field.name === 'confirmationMessage') {
             return {
               ...field,
@@ -250,10 +260,17 @@ export const plugins: Plugin[] = [
         })
       },
     },
+    formSubmissionOverrides: {
+      // Anyone may submit a form; the plugin itself refuses updates.
+      access: { read: adminOnly, delete: adminOnly },
+      hooks: { beforeOperation: [limitFormSubmissions] },
+    },
   }),
   marketplaceSearchPlugin,
   hideAdminCollections,
   protectHistoricalVersions,
   notificationCleanupPlugin,
   publicGraphQLCachePlugin,
+  publicReadBoundsPlugin,
+  documentLocksPlugin,
 ]

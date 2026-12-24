@@ -3,7 +3,7 @@ import type { CheckboxField, Field, NumberField } from 'payload'
 import type { LikeableCollectionSlug } from './constants'
 import { createContentRankingFields } from '@/fields/contentRankingFields'
 import { keepStoredCounter } from '@/hooks/keepStoredCounter'
-import { getCachedLikedTargetIDs, getLikeActorKey, getLikeTargetID } from './utils'
+import { getCachedLikedTargetIDs, getLikeActorKey, getLikeTargetID, toLikeTargetKey } from './utils'
 
 const likeCountField: NumberField = {
   name: 'likeCount',
@@ -53,7 +53,7 @@ const buildHasLikedField = (collectionSlug: LikeableCollectionSlug): CheckboxFie
           req,
         })
 
-        return likedTargetIDs.has(targetID)
+        return likedTargetIDs.has(toLikeTargetKey(targetID))
       },
     ],
   },
