@@ -3,7 +3,7 @@ import { APIError, type Payload } from 'payload'
 import type { ChainPoolRate, OrderCryptoPrice, SupportedChain } from '../types'
 import { quantizeNativeAmount } from '../nativeAmount'
 import { withTimeout } from '../timeout'
-import { CRYPTO_RATE_CACHE_KEY } from './constants'
+import { CRYPTO_RATE_CACHE_KEY, ORDER_RATE_REFRESH_COOLDOWN_MS } from './constants'
 import type { CryptoRatesCacheValue } from './types'
 import { isFreshPoolRate, observePoolRate } from './utils'
 
@@ -11,6 +11,7 @@ const DEFAULT_RATE_FETCH_TIMEOUT_MS = 60_000
 const DEFAULT_CACHE_MAX_AGE_MS = 15 * 60 * 1000
 
 let inFlightRefresh: Promise<void> | null = null
+let nextOrderRefreshAt = 0
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)]
 const toDecimalString = (value: BigNumber.Value): string => new BigNumber(value).toFixed()
@@ -201,10 +202,16 @@ export const buildOrderCryptoPricesFromCache = async ({
   const cachedAt = cacheValue ? new Date(cacheValue.cachedAtISO).getTime() : Number.NaN
   const cacheIsStale = !Number.isFinite(cachedAt) || Date.now() - cachedAt > maxAgeMs
 
-  if (!cacheValue || cacheIsStale || missingChains.length > 0) {
+  // The stored rates are read first, so a rate the cron job adds is used at once despite the cooldown.
+  if (
+    (!cacheValue || cacheIsStale || missingChains.length > 0) &&
+    (inFlightRefresh || Date.now() >= nextOrderRefreshAt)
+  ) {
     await refreshCryptoRateCache({ payload })
     cacheValue = await readCacheValue({ payload })
     missingChains = unavailableChains(cacheValue)
+    nextOrderRefreshAt =
+      !cacheValue || missingChains.length > 0 ? Date.now() + ORDER_RATE_REFRESH_COOLDOWN_MS : 0
   }
 
   // Public 503s so checkout explains why it is unavailable instead of a masked 500.
@@ -230,6 +237,7 @@ export const __resetCryptoRateCacheForTests = async ({
   payload?: Pick<Payload, 'kv'>
 } = {}): Promise<void> => {
   inFlightRefresh = null
+  nextOrderRefreshAt = 0
 
   if (payload) {
     await payload.kv.delete(CRYPTO_RATE_CACHE_KEY)
