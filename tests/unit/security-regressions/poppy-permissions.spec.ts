@@ -30,7 +30,7 @@ const config = await (await import('@/payload.config')).default
 const { createPoppyMcp, requiredPoppyScope } = await import('@/poppy/mcp/utils')
 const { createBackendMcpServer } = await import('@/mcp/server')
 const { getMcpAccountRequest } = await import('@/mcp/graphql')
-const { POPPY_TOOLS } = await import('@/poppy/constants')
+const { PAYOUT_FIELDS, POPPY_TOOLS } = await import('@/poppy/constants')
 afterAll(() => vi.unstubAllEnvs())
 
 const ACCOUNT_ID = 'account'
@@ -43,6 +43,104 @@ const context = (scopes: string[]) => ({
   scopes,
   clientId: 'https://agent.example/agent.json',
 })
+
+const SHARED_CONTENT_FIELDS = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'createdBy',
+  'serverURL',
+  'isSubscribed',
+  'completenessScore',
+  'likeCount',
+  'lastLikeAt',
+  'subscriberCount',
+  'contentRankScore',
+  'hasLiked',
+  'publicationNotifiedAt',
+  '_status',
+]
+const COMPANY_CONTENT_FIELDS = [
+  ...SHARED_CONTENT_FIELDS,
+  'ownershipTransfer',
+  'isPrivate',
+  'noAutoPost',
+  'verification',
+  'name',
+  'website',
+  'phone',
+  'email',
+  'canAcceptThirdwebDonations',
+  'paymentWebhookSecret',
+  'image',
+  'gallery',
+  'description',
+  'identity',
+  'allowedIdentities',
+  'disallowedIdentities',
+]
+const PRODUCT_CONTENT_FIELDS = [
+  ...SHARED_CONTENT_FIELDS,
+  'inventory',
+  'unlimitedInventory',
+  'enableVariants',
+  'variantTypes',
+  'variants',
+  'priceInUSDEnabled',
+  'priceInUSD',
+  'name',
+  'company',
+  'relatedProducts',
+  'companyIdentityId',
+  'url',
+  'listingType',
+  'location',
+  'locationPoint',
+  'recurrence',
+  'startsAt',
+  'endsAt',
+  'repeatDays',
+  'repeatUntil',
+  'timeZone',
+  'rentPeriod',
+  'availability',
+  'calendarImports',
+  'blockedNights',
+  'availableNights',
+  'expiresAt',
+  'isExpired',
+  'upcomingAvailability',
+  'nextStartsAt',
+  'nextEndsAt',
+  'orderable',
+  'priceInETH',
+  'priceInSOL',
+  'priceInTRX',
+  'image',
+  'gallery',
+  'description',
+  'properties',
+  'parameters',
+  'purchaseCount',
+  'operationalUpdatedAt',
+  'inventoryApplications',
+  'purchaseApplications',
+  'deletedAt',
+]
+const VENTURE_CONTENT_FIELDS = [
+  ...SHARED_CONTENT_FIELDS,
+  'operationalUpdatedAt',
+  'title',
+  'company',
+  'description',
+  'image',
+  'identity',
+  'fundsNeeded',
+  'lookingFor',
+  'alreadyHave',
+  'stage',
+  'involvedUsers',
+]
 
 const createMcp = () => {
   const payload = mockDeep<Payload>()
@@ -126,5 +224,40 @@ describe('Poppy permissions', () => {
         (tool) => requiredPoppyScope(tool, {}),
       ),
     ).toEqual(Array.from({ length: 5 }, () => 'marketplace:write'))
+  })
+
+  it('needs both write permissions to change where money goes', async () => {
+    const needed = 'marketplace:write account:write'
+    const mcp = await createMcp()
+    const change = {
+      entity: 'companies',
+      id: 'company',
+      data: { cryptoAddresses: { chain: 'ethereum', address: '0x' }, name: 'Fixture' },
+      confirmation: true,
+    }
+    expect((await mcp.call('update_entity', change, context(['marketplace:write']))).refusal).toEqual(
+      [403, 'insufficient_scope', needed],
+    )
+    expect(
+      (await mcp.call('update_entity', change, context(['marketplace:write', 'account:write'])))
+        .refusal,
+    ).toBeUndefined()
+    expect(
+      requiredPoppyScope('create_entity', { entity: 'products', data: { cryptoAddresses: null } }),
+    ).toBe(needed)
+    expect(
+      requiredPoppyScope('update_entity', { entity: 'products', data: { description: 'Fixture' } }),
+    ).toBe('marketplace:write')
+  })
+
+  it.each([
+    { slug: 'companies', content: COMPANY_CONTENT_FIELDS },
+    { slug: 'products', content: PRODUCT_CONTENT_FIELDS },
+    { slug: 'startups', content: VENTURE_CONTENT_FIELDS },
+  ])('sorts every $slug field into content or payout settings', ({ slug, content }) => {
+    const collection = config.collections.find((entry) => entry.slug === slug)
+    const fields = (collection?.flattenedFields ?? []).map((field) => field.name)
+    // A new field that decides where money goes belongs in PAYOUT_FIELDS, any other in the list above.
+    expect(fields.filter((field) => !PAYOUT_FIELDS.has(field) && !content.includes(field))).toEqual([])
   })
 })

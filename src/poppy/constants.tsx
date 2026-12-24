@@ -1,10 +1,10 @@
 export const POPPY_SCOPE_DESCRIPTIONS = {
   'marketplace:read': 'Read public marketplace records and discover their schemas.',
   'marketplace:write':
-    'Create, edit or delete marketplace content within your existing account permissions. Company transfers also need account:write.',
+    'Create, edit or delete marketplace content within your existing account permissions. Payout settings and company transfers also need account:write.',
   'account:read': 'Read your private orders, saved addresses and payment-wallet capabilities.',
   'account:write':
-    'Change your carts, saved addresses and seller fulfillment within your existing permissions. Together with marketplace:write, administrators can also transfer companies to another user.',
+    'Change your carts, saved addresses and seller fulfillment within your existing permissions. Together with marketplace:write, also change payout wallets and payment settings and, for administrators, transfer companies to another user.',
 }
 export const POPPY_WRITE_SCOPES = ['marketplace:write', 'account:write']
 /** Changes that need both write permissions, in the space-separated form of an OAuth scope. */
@@ -68,6 +68,14 @@ export const MARKETPLACE_WRITE_TOOLS = new Set([
   'publish_ai_reposts',
   'like_entity',
   'subscribe_to_entity',
+])
+/** Entity fields that decide where money and payment messages go. */
+export const PAYOUT_FIELDS = new Set([
+  'cryptoAddresses',
+  'acceptThirdwebPayments',
+  'acceptThirdwebDonations',
+  'paymentWebhookUrl',
+  'contractDeployments',
 ])
 export const OWNERSHIP_TOOLS = new Set(['transfer_company'])
 /** A tool is offered to Poppy agents only once it is listed under the permission it needs. */

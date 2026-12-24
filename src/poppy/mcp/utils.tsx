@@ -15,11 +15,17 @@ import {
   ENTITY_READ_TOOLS,
   ENTITY_WRITE_TOOLS,
   OWNERSHIP_TOOLS,
+  PAYOUT_FIELDS,
   POPPY_ALL_WRITE_SCOPES,
   POPPY_TOOLS,
   PUBLIC_MCP_ENTITIES,
   PUBLIC_MCP_TOOLS,
 } from '../constants'
+
+const changesPayouts = (args: Readonly<Record<string, unknown>>): boolean =>
+  typeof args.data === 'object' &&
+  args.data !== null &&
+  Object.keys(args.data).some((field) => PAYOUT_FIELDS.has(field))
 
 /** Names the scope a call needs. Several scopes are separated by spaces and are all needed. */
 export const requiredPoppyScope = (
@@ -47,6 +53,9 @@ export const requiredPoppyScope = (
     !(typeof args.entity === 'string' && PUBLIC_MCP_ENTITIES.has(args.entity))
   ) {
     return 'account:write'
+  }
+  if (ENTITY_WRITE_TOOLS.has(name) && changesPayouts(args)) {
+    return POPPY_ALL_WRITE_SCOPES
   }
   return ACCOUNT_WRITE_TOOLS.has(name) ? 'account:write' : 'marketplace:write'
 }
