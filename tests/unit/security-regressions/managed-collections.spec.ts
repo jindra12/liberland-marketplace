@@ -87,6 +87,32 @@ describe('Collections managed by administrators', () => {
     expect(await read({ req: createRequest() })).toBe(false)
   })
 
+  it('gives every collection and global its own access rules', () => {
+    // Payload applies one shared rule, "any signed-in user", to whatever sets none of its own.
+    const isUnset = getCollection('payload-preferences').access.create
+    // People's own panel settings, and the edit locks that everyone in the panel sees.
+    const shared = ['payload-preferences', 'payload-locked-documents']
+    const operations: Operation[] = ['create', 'read', 'update', 'delete']
+    const collections = config.collections
+      .filter(({ slug }) => !shared.includes(slug))
+      .flatMap(({ access, slug }) =>
+        operations.filter((name) => access[name] === isUnset).map((name) => `${slug}.${name}`),
+      )
+    const globals = config.globals.flatMap(({ access, slug }) =>
+      (['read', 'update'] as const)
+        .filter((name) => access[name] === isUnset)
+        .map((name) => `${slug}.${name}`),
+    )
+    expect([...collections, ...globals]).toEqual([])
+  })
+
+  it('keeps job statistics out of reach of the API', async () => {
+    const access = config.globals.find(({ slug }) => slug === 'payload-jobs-stats')?.access
+    expect(await access?.read({ req: createRequest('user') })).toBe(false)
+    expect(await access?.read({ req: createRequest('admin') })).toBe(true)
+    expect(await access?.update({ req: createRequest('admin') })).toBe(false)
+  })
+
   it.each([
     { url: '/posts/welcome', accepted: true },
     { url: 'https://frontend.example/companies', accepted: true },

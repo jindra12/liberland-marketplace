@@ -67,6 +67,7 @@ import { ensurePoppyIndexes } from './poppy/collection/utils'
 import { getTrustedBrowserOrigins, stripErrorStackInProduction } from './security/utils'
 import { logDatabaseActivity } from './security/logging/utils'
 import { adminOnly, isAdminUser } from './access/admin'
+import { limitPayloadInternals } from './access/payloadInternals'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -369,4 +370,4 @@ const builtConfig = buildConfig({
   },
 })
 
-export default restrictDocumentLocks(builtConfig)
+export default restrictDocumentLocks(limitPayloadInternals(builtConfig))
