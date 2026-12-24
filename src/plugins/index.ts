@@ -25,6 +25,7 @@ import { marketplaceSearchPlugin } from './search'
 import { notificationCleanupPlugin } from './notificationSubscriptions'
 import { publicGraphQLCachePlugin } from './publicGraphQLCache'
 import { publicReadBoundsPlugin } from '@/plugins/publicReadBounds'
+import { documentLocksPlugin } from '@/plugins/documentLocks'
 import { sendAuthEmail } from '@/utilities/sendAuthEmail'
 import {
   restrictAuthenticationCollection,
@@ -256,4 +257,5 @@ export const plugins: Plugin[] = [
   notificationCleanupPlugin,
   publicGraphQLCachePlugin,
   publicReadBoundsPlugin,
+  documentLocksPlugin,
 ]

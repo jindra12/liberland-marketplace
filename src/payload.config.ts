@@ -58,6 +58,7 @@ import { hostedCheckoutGraphQLMutations, hostedCheckoutGraphQLQueries } from './
 import { semanticSearchGraphQLQueries } from './ai/rag/graphql'
 import { userGraphQLMutations, userGraphQLQueries } from './graphql/users'
 import { companyOwnershipGraphQLMutations } from './graphql/companyOwnership'
+import { restrictDocumentLocks } from './security/documentLocks/utils'
 import { aiRepostGraphQLMutations } from './graphql/aiReposts'
 import { Reports } from './collections/Reports'
 import { InformationRequests } from './collections/InformationRequests'
@@ -78,7 +79,7 @@ if (!payloadSecret) {
   throw new Error('Missing PAYLOAD_SECRET environment variable')
 }
 
-export default buildConfig({
+const builtConfig = buildConfig({
   onInit: ensurePoppyIndexes,
   admin: {
     ...(enablePayloadLivePreview
@@ -353,3 +354,5 @@ export default buildConfig({
     }),
   },
 })
+
+export default restrictDocumentLocks(builtConfig)
