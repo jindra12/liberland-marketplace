@@ -5,7 +5,7 @@ import type {
 } from 'payload'
 
 import type { LikeableCollectionSlug } from '@/likes/constants'
-import { getLikeCollectionSlug, getLikeTargetID } from '@/likes/utils'
+import { getLikeCollectionSlug, getLikeTargetID, toLikeTargetKey } from '@/likes/utils'
 import { getNotificationSubscriberCountForTarget } from '@/newsletter/notificationSubscriptions'
 import type { NotificationTargetCollection } from '@/newsletter/constants'
 
@@ -52,7 +52,7 @@ const getLatestLikeTimestamp = async ({
     sort: '-createdAt',
     where: {
       targetID: {
-        equals: targetID,
+        in: [targetID, toLikeTargetKey(targetID)],
       },
     },
   })

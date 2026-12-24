@@ -7,8 +7,8 @@ import {
   getCachedLikedTargetIDs,
   getLikeActorKey,
   getLikeCollectionSlug,
-  getLikeDocumentID,
   getLikeTargetID,
+  toLikeTargetKey,
 } from './utils'
 
 type LikeGraphQLCollectionName = (typeof LIKEABLE_COLLECTIONS)[number]['graphqlName']
@@ -104,7 +104,7 @@ const getLikeStatus = async ({
 
   return {
     collection: collection.graphqlName,
-    hasLiked: targetID !== null ? likedTargetIDs.has(targetID) : false,
+    hasLiked: targetID !== null ? likedTargetIDs.has(toLikeTargetKey(targetID)) : false,
     id,
     likeCount,
   }
@@ -130,46 +130,43 @@ const setLikeState = async ({
 
   requireVerifiedEmail(req, 'You must verify your email before liking content.')
 
-  await req.payload.findByID({
+  const document = await req.payload.findByID({
     collection: collection.collectionSlug,
     depth: 0,
     id,
     overrideAccess: false,
     req,
   })
+  // The caller may spell the ID differently from the document; likes always hold the document's own ID.
+  const targetID = String(document.id)
 
   const likeCollectionSlug = getLikeCollectionSlug(collection.collectionSlug)
 
-  const existingLike = await req.payload.find({
+  const likesByActor = await req.payload.find({
     collection: likeCollectionSlug,
     depth: 0,
-    limit: 1,
     overrideAccess: true,
     pagination: false,
     req,
+    select: {
+      targetID: true,
+    },
     where: {
-      and: [
-        {
-          userId: {
-            equals: actorKey,
-          },
-        },
-        {
-          targetID: {
-            equals: id,
-          },
-        },
-      ],
+      userId: {
+        equals: actorKey,
+      },
     },
   })
 
-  const likeDocument = existingLike.docs[0] as { id?: number | string; targetID?: unknown } | undefined
+  const existingLikes = likesByActor.docs.filter(
+    (like) => toLikeTargetKey(like.targetID) === toLikeTargetKey(targetID),
+  )
 
-  if (liked && !likeDocument) {
+  if (liked && existingLikes.length === 0) {
     await req.payload.create({
       collection: likeCollectionSlug,
       data: {
-        targetID: id,
+        targetID,
         userId: actorKey,
       },
       draft: false,
@@ -178,13 +175,16 @@ const setLikeState = async ({
     })
   }
 
-  if (!liked && likeDocument?.id) {
-    await req.payload.delete({
-      collection: likeCollectionSlug,
-      id: String(getLikeDocumentID(likeDocument) ?? likeDocument.id),
-      overrideAccess: true,
-      req,
-    })
+  if (!liked) {
+    await existingLikes.reduce(async (previous, like) => {
+      await previous
+      await req.payload.delete({
+        collection: likeCollectionSlug,
+        id: like.id,
+        overrideAccess: true,
+        req,
+      })
+    }, Promise.resolve())
   }
 
   clearCachedLikedTargetIDs({
