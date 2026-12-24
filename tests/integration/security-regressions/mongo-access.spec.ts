@@ -131,7 +131,13 @@ describe('Payload OAuth client identity round trips', () => {
     const signingOut = GET(
       new Request(
         'https://backend.example/api/auth/sign-out?callbackURL=https%3A%2F%2Ffrontend.example%2F',
-        { headers: { cookie: fixture.cookie } },
+        {
+          headers: {
+            cookie: fixture.cookie,
+            'sec-fetch-dest': 'document',
+            'sec-fetch-site': 'same-site',
+          },
+        },
       ),
     )
     await expect(signingOut).resolves.toMatchObject({ status: 303 })

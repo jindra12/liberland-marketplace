@@ -1,4 +1,5 @@
 import { getPayloadAuthInstance } from '../auth-instance'
+import { confirmSignOut, isSignOutForm, isTrustedSignOut } from '../utils'
 import { getServerSideURL } from '@/utilities/getURL'
 
 export const dynamic = 'force-dynamic'
@@ -77,8 +78,10 @@ const handler = async (req: Request) => {
   }
   const payloadAuth = await getPayloadAuthInstance()
 
-  if (req.method === 'GET' && new URL(req.url).pathname.endsWith('/sign-out')) {
-    return handleSignOutRedirect(req, payloadAuth)
+  if (path.endsWith('/sign-out') && (req.method === 'GET' || isSignOutForm(req))) {
+    return isTrustedSignOut(req.headers)
+      ? handleSignOutRedirect(req, payloadAuth)
+      : confirmSignOut()
   }
 
   const origin = isAllowedOrigin(req)
