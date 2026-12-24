@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook } from 'payload'
+import { isolateObjectProperty, type CollectionAfterChangeHook } from 'payload'
 
 type DefaultCompanyPrivacyArgs = {
   blockNonAdminContentCreation: boolean
@@ -41,7 +41,8 @@ export const createDefaultCompany: CollectionAfterChangeHook = async ({ operatio
     overrideAccess: true,
     user: doc,
     draft: true,
-    req,
+    // The Local API writes `user` onto the request it is given; keep the caller's own identity unchanged.
+    req: isolateObjectProperty(req, 'user'),
   })
 
   return doc
