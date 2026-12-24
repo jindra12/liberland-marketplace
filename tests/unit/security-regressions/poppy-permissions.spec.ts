@@ -260,4 +260,38 @@ describe('Poppy permissions', () => {
     // A new field that decides where money goes belongs in PAYOUT_FIELDS, any other in the list above.
     expect(fields.filter((field) => !PAYOUT_FIELDS.has(field) && !content.includes(field))).toEqual([])
   })
+
+  it('lets an agent update the profile it works for', async () => {
+    const mcp = await createMcp()
+    const response = await mcp.call(
+      'update_entity',
+      {
+        entity: 'users',
+        id: ACCOUNT_ID,
+        data: { name: 'Fixture', phone: '1', shippingAddress: {}, wallets: [] },
+        confirmation: true,
+      },
+      context(['account:write']),
+    )
+    expect(response.isError, response.text).toBe(false)
+    expect(callers).toContain(ACCOUNT_ID)
+  })
+
+  it.each([
+    { name: 'update_entity', args: { id: ACCOUNT_ID, data: { role: ['admin'] } } },
+    { name: 'update_entity', args: { id: ACCOUNT_ID, data: { email: 'new@example.com', name: 'Fixture' } } },
+    { name: 'update_entity', args: { id: 'other', data: { name: 'Fixture' } } },
+    { name: 'create_entity', args: { data: { name: 'Fixture' } } },
+    { name: 'delete_entity', args: { id: ACCOUNT_ID } },
+  ])('leaves other account changes to a signed-in person ($name)', async ({ name, args }) => {
+    const mcp = await createMcp()
+    const response = await mcp.call(
+      name,
+      { ...args, entity: 'users', confirmation: true },
+      context(['marketplace:write', 'account:write']),
+    )
+    expect(response.isError).toBe(true)
+    expect(response.text).toContain('signed in to the marketplace')
+    expect(callers).toEqual([])
+  })
 })

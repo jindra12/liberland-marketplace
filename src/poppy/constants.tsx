@@ -4,7 +4,7 @@ export const POPPY_SCOPE_DESCRIPTIONS = {
     'Create, edit or delete marketplace content within your existing account permissions. Payout settings and company transfers also need account:write.',
   'account:read': 'Read your private orders, saved addresses and payment-wallet capabilities.',
   'account:write':
-    'Change your carts, saved addresses and seller fulfillment within your existing permissions. Together with marketplace:write, also change payout wallets and payment settings and, for administrators, transfer companies to another user.',
+    'Change your carts, orders, subscriptions, reports, saved addresses, seller fulfillment and profile (name, phone, picture and wallets) within your existing permissions. Together with marketplace:write, also change payout wallets and payment settings and, for administrators, transfer companies to another user.',
 }
 export const POPPY_WRITE_SCOPES = ['marketplace:write', 'account:write']
 /** Changes that need both write permissions, in the space-separated form of an OAuth scope. */
@@ -69,6 +69,9 @@ export const MARKETPLACE_WRITE_TOOLS = new Set([
   'like_entity',
   'subscribe_to_entity',
 ])
+/** What an agent may change on the account it works for. Sign-in details and roles stay with the marketplace itself. */
+export const PROFILE_FIELDS = ['name', 'phone', 'image', 'shippingAddress', 'wallets']
+export const ACCOUNT_CHANGE_REFUSAL = `Agents can only update the profile of the account they work for, and only these fields: ${PROFILE_FIELDS.join(', ')}. Other changes to accounts are made by a person who is signed in to the marketplace.`
 /** Entity fields that decide where money and payment messages go. */
 export const PAYOUT_FIELDS = new Set([
   'cryptoAddresses',

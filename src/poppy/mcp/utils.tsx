@@ -10,6 +10,7 @@ import { createBackendMcpServer } from '@/mcp/server'
 import { withMcpAccountRequest } from '@/mcp/graphql'
 import { findPoppyAccount } from '../accounts/utils'
 import {
+  ACCOUNT_CHANGE_REFUSAL,
   ACCOUNT_READ_TOOLS,
   ACCOUNT_WRITE_TOOLS,
   ENTITY_READ_TOOLS,
@@ -18,14 +19,25 @@ import {
   PAYOUT_FIELDS,
   POPPY_ALL_WRITE_SCOPES,
   POPPY_TOOLS,
+  PROFILE_FIELDS,
   PUBLIC_MCP_ENTITIES,
   PUBLIC_MCP_TOOLS,
 } from '../constants'
 
-const changesPayouts = (args: Readonly<Record<string, unknown>>): boolean =>
-  typeof args.data === 'object' &&
-  args.data !== null &&
-  Object.keys(args.data).some((field) => PAYOUT_FIELDS.has(field))
+const getChangedFields = (args: Readonly<Record<string, unknown>>): string[] =>
+  typeof args.data === 'object' && args.data !== null ? Object.keys(args.data) : []
+
+const changesAccounts = (name: string, args: Readonly<Record<string, unknown>>): boolean =>
+  ENTITY_WRITE_TOOLS.has(name) && args.entity === 'users'
+
+const isOwnProfileUpdate = (
+  name: string,
+  args: Readonly<Record<string, unknown>>,
+  accountId?: string,
+): boolean =>
+  name === 'update_entity' &&
+  args.id === accountId &&
+  getChangedFields(args).every((field) => PROFILE_FIELDS.includes(field))
 
 /** Names the scope a call needs. Several scopes are separated by spaces and are all needed. */
 export const requiredPoppyScope = (
@@ -54,7 +66,10 @@ export const requiredPoppyScope = (
   ) {
     return 'account:write'
   }
-  if (ENTITY_WRITE_TOOLS.has(name) && changesPayouts(args)) {
+  if (
+    ENTITY_WRITE_TOOLS.has(name) &&
+    getChangedFields(args).some((field) => PAYOUT_FIELDS.has(field))
+  ) {
     return POPPY_ALL_WRITE_SCOPES
   }
   return ACCOUNT_WRITE_TOOLS.has(name) ? 'account:write' : 'marketplace:write'
@@ -109,6 +124,9 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
         (!call.accountId || !scope.split(' ').every((entry) => call.scopes.includes(entry)))
       ) {
         return ToolResults.insufficientScope(scope)
+      }
+      if (changesAccounts(name, args) && !isOwnProfileUpdate(name, args, call.accountId)) {
+        return { isError: true, text: ACCOUNT_CHANGE_REFUSAL }
       }
       if (scope?.endsWith(':write') && args.confirmation !== true) {
         return {
