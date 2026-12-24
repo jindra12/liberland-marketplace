@@ -47,7 +47,7 @@ describe('RAG index lifecycle', () => {
     req.user = null
     vi.mocked(createLocalReq).mockResolvedValue(req)
     const companies = Array.from({ length: 1001 }, (_, index) =>
-      mock<Company>({ id: `company-${index}`, name: `Company ${index}` }),
+      mock<Company>({ id: `company-${index}`, name: `Company ${index}`, description: 'Fixture' }),
     )
     req.payload.find.mockImplementation(async (options) =>
       Object.assign(mock<PaginatedDocs<Company>>(), {
