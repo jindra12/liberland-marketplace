@@ -117,8 +117,9 @@ describe('Publication and purchase notifications', () => {
 
   it('formats an order amount stored in cents as dollars in the notification', async () => {
     const req = mockDeep<PayloadRequest>()
-    req.payload.db.findOne.mockResolvedValue(mock<Product>({ company: 'company' }))
-    req.payload.findByID.mockResolvedValue(mock<Company>({ email: 'seller@example.test' }))
+    req.payload.db.findOne
+      .mockResolvedValueOnce(mock<Product>({ company: 'company' }))
+      .mockResolvedValueOnce(mock<Company>({ email: 'seller@example.test' }))
     await sendOrderCompletedNotifications(
       Object.assign(mock<Parameters<CollectionAfterChangeHook>[0]>(), {
         req,
@@ -142,8 +143,9 @@ describe('Publication and purchase notifications', () => {
 
   it('notifies the buyer as well as the seller when an order completes', async () => {
     const req = mockDeep<PayloadRequest>()
-    req.payload.db.findOne.mockResolvedValue(mock<Product>({ company: 'company' }))
-    req.payload.findByID.mockResolvedValue(mock<Company>({ email: 'seller@example.test' }))
+    req.payload.db.findOne
+      .mockResolvedValueOnce(mock<Product>({ company: 'company' }))
+      .mockResolvedValueOnce(mock<Company>({ email: 'seller@example.test' }))
     await sendOrderCompletedNotifications(
       Object.assign(mock<Parameters<CollectionAfterChangeHook>[0]>(), {
         req,
@@ -162,6 +164,39 @@ describe('Publication and purchase notifications', () => {
       expect.objectContaining({
         recipients: expect.arrayContaining(['seller@example.test', 'buyer@example.test']),
       }),
+    )
+  })
+
+  it('notifies the buyer and every seller it can reach', async () => {
+    const companies: Record<string, () => Company | null> = {
+      deleted: () => null,
+      unreadable: () => {
+        throw new Error('Company lookup failed')
+      },
+      reachable: () => mock<Company>({ email: 'seller@example.test' }),
+    }
+    const req = mockDeep<PayloadRequest>()
+    // Each product belongs to the company of the same name.
+    req.payload.db.findOne.mockImplementation(async ({ collection, where }) => {
+      const id = String(where && 'id' in where && 'equals' in where.id ? where.id.equals : '')
+      return collection === 'products' ? mock<Product>({ company: id }) : companies[id]()
+    })
+    await sendOrderCompletedNotifications(
+      Object.assign(mock<Parameters<CollectionAfterChangeHook>[0]>(), {
+        req,
+        operation: 'update',
+        previousDoc: { status: 'processing' },
+        doc: {
+          id: 'order',
+          amount: 1234,
+          status: 'completed',
+          items: Object.keys(companies).map((product) => ({ product, quantity: 1 })),
+          customerEmail: 'buyer@example.test',
+        },
+      }),
+    )
+    expect(sendEmails).toHaveBeenCalledWith(
+      expect.objectContaining({ recipients: ['seller@example.test', 'buyer@example.test'] }),
     )
   })
 })
