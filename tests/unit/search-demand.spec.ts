@@ -67,6 +67,7 @@ describe('search demand report', () => {
     })
     expect(facet.$facet.unmetSearches[0]).toEqual({ $match: { 'metadata.resultCount': 0 } })
     expect(facet.$facet.topSearches.at(-1)).toEqual({ $limit: 10 })
+    expect(Object.keys(facet.$facet.topSearches.at(-2).$sort)[0]).toBe('networks')
   })
 
   it('accepts only the offered periods and caps the row limit', () => {
@@ -88,6 +89,7 @@ describe('search demand panel', () => {
     )
     const term = {
       lastSearchedAt: Date.UTC(2026, 11, 10, 12),
+      networks: 3,
       noResultSearches: 0,
       searchers: 4,
       searches: 9,

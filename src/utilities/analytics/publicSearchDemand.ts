@@ -15,13 +15,21 @@ export const PUBLIC_SEARCH_DEMAND_LIMIT = 50
 const PUBLIC_SEARCH_DEMAND_SCAN_LIMIT = 100
 const PUBLIC_SEARCH_DEMAND_CACHE_MS = 5 * 60 * 1000
 const PUBLIC_SEARCH_TERM_MAX_LENGTH = 80
+/** Searchers of one search that one network can account for: a household, an office or a server that acts for others. */
+const PUBLIC_SEARCHERS_PER_NETWORK = 5
 
 /**
  * Searches that may hold someone's contact details or an identifier stay off the public page: e-mail addresses and
- * handles, links and pieces of them (`format=jsonld`, which broken crawlers send), phone or document numbers (seven
- * digits or more), and long codes such as wallet addresses.
+ * handles, links, site names and pieces of them (`format=jsonld`, which broken crawlers send), phone or document
+ * numbers (seven digits or more), and long codes such as wallet addresses. "node.js" is not a site name.
  */
-const PRIVATE_SEARCH_PATTERNS = [/@/, /https?:|www\.|=/i, /(?:\d[\s().+/-]*){7,}/, /[\p{L}\p{N}]{25,}/u]
+const PRIVATE_SEARCH_PATTERNS = [
+  /@/,
+  /https?:|www\.|=/i,
+  /[\p{L}\p{N}]\.(?!js\b)\p{L}{2,}/iu,
+  /(?:\d[\s().+/-]*){7,}/,
+  /[\p{L}\p{N}]{25,}/u,
+]
 /** A search needs a letter or a digit to say what someone wanted. */
 const SEARCH_WORD_PATTERN = /[\p{L}\p{N}]/u
 
@@ -29,7 +37,7 @@ export type PublicSearchDemandTerm = {
   /** The search, lowercased with spaces collapsed. */
   term: string
   searches: number
-  /** Different people or agents who ran it. */
+  /** Different people or agents who ran it, at most five for each network they searched from. */
   searchers: number
   /** Times it found nothing when it ran. */
   noResultSearches: number
@@ -59,8 +67,13 @@ export const isPublicSearchTerm = (term: string): boolean =>
   SEARCH_WORD_PATTERN.test(term) &&
   !PRIVATE_SEARCH_PATTERNS.some((pattern) => pattern.test(term))
 
-const byDemand = (first: PublicSearchDemandTerm, second: PublicSearchDemandTerm) =>
-  second.searchers - first.searchers ||
+const countPublicSearchers = (term: SearchDemandTerm): number =>
+  Math.min(term.searchers, term.networks * PUBLIC_SEARCHERS_PER_NETWORK)
+
+/** Searches wanted from several networks first. */
+const byDemand = (first: SearchDemandTerm, second: SearchDemandTerm) =>
+  second.networks - first.networks ||
+  countPublicSearchers(second) - countPublicSearchers(first) ||
   second.searches - first.searches ||
   first.term.localeCompare(second.term)
 
@@ -70,7 +83,7 @@ const toPublicTerm = async (
 ): Promise<PublicSearchDemandTerm> => ({
   term: term.term,
   searches: term.searches,
-  searchers: term.searchers,
+  searchers: countPublicSearchers(term),
   noResultSearches: term.noResultSearches,
   lastSearchedOn: new Date(term.lastSearchedAt).toISOString().slice(0, 10),
   sources: [...term.sources].sort(),
@@ -85,7 +98,7 @@ export const buildPublicSearchDemand = async (
   const scanned = [...data.topSearches, ...data.unmetSearches].filter(
     (term, index, terms) => terms.findIndex((other) => other.term === term.term) === index,
   )
-  const shown = scanned.filter((term) => isPublicSearchTerm(term.term))
+  const shown = scanned.filter((term) => isPublicSearchTerm(term.term)).sort(byDemand)
   const terms = await Promise.all(shown.map((term) => toPublicTerm(term, countMatches)))
   const topTerms = new Set(data.topSearches.map((term) => term.term))
   return {
@@ -93,8 +106,8 @@ export const buildPublicSearchDemand = async (
     generatedAt: data.generatedAt,
     overview: data.overview,
     sources: data.sources,
-    searches: terms.filter((term) => topTerms.has(term.term)).sort(byDemand).slice(0, PUBLIC_SEARCH_DEMAND_LIMIT),
-    unmatched: terms.filter((term) => term.matchesNow === 0).sort(byDemand).slice(0, PUBLIC_SEARCH_DEMAND_LIMIT),
+    searches: terms.filter((term) => topTerms.has(term.term)).slice(0, PUBLIC_SEARCH_DEMAND_LIMIT),
+    unmatched: terms.filter((term) => term.matchesNow === 0).slice(0, PUBLIC_SEARCH_DEMAND_LIMIT),
     hiddenSearches: scanned.length - shown.length,
   }
 }

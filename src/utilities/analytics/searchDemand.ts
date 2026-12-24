@@ -11,6 +11,8 @@ export const MAX_SEARCH_DEMAND_LIMIT = 200
 
 export type SearchDemandTerm = {
   lastSearchedAt: number
+  /** Different networks it was searched from, as the server saw them. */
+  networks: number
   noResultSearches: number
   searchers: number
   searches: number
@@ -54,12 +56,17 @@ type SearchDemandFacets = {
 
 const noResultExpression = { $cond: [{ $eq: ['$metadata.resultCount', 0] }, 1, 0] }
 
-/** One row per normalized search: how often it ran, how many different people or agents ran it, and how often it found nothing. */
+/**
+ * One row per normalized search: how often it ran, how many different people or agents ran it, from how many networks,
+ * and how often it found nothing. Searches from several networks come first.
+ */
 const buildTermStages = (limit: number, sortField: 'noResultSearches' | 'searchers'): Document[] => [
   {
     $group: {
       _id: '$metadata.searchKey',
       lastSearchedAt: { $max: '$timestamp' },
+      // Searches stored before networks were counted have none; each of their searchers counts as one.
+      networks: { $addToSet: { $ifNull: ['$metadata.requestNetwork', '$visitor_id'] } },
       noResultSearches: { $sum: noResultExpression },
       searchers: { $addToSet: '$visitor_id' },
       searches: { $sum: 1 },
@@ -70,6 +77,7 @@ const buildTermStages = (limit: number, sortField: 'noResultSearches' | 'searche
     $project: {
       _id: 0,
       lastSearchedAt: 1,
+      networks: { $size: '$networks' },
       noResultSearches: 1,
       searchers: { $size: '$searchers' },
       searches: 1,
@@ -77,7 +85,7 @@ const buildTermStages = (limit: number, sortField: 'noResultSearches' | 'searche
       term: '$_id',
     },
   },
-  { $sort: { [sortField]: -1, searchers: -1, searches: -1, term: 1 } },
+  { $sort: { networks: -1, [sortField]: -1, searchers: -1, searches: -1, term: 1 } },
   { $limit: limit },
 ]
 
