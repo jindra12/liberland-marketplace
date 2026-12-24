@@ -1,10 +1,11 @@
 import BigNumber from 'bignumber.js'
 import { validateTransfer, ValidateTransferError } from '@solana/pay'
-import { Connection, PublicKey, type LoadedAddresses } from '@solana/web3.js'
+import { Connection, PublicKey } from '@solana/web3.js'
 import { getSolanaBaseConfig } from '../env'
 import { hasHashBeenUsed } from '../hash'
 import type { VerifySolanaPayTransactionInput, VerifyTransactionResult } from '../types'
 import { getSolanaOrderReference } from './solanaReference'
+import { getSolanaReferenceError } from './solanaTransfers'
 
 const resolveTimestampMs = (
   txBlockTimeSeconds?: number | null,
@@ -16,51 +17,6 @@ const resolveTimestampMs = (
   }
 
   return seconds * 1000
-}
-
-type SolanaTransaction = NonNullable<Awaited<ReturnType<Connection['getTransaction']>>>
-
-const EMPTY_LOADED_ADDRESSES: LoadedAddresses = {
-  writable: [],
-  readonly: [],
-}
-
-const hasMatchingPublicKey = ({
-  keys,
-  reference,
-}: {
-  keys: PublicKey[]
-  reference: PublicKey
-}): boolean => {
-  const referenceBase58 = reference.toBase58()
-  return keys.some((key) => key.toBase58() === referenceBase58)
-}
-
-const hasReferenceAccountKey = ({
-  reference,
-  transaction,
-}: {
-  reference: PublicKey
-  transaction: SolanaTransaction
-}): boolean => {
-  const message = transaction.transaction.message
-  if (message.version === 'legacy') {
-    return hasMatchingPublicKey({
-      keys: message.accountKeys,
-      reference,
-    })
-  }
-
-  const accountKeys = message.getAccountKeys({
-    accountKeysFromLookups: transaction.meta?.loadedAddresses ?? EMPTY_LOADED_ADDRESSES,
-  })
-
-  return accountKeys.keySegments().some((segment) =>
-    hasMatchingPublicKey({
-      keys: segment,
-      reference,
-    }),
-  )
 }
 
 export const verifySolanaPayTransaction = async (
@@ -109,12 +65,18 @@ export const verifySolanaPayTransaction = async (
       }
     }
 
-    if (!hasReferenceAccountKey({ reference, transaction: tx })) {
+    const referenceError = getSolanaReferenceError({
+      expectedAmount: input.expectedAmount,
+      recipient,
+      reference,
+      transaction: tx,
+    })
+    if (referenceError) {
       return {
         chain: 'solana',
         ok: false,
         transactionHash: input.transactionHash,
-        error: 'Transaction is missing the required order reference key.',
+        error: referenceError,
       }
     }
 

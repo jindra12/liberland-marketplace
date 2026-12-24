@@ -1,9 +1,9 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   MockValidateTransferError,
   mockGetSolanaBaseConfig,
-  mockGetSolanaOrderReference,
   mockGetTransaction,
   mockHasHashBeenUsed,
   mockValidateTransfer,
@@ -20,32 +20,8 @@ const {
       nativeSymbol: 'SOL' as const,
       stableSymbol: 'USDC' as const,
     })),
-    mockGetSolanaOrderReference: vi.fn(() => ({
-      toBase58: () => 'order-reference-key',
-    })),
   }
 })
-
-vi.mock('@solana/web3.js', () => ({
-  Connection: class Connection {
-    constructor(_rpcUrl: string, _options: unknown) {}
-
-    async getTransaction(...args: unknown[]) {
-      return mockGetTransaction(...args)
-    }
-  },
-  PublicKey: class PublicKey {
-    private readonly value: string
-
-    constructor(value: unknown) {
-      this.value = String(value)
-    }
-
-    toBase58(): string {
-      return this.value
-    }
-  },
-}))
 
 vi.mock('@solana/pay', () => ({
   validateTransfer: mockValidateTransfer,
@@ -60,21 +36,54 @@ vi.mock('@/crypto/env', () => ({
   getSolanaBaseConfig: mockGetSolanaBaseConfig,
 }))
 
-vi.mock('@/crypto/verification/solanaReference', () => ({
-  getSolanaOrderReference: mockGetSolanaOrderReference,
-}))
-
 import { validateTransfer } from '@solana/pay'
-import { PublicKey } from '@solana/web3.js'
+import {
+  Connection,
+  Keypair,
+  SystemProgram,
+  Transaction,
+  TransactionInstruction,
+} from '@solana/web3.js'
+import { getSolanaOrderReference } from '@/crypto/verification/solanaReference'
 import { verifySolanaPayTransaction } from '@/crypto/verification/solanaPay'
+
+const payer = Keypair.fromSeed(new Uint8Array(32).fill(1)).publicKey
+const recipient = Keypair.fromSeed(new Uint8Array(32).fill(2)).publicKey
+const walletGuard = Keypair.fromSeed(new Uint8Array(32).fill(3)).publicKey
 
 const BASE_INPUT = {
   chain: 'solana' as const,
   expectedAmount: '1.23',
   minTimestampMs: 1_700_000_000_000,
   orderId: 'order-123',
-  recipientAddress: 'recipient-sol-wallet',
+  recipientAddress: recipient.toBase58(),
   transactionHash: 'sol-tx-hash',
+}
+
+/** The transfer the checkout builds, followed by an instruction the wallet appended. */
+const createMessage = (withReference: boolean) => {
+  const transfer = SystemProgram.transfer({
+    fromPubkey: payer,
+    toPubkey: recipient,
+    lamports: 1_230_000_000,
+  })
+  if (withReference) {
+    transfer.keys.push({
+      pubkey: getSolanaOrderReference(BASE_INPUT.orderId),
+      isSigner: false,
+      isWritable: false,
+    })
+  }
+  const appended = new TransactionInstruction({
+    programId: walletGuard,
+    keys: [{ pubkey: payer, isSigner: true, isWritable: false }],
+  })
+  return new Transaction({
+    feePayer: payer,
+    recentBlockhash: SystemProgram.programId.toBase58(),
+  })
+    .add(transfer, appended)
+    .compileMessage()
 }
 
 describe('crypto/verification/solanaPay', () => {
@@ -82,25 +91,23 @@ describe('crypto/verification/solanaPay', () => {
     vi.clearAllMocks()
     mockHasHashBeenUsed.mockResolvedValue(false)
     mockValidateTransfer.mockResolvedValue({})
+    vi.spyOn(Connection.prototype, 'getTransaction').mockImplementation(mockGetTransaction)
     mockGetTransaction.mockResolvedValue({
       blockTime: 1_700_000_100,
       meta: {},
-      transaction: {
-        message: {
-          version: 'legacy',
-          accountKeys: [new PublicKey('recipient-sol-wallet'), new PublicKey('order-reference-key')],
-        },
-      },
+      transaction: { message: createMessage(true) },
     })
   })
 
-  it('does not pass reference into validateTransfer and still verifies order reference from tx keys', async () => {
-    mockValidateTransfer.mockImplementation(async (_connection, _signature, fields: Record<string, unknown>) => {
-      if (fields.reference) {
-        throw new MockValidateTransferError('invalid instruction; programId is not SystemProgram')
-      }
-      return {}
-    })
+  it('does not pass reference into validateTransfer and still verifies the order reference on the transfer', async () => {
+    mockValidateTransfer.mockImplementation(
+      async (_connection, _signature, fields: Record<string, unknown>) => {
+        if (fields.reference) {
+          throw new MockValidateTransferError('invalid instruction; programId is not SystemProgram')
+        }
+        return {}
+      },
+    )
 
     const result = await verifySolanaPayTransaction(BASE_INPUT)
 
@@ -116,12 +123,7 @@ describe('crypto/verification/solanaPay', () => {
     mockGetTransaction.mockResolvedValue({
       blockTime: 1_700_000_100,
       meta: {},
-      transaction: {
-        message: {
-          version: 'legacy',
-          accountKeys: [new PublicKey('recipient-sol-wallet')],
-        },
-      },
+      transaction: { message: createMessage(false) },
     })
 
     const result = await verifySolanaPayTransaction(BASE_INPUT)
