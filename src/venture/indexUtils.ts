@@ -4,6 +4,7 @@ import { APIError, type PayloadRequest } from 'payload'
 import { getThirdwebRpcUrlForEvmChain } from '@/crypto/thirdweb'
 import type { Startup } from '@/payload-types'
 import {
+  CONTRACT_ADDRESS,
   DAO_EVENTS,
   INDEX_BLOCK_PAGE_SIZE,
   POOL_EVENTS,
@@ -46,11 +47,23 @@ export const syncVentureIndex = async (
       400,
     )
   }
+  // The RPC client would look up anything else as a name.
+  if (
+    [deployment.daoAddress, deployment.tokenAddress, deployment.poolManagerAddress].some(
+      (address) => !CONTRACT_ADDRESS.test(address),
+    )
+  ) {
+    throw new APIError(
+      'The DAO, token and PoolManager addresses of this deployment must be 0x contract addresses. Register a deployment with 0x addresses to index it.',
+      400,
+    )
+  }
   const rpcUrl = chainId === 31337 ? 'http://127.0.0.1:8545' : getThirdwebRpcUrlForEvmChain(chainId)
   if (!rpcUrl) {
-    throw new APIError('Thirdweb RPC is not configured for Venture indexing.', 400)
+    throw new APIError('Thirdweb RPC is not configured for Venture indexing.', 503)
   }
   const provider = new StaticJsonRpcProvider({ url: rpcUrl, skipFetchSetup: true }, chainId)
+  provider.disableCcipRead = true
   const latest = await provider.getBlockNumber()
   if (deployment.deploymentBlock > latest) {
     throw new APIError(

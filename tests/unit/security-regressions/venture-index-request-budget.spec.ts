@@ -1,3 +1,4 @@
+import { APIError } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 import { ventureChainIndexEndpoint } from '@/endpoints/ventureChainIndex'
 import { syncVentureIndex } from '@/venture/indexUtils'
@@ -44,5 +45,22 @@ describe('Public venture indexing request budget', () => {
     req.payload.findByID.mockRejectedValue(new Error('The venture is no longer readable.'))
     expect((await ventureChainIndexEndpoint.handler(req)).status).not.toBe(200)
     expect(syncVentureIndex).toHaveBeenCalledTimes(1)
+  })
+
+  it('explains a deployment that cannot be indexed but keeps network response details in the log', async () => {
+    const req = createVentureIndexRequest('failing-venture')
+    vi.mocked(syncVentureIndex).mockReset()
+    vi.mocked(syncVentureIndex)
+      .mockRejectedValueOnce(new APIError('Register a deployment with 0x addresses.', 400))
+      .mockRejectedValueOnce(new Error('processing response error (body="upstream text")'))
+    const explained = await ventureChainIndexEndpoint.handler(req)
+    expect(explained.status).toBe(400)
+    expect(await explained.json()).toEqual({ error: 'Register a deployment with 0x addresses.' })
+    const failed = await ventureChainIndexEndpoint.handler(req)
+    expect(failed.status).toBe(502)
+    expect(await failed.text()).not.toContain('upstream text')
+    expect(req.payload.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ ventureID: 'failing-venture', err: expect.any(Error) }),
+    )
   })
 })

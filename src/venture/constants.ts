@@ -8,6 +8,7 @@ export const TOKEN_METADATA = [
   'function symbol() view returns (string)',
   'function decimals() view returns (uint8)',
 ]
+export const CONTRACT_ADDRESS = /^0x[\da-fA-F]{40}$/
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 export const INDEX_BLOCK_PAGE_SIZE = 1000
 export const VENTURE_INDEX_CACHE_TTL_MS = 15_000

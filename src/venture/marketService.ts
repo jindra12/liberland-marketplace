@@ -18,6 +18,23 @@ const snapshots = new LRUCache<string, VentureIndexSnapshot, VentureIndexContext
   },
 })
 
+/** Reports why a deployment cannot be indexed; any other failure is logged and answered in general terms. */
+const fetchSnapshot = async (key: string, context: VentureIndexContext) => {
+  try {
+    return await snapshots.fetch(key, { context })
+  } catch (error) {
+    if (error instanceof APIError) {
+      throw error
+    }
+    context.req.payload.logger.error({
+      err: error,
+      ventureID: context.ventureID,
+      msg: 'Venture indexing failed.',
+    })
+    throw new APIError('Venture indexing failed. Please retry later.', 502)
+  }
+}
+
 export const getVentureIndex = async (req: PayloadRequest, id: string, deploymentID: string) => {
   const venture = await req.payload.findByID({
     collection: 'startups',
@@ -32,7 +49,7 @@ export const getVentureIndex = async (req: PayloadRequest, id: string, deploymen
     throw new APIError('Deployment not found.', 404)
   }
   const key = JSON.stringify([id, venture.updatedAt, deployment])
-  const snapshot = await snapshots.fetch(key, { context: { req, ventureID: id, deployment } })
+  const snapshot = await fetchSnapshot(key, { req, ventureID: id, deployment })
   if (!snapshot) {
     throw new APIError('Venture indexing was interrupted. Please retry.', 503)
   }

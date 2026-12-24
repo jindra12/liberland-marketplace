@@ -76,5 +76,5 @@ export const createVentureIndexFixture = (brokenMethod?: 'symbol' | 'decimals') 
     }
     return token
   })
-  return { req, deployment, goodPoolId: `0x${'1'.repeat(64)}` }
+  return { req, deployment, provider, goodPoolId: `0x${'1'.repeat(64)}` }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { StaticJsonRpcProvider } from '@ethersproject/providers'
 import { syncVentureIndex } from '@/venture/indexUtils'
 import { createVentureIndexFixture } from './venture-index/utils'
 
@@ -32,5 +33,26 @@ describe('Venture indexing resilience', () => {
     expect(fixture.req.payload.create).toHaveBeenCalledWith(
       expect.objectContaining({ collection: 'venture-chain-indexes' }),
     )
+  })
+
+  it.each(['daoAddress', 'tokenAddress', 'poolManagerAddress'] as const)(
+    'asks for a 0x address instead of contacting the network when %s is a name',
+    async (field) => {
+      const fixture = createVentureIndexFixture()
+      vi.mocked(StaticJsonRpcProvider).mockClear()
+      await expect(
+        syncVentureIndex(fixture.req, 'venture', {
+          ...fixture.deployment,
+          [field]: 'venture.example',
+        }),
+      ).rejects.toMatchObject({ status: 400, message: expect.stringContaining('0x') })
+      expect(StaticJsonRpcProvider).not.toHaveBeenCalled()
+    },
+  )
+
+  it('reads contracts from the configured network only', async () => {
+    const fixture = createVentureIndexFixture()
+    await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(fixture.provider.disableCcipRead).toBe(true)
   })
 })
