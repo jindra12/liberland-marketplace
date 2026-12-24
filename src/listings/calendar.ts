@@ -53,6 +53,22 @@ export const normalizeAvailability = (windows: AvailabilityWindow[]): Availabili
 const isOpenEnded = (windows: AvailabilityWindow[]): boolean =>
   windows.length === 0 || windows.some((window) => !window.until)
 
+/** The parts of the spans inside the calendar, joined where they touch, so that each night is in one span only. */
+const joinSpans = (spans: NightSpan[], horizon: NightSpan): NightSpan[] =>
+  spans
+    .map((span) => ({ from: later(span.from, horizon.from), until: earlier(span.until, horizon.until) }))
+    .filter((span) => span.from < span.until)
+    .sort((left, right) => left.from.localeCompare(right.from))
+    .reduce<NightSpan[]>((joined, span) => {
+      const last = joined.at(-1)
+      if (last && span.from <= last.until) {
+        last.until = later(last.until, span.until)
+      } else {
+        joined.push(span)
+      }
+      return joined
+    }, [])
+
 /** The nights inside the calendar, from today to the horizon, that fall within a window and are not blocked. */
 export const bookableNights = (
   windows: AvailabilityWindow[],
@@ -60,34 +76,34 @@ export const bookableNights = (
   now: Date,
 ): string[] => {
   const horizon = calendarHorizon(now)
-  const open: AvailabilityWindow[] = windows.length > 0 ? windows : [{ from: horizon.from, until: null }]
+  const open = windows.flatMap((window) =>
+    window.from
+      ? [{ from: dayOf(window.from), until: window.until ? dayOf(window.until) : horizon.until }]
+      : [],
+  )
   const blocked = new Set(
-    blocks.flatMap((block) =>
-      block.from && block.until
-        ? nightsBetween(later(dayOf(block.from), horizon.from), earlier(dayOf(block.until), horizon.until))
-        : [],
-    ),
+    joinSpans(
+      blocks.flatMap((block) =>
+        block.from && block.until ? [{ from: dayOf(block.from), until: dayOf(block.until) }] : [],
+      ),
+      horizon,
+    ).flatMap((span) => nightsBetween(span.from, span.until)),
   )
-  const nights = new Set(
-    open.flatMap((window) =>
-      window.from
-        ? nightsBetween(
-            later(dayOf(window.from), horizon.from),
-            earlier(window.until ? dayOf(window.until) : horizon.until, horizon.until),
-          )
-        : [],
-    ),
-  )
-  return [...nights].filter((night) => !blocked.has(night)).sort()
+  return joinSpans(windows.length > 0 ? open : [horizon], horizon)
+    .flatMap((span) => nightsBetween(span.from, span.until))
+    .filter((night) => !blocked.has(night))
 }
 
 /** Back-to-back nights joined into stays. */
 export const nightRuns = (nights: string[]): NightSpan[] =>
   nights.reduce<NightSpan[]>((runs, night) => {
-    const last = runs[runs.length - 1]
-    return last && last.until === night
-      ? [...runs.slice(0, -1), { from: last.from, until: addNights(night, 1) }]
-      : [...runs, { from: night, until: addNights(night, 1) }]
+    const last = runs.at(-1)
+    if (last?.until === night) {
+      last.until = addNights(night, 1)
+    } else {
+      runs.push({ from: night, until: addNights(night, 1) })
+    }
+    return runs
   }, [])
 
 /** The next few stretches of free nights; the last runs on when an open window reaches the end of the calendar. */

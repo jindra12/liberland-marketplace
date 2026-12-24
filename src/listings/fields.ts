@@ -7,6 +7,7 @@ import {
   CALENDAR_LABEL_MAX_LENGTH,
   EVENT_RECURRENCE_OPTIONS,
   LISTING_LOCATION_MAX_LENGTH,
+  MAX_AVAILABILITY_WINDOWS,
   MAX_CALENDAR_IMPORTS,
   LISTING_TYPE_OPTIONS,
   RENT_PERIOD_OPTIONS,
@@ -179,6 +180,7 @@ export const listingFields: Field[] = [
     name: 'availability',
     label: 'Availability',
     type: 'array',
+    maxRows: MAX_AVAILABILITY_WINDOWS,
     labels: { singular: 'Window', plural: 'Windows' },
     admin: {
       condition: showForRents,
