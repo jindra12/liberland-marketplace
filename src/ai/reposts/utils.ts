@@ -210,24 +210,28 @@ const toMatchWords = (value: string): string[] => {
 
 const COMPANY_LEGAL_FORMS = new Set(AI_REPOST_COMPANY_LEGAL_FORMS)
 
-/** Whether the words are only legal forms, each possibly split by punctuation ("s.r.o." is "s", "r", "o"). */
-const isLegalFormSequence = (words: string[]): boolean => {
-  return (
-    words.length === 0 ||
-    [1, 2, 3].some(
-      (size) =>
-        size <= words.length &&
-        COMPANY_LEGAL_FORMS.has(words.slice(0, size).join('')) &&
-        isLegalFormSequence(words.slice(size)),
-    )
+/**
+ * For every position, whether the words from there to the end are only legal forms, each possibly split by
+ * punctuation ("s.r.o." is "s", "r", "o"). Each position is decided once, from the end of the name.
+ */
+const getLegalFormTails = (words: string[]): boolean[] => {
+  return words.reduceRight<boolean[]>(
+    (tails, _, index) => [
+      [1, 2, 3].some(
+        (size) =>
+          tails[size - 1] && COMPANY_LEGAL_FORMS.has(words.slice(index, index + size).join('')),
+      ),
+      ...tails,
+    ],
+    [true],
   )
 }
 
 /** Drops a leading "the" and trailing legal forms: pages write "The Acme Co., Ltd." as "Acme". */
 const stripCompanyNameAffixes = (words: string[]): string[] => {
   const withoutArticle = words[0] === 'the' && words.length > 1 ? words.slice(1) : words
-  const legalFormStart = withoutArticle.findIndex(
-    (_, index) => index > 0 && isLegalFormSequence(withoutArticle.slice(index)),
+  const legalFormStart = getLegalFormTails(withoutArticle).findIndex(
+    (isLegalFormTail, index) => isLegalFormTail && index > 0 && index < withoutArticle.length,
   )
 
   return legalFormStart === -1 ? withoutArticle : withoutArticle.slice(0, legalFormStart)

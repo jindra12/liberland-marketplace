@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { discoverBatchRepostPlans, discoverFallbackPosts } from '@/ai/reposts/utils'
+import {
+  discoverBatchRepostPlans,
+  discoverFallbackPosts,
+  isCandidateAboutCompany,
+} from '@/ai/reposts/utils'
 import type { AiRepostDiscoveryClient } from '@/ai/reposts/utils'
 import { PUBLIC_FETCH_MAX_BYTES, PUBLIC_FETCH_TIMEOUT_MS } from '@/security/constants'
 import { createDiscoveryClient } from './ai/utils'
@@ -138,5 +142,40 @@ describe('AI repost source boundaries', () => {
       ],
     })
     expect(results.map((result) => result.companyId)).toEqual(['reachable'])
+  })
+
+  it.each([
+    ['Acme Co., Ltd.', 'Acme opens a second office', true],
+    ['The Acme s.r.o.', 'Acme opens a second office', true],
+    ['Acme S.A.S. Works', 'Acme opens a second office', false],
+    ['Acme S.A.S. Works', 'Acme S.A.S. Works opens a second office', true],
+  ])('matches the company "%s" in the title "%s": %s', (name, title, expected) => {
+    expect(
+      isCandidateAboutCompany({
+        candidate: {
+          description: '',
+          imageURL: null,
+          publishedAtISO: null,
+          title,
+          url: 'https://www.reuters.com/news',
+        },
+        company: { id: 'acme', name },
+      }),
+    ).toBe(expected)
+  })
+
+  it('compares a company name with many legal forms without a noticeable delay', () => {
+    const startedAt = performance.now()
+    isCandidateAboutCompany({
+      candidate: {
+        description: '',
+        imageURL: null,
+        publishedAtISO: null,
+        title: 'Acme opens a second office',
+        url: 'https://www.reuters.com/news',
+      },
+      company: { id: 'acme', name: `Acme ${'S.A.S.A.S.A.S. '.repeat(12)}Works` },
+    })
+    expect(performance.now() - startedAt).toBeLessThan(500)
   })
 })
