@@ -10,9 +10,11 @@ import { requireVerifiedEmailToCreate } from '@/hooks/requireVerifiedEmail'
 import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
 import { onlyOwnDocsOrAdminFilter } from '@/access/onlyOwnDocsOrAdmin'
 import { computeContentRanking } from '@/hooks/computeContentRanking'
+import { keepStoredCounter } from '@/hooks/keepStoredCounter'
 import { setCommentServerUrl } from '@/hooks/setCommentServerUrl'
 import { syncCommentTarget } from '@/hooks/syncCommentTarget'
 import {
+  rememberReplyParentBeforeDelete,
   updateCommentReplyCountAfterChange,
   updateCommentReplyCountAfterDelete,
 } from '@/hooks/updateCommentReplyCount'
@@ -40,7 +42,7 @@ const baseComments = commentsPlugin({
       filterOptions: onlyOwnDocsOrAdminFilter,
     },
     { name: 'replyPost', type: 'relationship', relationTo: [...commentTargets], required: true },
-    { name: 'replyComment', type: 'relationship', relationTo: 'comments' },
+    { name: 'replyComment', type: 'relationship', relationTo: 'comments', index: true },
     {
       name: 'replyCount',
       type: 'number',
@@ -51,6 +53,9 @@ const baseComments = commentsPlugin({
       },
       admin: {
         readOnly: true,
+      },
+      hooks: {
+        beforeChange: [keepStoredCounter],
       },
     },
     {
@@ -127,6 +132,10 @@ export const comments: Plugin = (config: Config): Config => {
           afterChange: [
             updateCommentReplyCountAfterChange,
             ...(collection.hooks?.afterChange ?? []),
+          ],
+          beforeDelete: [
+            rememberReplyParentBeforeDelete,
+            ...(collection.hooks?.beforeDelete ?? []),
           ],
           afterDelete: [
             updateCommentReplyCountAfterDelete,
