@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GET as getPagesSitemap } from '@/app/(frontend)/(sitemaps)/pages-sitemap.xml/route'
+import { GET as getPostsSitemap } from '@/app/(frontend)/(sitemaps)/posts-sitemap.xml/route'
 
 const mocks = vi.hoisted(() => ({ find: vi.fn() }))
 
@@ -26,6 +27,16 @@ describe('Content sitemaps', () => {
     expect(text).toContain('<loc>https://backend.example/about-us</loc>')
     expect(text).toContain(
       '<loc>https://backend.example/caf%C3%A9%20%3Cnews%3E%20%26%20more</loc>',
+    )
+    expect(text).not.toContain('<news>')
+  })
+
+  it('writes post addresses with an encoded slug', async () => {
+    const text = await (await getPostsSitemap()).text()
+
+    expect(text).toContain('<loc>https://backend.example/posts/about-us</loc>')
+    expect(text).toContain(
+      '<loc>https://backend.example/posts/caf%C3%A9%20%3Cnews%3E%20%26%20more</loc>',
     )
     expect(text).not.toContain('<news>')
   })
