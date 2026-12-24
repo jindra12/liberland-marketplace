@@ -7,6 +7,10 @@ export const MCP_MAX_TOOL_INPUT_ELEMENTS = 2000
 export const PUBLIC_FETCH_TIMEOUT_MS = 15_000
 export const PUBLIC_FETCH_MAX_BYTES = 2 * 1024 * 1024
 export const PUBLIC_IMAGE_MAX_BYTES = 10 * 1024 * 1024
+/** Downloads and image uploads that callers may have in progress; each one holds its whole file in memory. */
+export const PUBLIC_TRANSFER_LIMIT = { running: 8, runningPerCaller: 4, waitingPerCaller: 100 }
+export const PUBLIC_TRANSFER_RETRY_SECONDS = 15
+export const MEDIA_UPLOADS_PER_HOUR = 300
 export const MARKETPLACE_ACCESS_SCOPE = 'marketplace:access'
 export const CART_SECRET_HEADER = 'x-cart-secret'
 /** Legacy BSON-keyed tribes resolved per relationship batch; IDs past the cap stay unresolved. */

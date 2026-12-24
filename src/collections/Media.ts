@@ -14,6 +14,7 @@ import { authenticated } from '../access/authenticated'
 import { createdByField } from '@/fields/createdByField'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
+import { limitMediaUploads } from '@/hooks/limitMediaUploads'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -28,6 +29,7 @@ export const Media: CollectionConfig = {
     update: onlyOwnDocsOrAdmin,
     admin: ({ req }) => isAdminUser(req.user),
   },
+  hooks: { beforeOperation: [limitMediaUploads] },
   fields: [
     createdByField,
     {
