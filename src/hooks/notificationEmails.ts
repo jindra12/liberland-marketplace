@@ -43,6 +43,33 @@ export const buildNotificationEmail = async ({
   }
 }
 
+/** Hand the same mail to the job queue for each recipient, to be sent at the given time. */
+export const queueNotificationEmails = async ({
+  recipients,
+  req,
+  subject,
+  content,
+  waitUntil,
+}: {
+  content: NotificationEmailContent
+  recipients: string[]
+  req: PayloadRequest
+  subject: string
+  waitUntil: Date
+}): Promise<void> => {
+  await Promise.all(
+    recipients.map((to) =>
+      req.payload.jobs.queue({
+        task: 'sendNotificationEmail',
+        queue: 'notifications',
+        input: { ...content, subject, to },
+        req,
+        waitUntil,
+      }),
+    ),
+  )
+}
+
 export const sendNotificationEmails = async ({
   recipients,
   req,

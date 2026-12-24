@@ -1,7 +1,6 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
-import { getAdminNotificationEmails } from './adminNotificationEmails'
-import { buildNotificationEmail, sendNotificationEmails } from './notificationEmails'
+import { createModerationNotifier } from '@/moderation/utils'
 
 type ReportDoc = {
   contentLink: string
@@ -9,6 +8,11 @@ type ReportDoc = {
   reason: string
   status?: string | null
 }
+
+const notifyAdministrators = createModerationNotifier({
+  collection: 'reports',
+  recordName: 'reports',
+})
 
 export const sendReportCreatedNotifications: CollectionAfterChangeHook<ReportDoc> = async ({
   doc,
@@ -19,13 +23,7 @@ export const sendReportCreatedNotifications: CollectionAfterChangeHook<ReportDoc
     return doc
   }
 
-  const recipients = await getAdminNotificationEmails({ req })
-
-  if (recipients.length === 0) {
-    return doc
-  }
-
-  const content = await buildNotificationEmail({
+  await notifyAdministrators(req, {
     details: [
       {
         label: 'Content link',
@@ -41,14 +39,8 @@ export const sendReportCreatedNotifications: CollectionAfterChangeHook<ReportDoc
       },
     ],
     intro: 'A new report has been created and is waiting for moderation.',
-    title: 'New report received',
-  })
-
-  await sendNotificationEmails({
-    content,
-    recipients,
-    req,
     subject: 'New report received',
+    title: 'New report received',
   })
 
   return doc
