@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio'
+import type * as cheerio from 'cheerio'
 import OpenAI from 'openai'
 import { zodTextFormat } from 'openai/helpers/zod'
 import { z } from 'zod'
@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { withTimeout } from '@/crypto/timeout'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { fetchPublicResource } from '@/security/utils'
+import { loadPublicHTML } from '@/app/api/share/html'
 import { extractShareMetadataFromHTML } from '@/app/api/share/utils'
 import {
   AI_REPOST_BATCH_SIZE,
@@ -420,7 +421,7 @@ const fetchPermittedCandidate = async ({
   }
 
   const html = new TextDecoder().decode(resource.bytes)
-  const $ = cheerio.load(html)
+  const $ = await loadPublicHTML(html)
   const publishedAtISO = getPublishedAtFromHTML($)
 
   const metadata = await extractShareMetadataFromHTML({
