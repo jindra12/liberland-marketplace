@@ -1,4 +1,5 @@
 import { beforeEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import sharp from 'sharp'
 import type { ShareUser } from '@/app/api/share/utils'
 
 vi.mock('node:dns/promises', () => {
@@ -8,6 +9,11 @@ vi.mock('node:dns/promises', () => {
 
 let sharePost: ((request: Request) => Promise<Response>) | null = null
 const serverURL = 'http://localhost:3001'
+const heroImage = await sharp({
+  create: { width: 2, height: 2, channels: 3, background: 'red' },
+})
+  .jpeg()
+  .toBuffer()
 
 const mockUser = {
   id: 'user-1',
@@ -136,7 +142,7 @@ describe('share API', () => {
         }
 
         if (resolvedURL === imageURL) {
-          return new Response(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]), {
+          return new Response(new Uint8Array(heroImage), {
             headers: {
               'content-type': 'image/jpeg',
             },
@@ -262,7 +268,7 @@ describe('share API', () => {
         }
 
         if (resolvedURL === imageURL) {
-          return new Response(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]), {
+          return new Response(new Uint8Array(heroImage), {
             headers: {
               'content-type': 'image/jpeg',
             },
@@ -385,7 +391,7 @@ describe('share API', () => {
         }
 
         if (resolvedURL === 'https://source.example.com/assets/hero.jpg') {
-          return new Response(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]), {
+          return new Response(new Uint8Array(heroImage), {
             headers: {
               'content-type': 'image/jpeg',
             },

@@ -307,19 +307,19 @@ describe('upload_media MCP tool', () => {
     expect(await countMedia()).toBe(before)
   })
 
-  it('keeps Payload refusing SVGs with scripts', async () => {
-    const before = await countMedia()
+  it('stores an SVG drawing as PNG', async () => {
     const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><script>alert(1)</script><rect width="4" height="4"/></svg>'
+      '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>'
 
     const call = await uploadMedia(
       { base64: Buffer.from(svg).toString('base64'), filename: 'logo.svg', mimeType: 'image/svg+xml' },
       fixture.owner,
     )
 
-    expect(call.isError).toBe(true)
-    expect(call.text).toContain('field is invalid: file')
-    expect(await countMedia()).toBe(before)
+    expect(call.isError, call.text).toBe(false)
+    const media: UploadedMedia = JSON.parse(call.text)
+    expect(media.mimeType).toBe('image/png')
+    expect(media.filename).toMatch(/^logo(-\d+)?\.png$/)
   })
 
   const missingSources: Array<{ args: ToolArguments; label: string }> = [

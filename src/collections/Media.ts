@@ -15,6 +15,8 @@ import { createdByField } from '@/fields/createdByField'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
 import { limitMediaUploads } from '@/hooks/limitMediaUploads'
+import { prepareMediaFile } from '@/hooks/prepareMediaFile'
+import { MEDIA_MIME_TYPES } from '@/media/constants'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -29,7 +31,9 @@ export const Media: CollectionConfig = {
     update: onlyOwnDocsOrAdmin,
     admin: ({ req }) => isAdminUser(req.user),
   },
-  hooks: { beforeOperation: [limitMediaUploads] },
+  hooks: {
+    beforeOperation: [limitMediaUploads, prepareMediaFile],
+  },
   fields: [
     createdByField,
     {
@@ -51,6 +55,7 @@ export const Media: CollectionConfig = {
   upload: {
     // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
     staticDir: path.resolve(dirname, '../../public/media'),
+    mimeTypes: MEDIA_MIME_TYPES,
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     // Media is publicly readable and Payload serves files without Cache-Control, so browsers and the

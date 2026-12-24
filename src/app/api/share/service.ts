@@ -8,6 +8,8 @@ import { fetchPublicResource } from '@/security/utils'
 import { PUBLIC_IMAGE_MAX_BYTES, SHARED_LINKS_PER_HOUR } from '@/security/constants'
 import { runPublicTransfer } from '@/security/concurrency/utils'
 import { createActionQuota } from '@/security/quota/utils'
+import { buildMediaFilename } from '@/mcp/utils'
+import { readMediaImage } from '@/media/utils'
 import {
   ShareApiError,
   extractShareMetadataFromHTML,
@@ -44,26 +46,6 @@ export const consumeShareQuota = createActionQuota({
   points: SHARED_LINKS_PER_HOUR,
 })
 
-const getFileExtension = (mimeType: string): string => {
-  if (mimeType.includes('png')) return 'png'
-  if (mimeType.includes('webp')) return 'webp'
-  if (mimeType.includes('gif')) return 'gif'
-  if (mimeType.includes('avif')) return 'avif'
-  if (mimeType.includes('svg')) return 'svg'
-  return 'jpg'
-}
-
-const getImageFileName = (imageURL: string, mimeType: string): string => {
-  const pathname = new URL(imageURL).pathname
-  const lastSegment = pathname.split('/').pop() || 'share-image'
-
-  if (lastSegment.includes('.')) {
-    return lastSegment
-  }
-
-  return `${lastSegment}.${getFileExtension(mimeType)}`
-}
-
 const createSharedImage = async ({
   imageURL,
   payload,
@@ -89,18 +71,17 @@ const createSharedImage = async ({
     return null
   }
 
-  const mimeType = resource.response.headers.get('content-type')?.split(';')[0] || 'image/jpeg'
+  const image = await readMediaImage(Buffer.from(resource.bytes))
 
-  if (!mimeType.startsWith('image/')) {
+  if (!image) {
     return null
   }
 
-  const fileBuffer = Buffer.from(resource.bytes)
   const file = {
-    data: fileBuffer,
-    mimetype: mimeType,
-    name: getImageFileName(imageURL, mimeType),
-    size: fileBuffer.byteLength,
+    data: image.data,
+    mimetype: image.mimeType,
+    name: buildMediaFilename(targetURL.pathname, image.extension),
+    size: image.data.byteLength,
   }
 
   const media = await payload.create({

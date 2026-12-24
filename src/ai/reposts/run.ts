@@ -26,6 +26,7 @@ import {
 } from './utils'
 import { fetchPublicResource } from '@/security/utils'
 import { PUBLIC_IMAGE_MAX_BYTES } from '@/security/constants'
+import { readMediaImage } from '@/media/utils'
 import { buildAiPublicationKey } from './publicationUtils'
 import { findRecentSameStoryPost } from './duplicates'
 
@@ -52,39 +53,6 @@ const waitForBatchDelay = async (): Promise<void> => {
   await new Promise<void>((resolve) => {
     setTimeout(resolve, AI_REPOST_BATCH_DELAY_MS)
   })
-}
-
-const getImageUploadType = ({
-  buffer,
-  responseType,
-}: {
-  buffer: Buffer
-  responseType: string
-}): { extension: string; mimeType: string } | null => {
-  const normalizedResponseType = responseType.toLowerCase()
-  const contentStart = buffer.subarray(0, 512).toString('utf8').trimStart()
-
-  if (normalizedResponseType === 'image/svg+xml' || contentStart.startsWith('<svg')) {
-    return {
-      extension: 'svg',
-      mimeType: 'image/svg+xml',
-    }
-  }
-
-  if (!normalizedResponseType.startsWith('image/')) {
-    return null
-  }
-
-  const extension = normalizedResponseType.split('/')[1]?.split('+')[0]
-
-  if (!extension) {
-    return null
-  }
-
-  return {
-    extension,
-    mimeType: normalizedResponseType,
-  }
 }
 
 export type AiBotSession = {
@@ -182,13 +150,9 @@ const uploadImage = async ({
       return null
     }
 
-    const fileBuffer = Buffer.from(resource.bytes)
-    const uploadType = getImageUploadType({
-      buffer: fileBuffer,
-      responseType: resource.response.headers.get('content-type')?.split(';')[0] || '',
-    })
+    const image = await readMediaImage(Buffer.from(resource.bytes))
 
-    if (!uploadType) {
+    if (!image) {
       return null
     }
 
@@ -199,12 +163,12 @@ const uploadImage = async ({
         createdBy: req.user?.id ?? '',
       },
       file: {
-        data: fileBuffer,
-        mimetype: uploadType.mimeType,
+        data: image.data,
+        mimetype: image.mimeType,
         // Unique per upload: Payload writes the file before it saves the record, so two
         // concurrent uploads that both want the next free "ai-repost-image-N" overwrite each other.
-        name: `ai-repost-image-${randomUUID()}.${uploadType.extension}`,
-        size: fileBuffer.byteLength,
+        name: `ai-repost-image-${randomUUID()}.${image.extension}`,
+        size: image.data.byteLength,
       },
       draft: false,
       overrideAccess: false,

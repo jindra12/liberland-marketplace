@@ -717,7 +717,7 @@ export const createBackendMcpServer = (authorization?: string): McpServer => {
   server.registerTool(
     'upload_media',
     {
-      description: `Upload an image to this backend's media library as the authenticated user. Pass the returned id as the image field (heroImage for posts) of create_entity or update_entity. Give either sourceUrl, a public http(s) image URL the backend downloads (up to ${PUBLIC_IMAGE_MAX_BYTES / 1024 / 1024} MB), or base64 with filename and mimeType (up to about ${Math.floor((MCP_MEDIA_BASE64_MAX_LENGTH * 3) / 4 / 1024)} KB, because MCP requests are size-capped; use sourceUrl for larger images). Accepts JPEG, PNG, WebP, GIF, AVIF and SVG; the stored type is detected from the file content.`,
+      description: `Upload an image to this backend's media library as the authenticated user. Pass the returned id as the image field (heroImage for posts) of create_entity or update_entity. Give either sourceUrl, a public http(s) image URL the backend downloads (up to ${PUBLIC_IMAGE_MAX_BYTES / 1024 / 1024} MB), or base64 with filename and mimeType (up to about ${Math.floor((MCP_MEDIA_BASE64_MAX_LENGTH * 3) / 4 / 1024)} KB, because MCP requests are size-capped; use sourceUrl for larger images). Accepts JPEG, PNG, WebP, GIF, AVIF and SVG; the type is detected from the file content, and an SVG is stored as PNG.`,
       inputSchema: {
         sourceUrl: z
           .url({ protocol: /^https?$/ })

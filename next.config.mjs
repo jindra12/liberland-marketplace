@@ -39,6 +39,19 @@ const nextConfig = {
   },
   reactStrictMode: enableStrictMode,
   redirects,
+  // Uploaded files are shown as plain pictures and media, also the ones stored before formats were limited.
+  headers: async () =>
+    ['/media/:path*', '/api/media/file/:path*'].map((source) => ({
+      source,
+      headers: [
+        {
+          key: 'Content-Security-Policy',
+          value:
+            "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+        },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+      ],
+    })),
 }
 
 export default withPayload(nextConfig, { devBundleServerPackages: false })
