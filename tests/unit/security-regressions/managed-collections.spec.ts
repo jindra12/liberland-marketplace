@@ -56,6 +56,9 @@ describe('Collections managed by administrators', () => {
     { slug: 'redirects', operation: 'create' as const },
     { slug: 'redirects', operation: 'update' as const },
     { slug: 'redirects', operation: 'delete' as const },
+    { slug: 'pages', operation: 'create' as const },
+    { slug: 'pages', operation: 'update' as const },
+    { slug: 'pages', operation: 'delete' as const },
   ])('lets only administrators $operation $slug', async ({ slug, operation }) => {
     expect(await checkAccess(slug, operation, 'admin')).toBe(true)
     expect(await checkAccess(slug, operation, 'user')).toBe(false)

@@ -20,17 +20,16 @@ import {
   OverviewField,
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
-import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
+import { adminOnly } from '@/access/admin'
 import { authenticatedOrPublished } from '@/access/authenticatedOrPublished'
-import { authenticated } from '@/access/authenticated'
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
   access: {
-    create: authenticated,
-    delete: onlyOwnDocsOrAdmin,
+    create: adminOnly,
+    delete: adminOnly,
     read: authenticatedOrPublished,
-    update: onlyOwnDocsOrAdmin,
+    update: adminOnly,
   },
   // This config controls what's populated by default when a page is referenced
   // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property
