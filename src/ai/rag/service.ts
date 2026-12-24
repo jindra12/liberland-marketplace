@@ -1,5 +1,6 @@
 import { Document, Settings, VectorStoreIndex } from 'llamaindex'
 import { OpenAI } from '@llamaindex/openai'
+import { createListingSynthesizer } from './prompt/utils'
 import { createPersistedEmbeddingModel, deleteUnusedEmbeddings, getRecordFields } from './utils'
 import { APIError, createLocalReq, type PayloadRequest } from 'payload'
 
@@ -184,7 +185,11 @@ export const searchRag = async (req: PayloadRequest, input: RagSearchRequest): P
 
   await consumeRagQuota(req.headers, req.user ? `${req.user.collection}:${req.user.id}` : undefined)
   const limit = getLimit(input.limit)
-  const queryEngine = (await getIndex(req)).asQueryEngine({ similarityTopK: limit })
+  const index = await getIndex(req)
+  const queryEngine = index.asQueryEngine({
+    similarityTopK: limit,
+    responseSynthesizer: createListingSynthesizer(),
+  })
   const response = await queryEngine.query({ query })
   const sources = (response.sourceNodes || [])
     .map((node) => node.node.metadata as RagDocumentMetadata)
