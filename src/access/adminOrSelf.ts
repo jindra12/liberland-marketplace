@@ -1,4 +1,6 @@
-import type { Access } from 'payload'
+import type { Access, FieldAccess } from 'payload'
+
+import { isAdminUser } from './admin'
 
 export const adminOrSelf: Access = ({ req }) => {
   const { user } = req
@@ -13,3 +15,10 @@ export const adminOrSelf: Access = ({ req }) => {
     },
   }
 }
+
+/**
+ * Lets users read a field on their own account only. Payload also calls this without a document to decide
+ * whether `where` and `sort` may use the field, including through relationships; that is refused.
+ */
+export const adminOrSelfFieldAccess: FieldAccess = ({ doc, req }) =>
+  isAdminUser(req.user) || Boolean(req.user?.id && doc?.id === req.user.id)
