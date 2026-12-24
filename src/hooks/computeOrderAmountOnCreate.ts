@@ -38,8 +38,9 @@ const readEnabledPrice = ({
     return null
   }
 
-  const price = Number(doc[priceField])
-  if (!Number.isFinite(price) || price < 0) {
+  // An empty price means no price was set. Only a stored 0 makes an item free.
+  const price = doc[priceField]
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) {
     return null
   }
 
