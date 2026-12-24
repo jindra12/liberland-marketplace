@@ -46,6 +46,7 @@ const baseComments = commentsPlugin({
       type: 'number',
       defaultValue: 0,
       access: {
+        create: () => false,
         update: () => false,
       },
       admin: {

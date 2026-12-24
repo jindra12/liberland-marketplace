@@ -1,6 +1,10 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
-import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
+import {
+  beforeValidateTraverseFields,
+  type CollectionBeforeChangeHook,
+  type PayloadRequest,
+} from 'payload'
 import type { Comment, User } from '@/payload-types'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
@@ -154,6 +158,38 @@ describe('Configured collection access boundaries', () => {
       collection: 'users',
     })
     expect(await run({ req })).toBe(false)
+  })
+
+  it('starts a new comment at zero replies whatever the author submits', async () => {
+    const collection = config.collections.find((entry) => entry.slug === 'comments')
+    if (!collection) {
+      throw new Error('Missing configured comments collection')
+    }
+    const req = mockDeep<PayloadRequest>()
+    req.context = {}
+    req.user = mock<User & { collection: 'users' }>({
+      id: 'author',
+      role: ['user'],
+      collection: 'users',
+    })
+    const data: Partial<Comment> = { content: 'Fixture comment', replyCount: 12 }
+    await beforeValidateTraverseFields({
+      collection,
+      context: req.context,
+      data,
+      doc: {},
+      fields: collection.fields,
+      global: null,
+      operation: 'create',
+      overrideAccess: false,
+      parentIndexPath: '',
+      parentPath: '',
+      parentSchemaPath: 'comments',
+      req,
+      siblingData: data,
+      siblingDoc: {},
+    })
+    expect(data.replyCount).toBe(0)
   })
 
   it('derives entity-comment lookup fields from the submitted relationship', async () => {
