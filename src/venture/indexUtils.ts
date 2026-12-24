@@ -1,4 +1,4 @@
-import { Contract } from '@ethersproject/contracts'
+import { Contract, type Event } from '@ethersproject/contracts'
 import { StaticJsonRpcProvider } from '@ethersproject/providers'
 import { APIError, type PayloadRequest } from 'payload'
 import { getThirdwebRpcUrlForEvmChain } from '@/crypto/thirdweb'
@@ -25,6 +25,21 @@ const currencyMetadata = async (provider: StaticJsonRpcProvider, address: string
     throw new APIError(`Token ${address} returned invalid decimals.`, 400)
   }
   return { address, symbol: String(symbol), decimals: Number(decimals) }
+}
+
+/** Throws when the event does not decode: its arguments are missing, or reading one of them fails. */
+const readProposal = (event: Event): IndexedProposal => {
+  if (!event.args) {
+    throw new Error('The proposal event does not match its signature.')
+  }
+  return {
+    id: String(event.args.proposalId),
+    proposer: String(event.args.proposer),
+    description: String(event.args.description),
+    targets: Array.from(event.args.targets),
+    values: Array.from(event.args[3], String),
+    calldatas: Array.from(event.args.calldatas),
+  }
 }
 
 export const syncVentureIndex = async (
@@ -145,21 +160,24 @@ export const syncVentureIndex = async (
     req.payload.logger.error({
       err: result.reason,
       ventureID,
-      poolID: String([...firstPools, ...secondPools][index].args!.id),
+      poolID: String([...firstPools, ...secondPools][index].args?.id),
       msg: 'Skipping an unusable Venture pool: token metadata could not be read. No token decimals were assumed.',
     })
     return []
   })
-  const discoveredProposals = proposalEvents.map(
-    (event): IndexedProposal => ({
-      id: String(event.args!.proposalId),
-      proposer: String(event.args!.proposer),
-      description: String(event.args!.description),
-      targets: Array.from(event.args!.targets),
-      values: Array.from(event.args![3], String),
-      calldatas: Array.from(event.args!.calldatas),
-    }),
-  )
+  const discoveredProposals = proposalEvents.flatMap((event) => {
+    try {
+      return [readProposal(event)]
+    } catch (error) {
+      req.payload.logger.error({
+        err: error,
+        ventureID,
+        transactionHash: event.transactionHash,
+        msg: 'Skipping a Venture proposal that could not be decoded.',
+      })
+      return []
+    }
+  })
   const pools = Array.from(
     new Map([...previousPools, ...discoveredPools].map((pool) => [pool.id, pool])).values(),
   )

@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
 import type { PaginatedDocs, PayloadRequest } from 'payload'
 import type { Startup, VentureChainIndex } from '@/payload-types'
-import { POOL_EVENTS, ZERO_ADDRESS } from '@/venture/constants'
+import { DAO_EVENTS, POOL_EVENTS, ZERO_ADDRESS } from '@/venture/constants'
 
 export const createVentureIndexRequest = (ventureID: string) => {
   const req = mockDeep<PayloadRequest>()
@@ -17,7 +17,37 @@ export const createVentureIndexRequest = (ventureID: string) => {
   return req
 }
 
-export const createVentureIndexFixture = (brokenMethod?: 'symbol' | 'decimals') => {
+const daoInterface = ContractFactory.getInterface(DAO_EVENTS)
+
+export const encodeProposal = (id: number, description: string) =>
+  daoInterface.encodeEventLog(daoInterface.getEvent('ProposalCreated'), [
+    id,
+    `0x${'55'.repeat(20)}`,
+    [`0x${'66'.repeat(20)}`],
+    [0],
+    [''],
+    ['0x1234'],
+    1,
+    2,
+    description,
+  ])
+
+/** Decodes the log the way the contract client does, including its handling of undecodable data. */
+export const createProposalEvent = (log: ReturnType<typeof encodeProposal>): Event => {
+  const event = Object.assign(mock<Event>(), { args: undefined, transactionHash: '0xproposal' })
+  try {
+    return Object.assign(event, {
+      args: daoInterface.decodeEventLog('ProposalCreated', log.data, log.topics),
+    })
+  } catch {
+    return event
+  }
+}
+
+export const createVentureIndexFixture = (
+  brokenMethod?: 'symbol' | 'decimals',
+  options: { proposals?: Event[] } = {},
+) => {
   const req = mockDeep<PayloadRequest>()
   req.payload.find.mockResolvedValue(
     Object.assign(mock<PaginatedDocs<VentureChainIndex>>(), { docs: [] }),
@@ -64,7 +94,7 @@ export const createVentureIndexFixture = (brokenMethod?: 'symbol' | 'decimals') 
     if (address === deployment.daoAddress) {
       return Object.assign(mock<Contract>(), {
         filters: { ProposalCreated: vi.fn(() => ({ address })) },
-        queryFilter: vi.fn().mockResolvedValue([]),
+        queryFilter: vi.fn().mockResolvedValue(options.proposals ?? []),
       })
     }
     const token = Object.assign(mock<Contract>(), {

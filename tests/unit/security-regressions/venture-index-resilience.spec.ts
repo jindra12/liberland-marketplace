@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { StaticJsonRpcProvider } from '@ethersproject/providers'
 import { syncVentureIndex } from '@/venture/indexUtils'
-import { createVentureIndexFixture } from './venture-index/utils'
+import { createProposalEvent, createVentureIndexFixture, encodeProposal } from './venture-index/utils'
 
 vi.mock('@ethersproject/contracts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ethersproject/contracts')>()),
@@ -54,5 +54,28 @@ describe('Venture indexing resilience', () => {
     const fixture = createVentureIndexFixture()
     await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
     expect(fixture.provider.disableCcipRead).toBe(true)
+  })
+
+  it('keeps the readable proposals and advances past the ones that cannot be decoded', async () => {
+    const unreadableText = encodeProposal(2, '~')
+    const fixture = createVentureIndexFixture(undefined, {
+      proposals: [
+        createProposalEvent(encodeProposal(1, 'Raise the quorum')),
+        // The description bytes are not valid UTF-8.
+        createProposalEvent({
+          ...unreadableText,
+          data: unreadableText.data.replace(/7e(0+)$/, 'ff$1'),
+        }),
+        // The log is shorter than its signature.
+        createProposalEvent({ ...encodeProposal(3, 'Short'), data: '0x' }),
+        createProposalEvent(encodeProposal(4, 'Lower the fee')),
+      ],
+    })
+    const result = await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(result.proposals.map((proposal) => proposal.id)).toEqual(['1', '4'])
+    expect(result.lastBlock).toBe(100)
+    expect(fixture.req.payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ lastBlock: 100 }) }),
+    )
   })
 })
