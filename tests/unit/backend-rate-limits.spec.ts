@@ -6,8 +6,11 @@ import {
   CLIENT_REQUESTS_PER_MINUTE,
   GLOBAL_RAG_SEARCHES_PER_HOUR,
   GLOBAL_REQUESTS_PER_MINUTE,
+  NETWORK_RAG_SEARCHES_PER_HOUR,
   NETWORK_REQUESTS_PER_MINUTE,
+  RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR,
   RESERVED_NETWORK_REQUESTS_PER_MINUTE,
+  RESERVED_RAG_SEARCHES_PER_HOUR,
   RESERVED_REQUESTS_PER_MINUTE,
 } from '@/security/constants'
 
@@ -111,6 +114,23 @@ describe('backend AI and MCP limits', () => {
     const { consumeRagQuota } = await import('@/security/utils')
     await Promise.all(Array.from({ length: GLOBAL_RAG_SEARCHES_PER_HOUR }, (_, index) => consumeRagQuota(clientHeaders(index))))
     await expect(consumeRagQuota(clientHeaders(GLOBAL_RAG_SEARCHES_PER_HOUR))).rejects.toBeInstanceOf(RateLimiterRes)
+  })
+
+  it('counts all accounts of one network together and leaves other networks their searches', async () => {
+    const { consumeRagQuota } = await import('@/security/utils')
+    const searchAs = (network: number, account: number) => consumeRagQuota(clientHeaders(network), `users:${network}-${account}`)
+    const searchFrom = (network: number, count: number) =>
+      Promise.allSettled(Array.from({ length: count }, (_, index) => searchAs(network, index)))
+
+    const first = await searchFrom(1, NETWORK_RAG_SEARCHES_PER_HOUR + 1)
+    expect(first.filter((result) => result.status === 'fulfilled')).toHaveLength(NETWORK_RAG_SEARCHES_PER_HOUR)
+
+    const sharedNetworks = (GLOBAL_RAG_SEARCHES_PER_HOUR - RESERVED_RAG_SEARCHES_PER_HOUR) / NETWORK_RAG_SEARCHES_PER_HOUR
+    await Promise.all(
+      Array.from({ length: sharedNetworks - 1 }, (_, index) => searchFrom(index + 2, NETWORK_RAG_SEARCHES_PER_HOUR)),
+    )
+    const late = await searchFrom(sharedNetworks + 1, RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR + 1)
+    expect(late.filter((result) => result.status === 'fulfilled')).toHaveLength(RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR)
   })
 
   it('rejects direct GET and POST search requests before initializing Payload or calling AI', async () => {

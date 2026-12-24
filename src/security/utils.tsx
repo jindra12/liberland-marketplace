@@ -11,10 +11,13 @@ import {
   CLIENT_REQUESTS_PER_MINUTE,
   GLOBAL_RAG_SEARCHES_PER_HOUR,
   GLOBAL_REQUESTS_PER_MINUTE,
+  NETWORK_RAG_SEARCHES_PER_HOUR,
   NETWORK_REQUESTS_PER_MINUTE,
   PUBLIC_FETCH_TIMEOUT_MS,
   PUBLIC_FETCH_MAX_BYTES,
+  RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR,
   RESERVED_NETWORK_REQUESTS_PER_MINUTE,
+  RESERVED_RAG_SEARCHES_PER_HOUR,
   RESERVED_REQUESTS_PER_MINUTE,
 } from './constants'
 import type { BackendFeature, SharedBudget } from './types'
@@ -99,10 +102,21 @@ const globalRequests: SharedBudget = {
   }),
 }
 const searches = new RateLimiterMemory({ points: CLIENT_RAG_SEARCHES_PER_HOUR, duration: 3600 })
-const globalSearches = new RateLimiterMemory({
-  points: GLOBAL_RAG_SEARCHES_PER_HOUR,
+const networkSearches = new RateLimiterMemory({
+  points: NETWORK_RAG_SEARCHES_PER_HOUR,
   duration: 3600,
 })
+const globalSearches: SharedBudget = {
+  shared: new RateLimiterMemory({
+    points: GLOBAL_RAG_SEARCHES_PER_HOUR - RESERVED_RAG_SEARCHES_PER_HOUR,
+    duration: 3600,
+  }),
+  reserved: new RateLimiterMemory({ points: RESERVED_RAG_SEARCHES_PER_HOUR, duration: 3600 }),
+  reservedPerNetwork: new RateLimiterMemory({
+    points: RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR,
+    duration: 3600,
+  }),
+}
 
 const hashClientAddress = (headers: Headers, ipv6PrefixBytes: number): string => {
   // nginx overwrites X-Real-IP; the Node server must remain behind trusted ingress.
@@ -175,6 +189,8 @@ export const consumeRagQuota = async (
   authenticatedUser?: string,
 ): Promise<void> => {
   const key = authenticatedUser ? `user:${authenticatedUser}` : `client:${getClientKey(headers)}`
+  const networkKey = getNetworkKey(headers)
   await searches.consume(key)
-  await globalSearches.consume('backend')
+  await networkSearches.consume(networkKey)
+  await consumeSharedBudget(globalSearches, 'ai-search', networkKey)
 }

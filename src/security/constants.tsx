@@ -7,7 +7,13 @@ export const GLOBAL_REQUESTS_PER_MINUTE = 1200
 export const RESERVED_NETWORK_REQUESTS_PER_MINUTE = 30
 export const RESERVED_REQUESTS_PER_MINUTE = 2400
 export const CLIENT_RAG_SEARCHES_PER_HOUR = 40
+/** All accounts and clients of one network together, so more accounts do not bring more searches. */
+export const NETWORK_RAG_SEARCHES_PER_HOUR = 150
+/** Of all callers together, the reserve included. Every search costs a model call. */
 export const GLOBAL_RAG_SEARCHES_PER_HOUR = 400
+/** Kept back for when the rest is used up; each network may then still take a few searches. */
+export const RESERVED_RAG_SEARCHES_PER_HOUR = 100
+export const RESERVED_NETWORK_RAG_SEARCHES_PER_HOUR = 10
 export const MCP_MAX_REQUEST_BYTES = 256 * 1024
 /** The MCP SDK refuses a longer batch. */
 export const MCP_MAX_BATCH_MESSAGES = 100
