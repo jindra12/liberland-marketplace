@@ -5,7 +5,7 @@ import { adminOnlyFieldAccess } from '@/access/admin'
 import { TEXT_INPUT_MAX_LENGTH } from './constants'
 import { toStringID } from '@/utilities/toStringID'
 import { updateAtomically } from '@/utilities/atomicUpdates/utils'
-import { mergeCustomerPaymentProofs } from '@/crypto/proofs/utils'
+import { assertPaymentProofCount, mergeCustomerPaymentProofs } from '@/crypto/proofs/utils'
 import { APIError } from 'payload'
 import {
   getThirdwebOrderRecipients,
@@ -214,6 +214,20 @@ export const orderFields: Field[] = [
       update: () => true,
     },
     hooks: {
+      beforeValidate: [
+        ({ operation, req, originalDoc, value }: FieldHookArgs<Order, Order['paymentProofs']>) => {
+          if (
+            operation === 'update' &&
+            originalDoc &&
+            Array.isArray(value) &&
+            !adminOnlyFieldAccess({ req }) &&
+            !req.context.skipPaymentProofMerge
+          ) {
+            assertPaymentProofCount(originalDoc, value.length)
+          }
+          return value
+        },
+      ],
       beforeChange: [
         async ({
           operation,

@@ -1,5 +1,8 @@
 export const PAYMENT_QUOTE_VALIDITY_MS = 60 * 60 * 1000
 
+/** One transfer pays for a product. The rest is room for corrected or repeated submissions. */
+export const PAYMENT_PROOFS_PER_PRODUCT = 20
+
 /** What a payment proof must hold after normalizeTransactionHash, per chain. */
 export const TRANSACTION_HASH_FORMATS = {
   ethereum: {
