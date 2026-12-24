@@ -27,7 +27,7 @@ type SellerOrderDocValue = Omit<
   paymentProofs?: SellerOrderPaymentProofValue[] | null
 }
 
-const createRequest = () => {
+const createRequest = (totalProofs = 1) => {
   const ownedProduct = mock<Product>({
     company: {
       createdBy: SELLER_ID,
@@ -101,6 +101,13 @@ const createRequest = () => {
     totalDocs: 1,
     totalPages: 1,
   }
+  // The database picks the page: here the order's proof for the seller's own product.
+  const model = mockDeep<SellerOrdersRequest['payload']['db']['collections'][string]>()
+  model.distinct.mockResolvedValue(['owned-product'])
+  model.aggregate.mockResolvedValue([
+    { rows: [{ _id: 'order-1', proofID: 'proof-owned' }], totals: [{ proofs: totalProofs }] },
+  ])
+  Object.assign(req.payload.db, { collections: { orders: model, products: model } })
   req.payload.find.mockResolvedValueOnce({ ...page, docs: [order] })
   req.payload.find.mockResolvedValue({ ...page, docs: [ownedProduct] })
   req.payload.findByID.mockResolvedValue(order)
@@ -130,5 +137,19 @@ describe('seller order products graphql', () => {
     expect(result.docs[0]?.rejected).toBe(true)
     expect(result.docs[0]?.quantity).toBe(2)
     expect(req.payload.find).toHaveBeenCalledTimes(2)
+  })
+
+  it('loads the orders of the requested page only, however many the seller has', async () => {
+    const req = createRequest(1000)
+
+    const result = await getSellerOrderProducts({ limit: 10, page: 3, req })
+
+    expect(result).toMatchObject({ totalDocs: 1000, totalPages: 100, page: 3, hasNextPage: true })
+    expect(result.docs).toHaveLength(1)
+    expect(req.payload.find).toHaveBeenCalledTimes(2)
+    expect(req.payload.find).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ collection: 'orders', where: { id: { in: ['order-1'] } } }),
+    )
   })
 })

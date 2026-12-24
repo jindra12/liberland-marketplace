@@ -259,6 +259,8 @@ export const orderFields: Field[] = [
         type: 'relationship',
         relationTo: 'products',
         required: true,
+        // Sellers look up their orders by it.
+        index: true,
       },
       {
         name: 'chain',

@@ -1,5 +1,7 @@
 import { APIError, type GraphQLExtension, type PayloadRequest } from 'payload'
 import type { Where } from 'payload'
+import type { Types } from 'mongoose'
+import { GRAPHQL_MAX_INT } from 'graphql'
 
 import type { Order, Product } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
@@ -96,6 +98,17 @@ type SellerOrderProductsPage = {
   totalPages: number
 }
 
+/** References to the payment proofs on one page; the orders themselves are loaded separately. */
+type SellerProofPage = {
+  rows: Array<{ orderID: string; proofID: string }>
+  totalDocs: number
+}
+
+type SellerProofAggregate = {
+  rows: Array<{ _id: Types.ObjectId; proofID: string }>
+  totals: Array<{ proofs: number }>
+}
+
 type ProductCatalog = {
   ids: string[]
   products: Map<string, SellerProductDoc>
@@ -105,7 +118,6 @@ type OrderItemRow = NonNullable<SellerOrderDoc['items']>[number]
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 100
-const ORDER_PAGE_SIZE = 50
 let shippingAddressType: import('graphql').GraphQLObjectType | null = null
 
 const getExistingField = ({ fields, name }: { fields: Record<string, unknown>; name: string }) => {
@@ -189,6 +201,13 @@ const getUserID = (user: SellerOrdersRequest['user']): string | null => {
   return String(user.id)
 }
 
+/** Products whose orders a seller handles. */
+const getOwnedProductsWhere = (userID: string): Where => ({
+  createdBy: {
+    equals: userID,
+  },
+})
+
 const loadProductCatalog = async ({
   req,
   productIDs,
@@ -204,11 +223,7 @@ const loadProductCatalog = async ({
     }
   }
 
-  const ownedByUserWhere: Where = {
-    createdBy: {
-      equals: userID,
-    },
-  }
+  const ownedByUserWhere = getOwnedProductsWhere(userID)
 
   const productDocs = await chunk(Array.from(new Set(productIDs)), 100).reduce(
     async (previous, ids) => {
@@ -264,13 +279,89 @@ const getOrderProductQuantity = ({
     return 0
   }
 
-  return items.reduce((total, item) => {
+  const quantity = items.reduce((total, item) => {
     if (toStringID(item.product) !== productID) {
       return total
     }
 
     return total + Number(item.quantity ?? 0)
   }, 0)
+
+  // GraphQL can't return a larger integer, and one such order would fail the whole list.
+  return Math.min(quantity, GRAPHQL_MAX_INT)
+}
+
+/**
+ * Pick one page of a seller's payment proofs in the database. Only the proofs on that page are loaded
+ * afterwards, however many orders and proofs there are.
+ */
+const findProofPage = async ({
+  fulfilled,
+  rejected,
+  limit,
+  page,
+  req,
+  userID,
+}: {
+  fulfilled?: boolean | null
+  rejected?: boolean | null
+  limit: number
+  page: number
+  req: SellerOrdersRequest
+  userID: string
+}): Promise<SellerProofPage> => {
+  const { orders, products } = req.payload.db.collections
+  const ownedIDs = await products.distinct(
+    '_id',
+    await products.buildQuery({
+      payload: req.payload,
+      where: { and: [getOwnedProductsWhere(userID), { deletedAt: { exists: false } }] },
+    }),
+  )
+  // Older rows hold the product's ID as text.
+  const productFilter = { $in: ownedIDs.flatMap((id) => [id, String(id)]) }
+  const stateFilter = (state: boolean) => (state ? true : { $ne: true })
+  const [result] = await orders.aggregate<SellerProofAggregate>([
+    { $match: { 'paymentProofs.product': productFilter } },
+    {
+      $project: {
+        createdAt: 1,
+        'paymentProofs.fulfilled': 1,
+        'paymentProofs.id': 1,
+        'paymentProofs.product': 1,
+        'paymentProofs.rejected': 1,
+      },
+    },
+    { $unwind: { path: '$paymentProofs', includeArrayIndex: 'position' } },
+    {
+      $match: {
+        'paymentProofs.id': { $type: 'string' },
+        'paymentProofs.product': productFilter,
+        ...(typeof fulfilled === 'boolean'
+          ? { 'paymentProofs.fulfilled': stateFilter(fulfilled) }
+          : {}),
+        ...(typeof rejected === 'boolean'
+          ? { 'paymentProofs.rejected': stateFilter(rejected) }
+          : {}),
+      },
+    },
+    { $sort: { createdAt: -1, _id: -1, position: 1 } },
+    {
+      $facet: {
+        rows: [
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+          { $project: { proofID: '$paymentProofs.id' } },
+        ],
+        totals: [{ $count: 'proofs' }],
+      },
+    },
+  ])
+
+  return {
+    rows: result.rows.map((row) => ({ orderID: String(row._id), proofID: row.proofID })),
+    totalDocs: result.totals[0]?.proofs ?? 0,
+  }
 }
 
 const buildListing = async ({
@@ -286,137 +377,95 @@ const buildListing = async ({
   page: number
   req: SellerOrdersRequest
 }): Promise<SellerOrderProductsPage> => {
-  const targetStart = (page - 1) * limit
-  const targetEnd = targetStart + limit
-  const docs: SellerOrderProductListing[] = []
-  let totalDocs = 0
-  let hasMore = true
-  let orderPage = 1
-  const orderWhere: Where = {
-    'paymentProofs.product.createdBy': {
-      equals: getUserID(req.user),
-    },
-  }
-
-  if (!getUserID(req.user)) {
-    return {
-      docs,
-      hasNextPage: false,
-      hasPrevPage: page > 1,
-      limit,
-      page,
-      totalDocs: 0,
-      totalPages: 0,
-    }
-  }
-
-  while (hasMore) {
-    const orders = (await req.payload.find({
-      collection: 'orders',
-      depth: 0,
-      limit: ORDER_PAGE_SIZE,
-      overrideAccess: true,
-      pagination: true,
-      page: orderPage,
-      req,
-      sort: '-createdAt',
-      where: orderWhere,
-    })) as { docs: SellerOrderDoc[]; hasNextPage: boolean }
-
-    const productCatalog = await loadProductCatalog({
-      req,
-      productIDs: orders.docs.flatMap((order) =>
-        (order.paymentProofs || [])
-          .map((proof) => toStringID(proof.product))
-          .filter((id): id is string => Boolean(id)),
-      ),
-    })
-
-    const pageDocs = await Promise.all(
-      orders.docs.flatMap((order) => {
-        const paymentProofs = Array.isArray(order.paymentProofs) ? order.paymentProofs : []
-
-        return paymentProofs.map(
-          async (paymentProof): Promise<SellerOrderProductListing | null> => {
-            const productID = toStringID(paymentProof.product)
-            if (!productID) {
-              return null
-            }
-
-            const product = productCatalog.products.get(productID)
-            if (!product) {
-              return null
-            }
-
-            const isFulfilled = Boolean(paymentProof.fulfilled)
-            if (typeof fulfilled === 'boolean' && isFulfilled !== fulfilled) {
-              return null
-            }
-
-            const isRejected = Boolean(paymentProof.rejected)
-            if (typeof rejected === 'boolean' && isRejected !== rejected) {
-              return null
-            }
-
-            const paymentProofId = toStringID(paymentProof.id)
-            if (!paymentProofId) {
-              return null
-            }
-
-            const nextIndex = totalDocs
-            totalDocs += 1
-            if (nextIndex < targetStart || nextIndex >= targetEnd) {
-              return null
-            }
-
-            return {
-              id: paymentProofId,
-              chainId: paymentProof.chainId,
-              chain: paymentProof.chain,
-              fulfilled: isFulfilled,
-              customerEmail: order.customerEmail,
-              orderCreatedAt: order.createdAt,
-              orderId: order.id,
-              orderStatus: String(order.status ?? ''),
-              payerAddress: order.payerAddress,
-              paymentProof: {
-                chain: paymentProof.chain,
-                fulfilled: isFulfilled,
-                id: paymentProofId,
-                rejected: isRejected,
-                transactionHash: paymentProof.transactionHash,
-              },
-              paymentProofId,
-              product,
-              productId: productID,
-              quantity: getOrderProductQuantity({
-                items: order.items,
-                productID,
-              }),
-              shippingAddress: order.shippingAddress,
-              rejected: isRejected,
-              transactionHash: paymentProof.transactionHash,
-            }
-          },
-        )
-      }),
-    )
-
-    docs.push(...pageDocs.filter((doc): doc is SellerOrderProductListing => doc !== null))
-    hasMore = orders.hasNextPage
-    orderPage += 1
-  }
-
-  const totalPages = totalDocs === 0 ? 0 : Math.ceil(totalDocs / limit)
-
-  return {
-    docs,
+  const userID = getUserID(req.user)
+  const { rows, totalDocs } = userID
+    ? await findProofPage({ fulfilled, rejected, limit, page, req, userID })
+    : { rows: [], totalDocs: 0 }
+  const totalPages = Math.ceil(totalDocs / limit)
+  const pageInfo = {
     hasNextPage: page < totalPages,
     hasPrevPage: page > 1,
     limit,
     page,
     totalDocs,
     totalPages,
+  }
+  if (rows.length === 0) {
+    return { docs: [], ...pageInfo }
+  }
+
+  const orders = (await req.payload.find({
+    collection: 'orders',
+    depth: 0,
+    limit,
+    overrideAccess: true,
+    pagination: false,
+    req,
+    select: {
+      createdAt: true,
+      customerEmail: true,
+      items: true,
+      payerAddress: true,
+      paymentProofs: true,
+      shippingAddress: true,
+      status: true,
+    },
+    where: { id: { in: Array.from(new Set(rows.map((row) => row.orderID))) } },
+  })) as { docs: SellerOrderDoc[] }
+  const entries = rows.flatMap((row) => {
+    const order = orders.docs.find((doc) => String(doc.id) === row.orderID)
+    const paymentProof = order?.paymentProofs?.find((proof) => proof.id === row.proofID)
+    const productID = toStringID(paymentProof?.product)
+    return order && paymentProof && productID
+      ? [{ order, paymentProof, productID, proofID: row.proofID }]
+      : []
+  })
+  const productCatalog = await loadProductCatalog({
+    req,
+    productIDs: entries.map((entry) => entry.productID),
+  })
+
+  return {
+    docs: entries.flatMap(({ order, paymentProof, productID, proofID }) => {
+      const product = productCatalog.products.get(productID)
+      if (!product) {
+        return []
+      }
+      const isFulfilled = Boolean(paymentProof.fulfilled)
+      const isRejected = Boolean(paymentProof.rejected)
+
+      return [
+        {
+          id: proofID,
+          chainId: paymentProof.chainId,
+          chain: paymentProof.chain,
+          fulfilled: isFulfilled,
+          customerEmail: order.customerEmail,
+          orderCreatedAt: order.createdAt,
+          orderId: order.id,
+          orderStatus: String(order.status ?? ''),
+          payerAddress: order.payerAddress,
+          paymentProof: {
+            chain: paymentProof.chain,
+            fulfilled: isFulfilled,
+            id: proofID,
+            rejected: isRejected,
+            transactionHash: paymentProof.transactionHash,
+          },
+          paymentProofId: proofID,
+          product,
+          productId: productID,
+          quantity: getOrderProductQuantity({
+            items: order.items,
+            productID,
+          }),
+          shippingAddress: order.shippingAddress,
+          rejected: isRejected,
+          transactionHash: paymentProof.transactionHash,
+        },
+      ]
+    }),
+    ...pageInfo,
   }
 }
 
