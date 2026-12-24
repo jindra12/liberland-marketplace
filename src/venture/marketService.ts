@@ -48,8 +48,10 @@ export const getVentureIndex = async (req: PayloadRequest, id: string, deploymen
   if (!deployment) {
     throw new APIError('Deployment not found.', 404)
   }
-  const key = JSON.stringify([id, venture.updatedAt, deployment])
-  const snapshot = await fetchSnapshot(key, { req, ventureID: id, deployment })
+  // The stored ID names the index: a request can write the same ID in another letter case.
+  const ventureID = String(venture.id)
+  const key = JSON.stringify([ventureID, venture.updatedAt, deployment])
+  const snapshot = await fetchSnapshot(key, { req, ventureID, deployment })
   if (!snapshot) {
     throw new APIError('Venture indexing was interrupted. Please retry.', 503)
   }

@@ -23,6 +23,24 @@ describe('Public venture indexing request budget', () => {
     expect(vi.mocked(syncVentureIndex).mock.calls.length).toBeLessThanOrEqual(1)
   })
 
+  it('uses one index for a venture, however its ID is written in the request', async () => {
+    const req = createVentureIndexRequest('66aabbccddeeff0011223344')
+    vi.mocked(syncVentureIndex).mockReset()
+    vi.mocked(syncVentureIndex).mockResolvedValue({
+      pools: [],
+      proposals: [],
+      lastBlock: 100,
+      blockHash: `0x${'11'.repeat(32)}`,
+      hasMore: false,
+    })
+    await ventureChainIndexEndpoint.handler(req)
+    req.routeParams = { id: '66AABBCCDDEEFF0011223344' }
+    await ventureChainIndexEndpoint.handler(req)
+    expect(vi.mocked(syncVentureIndex).mock.calls.map(([, ventureID]) => ventureID)).toEqual([
+      '66aabbccddeeff0011223344',
+    ])
+  })
+
   it('advances unfinished backfill pages instead of repeatedly serving the cached cursor', async () => {
     const req = createVentureIndexRequest('backfill-venture')
     const snapshot = { pools: [], proposals: [], lastBlock: 100, blockHash: `0x${'11'.repeat(32)}`, hasMore: true }
