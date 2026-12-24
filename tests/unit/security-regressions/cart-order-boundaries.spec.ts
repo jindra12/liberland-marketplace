@@ -125,4 +125,34 @@ describe('Cart and order request boundaries', () => {
       status: 404,
     })
   })
+
+  it.each([
+    { caller: null, stored: null, customer: null, allowed: true },
+    { caller: null, stored: null, customer: 'other', allowed: false },
+    { caller: 'own', stored: null, customer: 'own', allowed: true },
+    { caller: 'own', stored: null, customer: 'other', allowed: false },
+    { caller: 'own', stored: 'other', customer: 'own', allowed: false },
+    { caller: 'admin', stored: 'other', customer: 'own', allowed: true },
+  ])(
+    'lets $caller change the customer of a cart from $stored to $customer: $allowed',
+    async ({ caller, stored, customer, allowed }) => {
+      const field = getCollection('carts').flattenedFields.find(({ name }) => name === 'customer')
+      const access = field && 'access' in field ? field.access : undefined
+      const user = caller ? { id: caller, role: [caller === 'admin' ? 'admin' : 'user'] } : null
+      const args = { data: { customer }, req: Object.assign(createReq(), { user }) }
+      expect(await access?.update?.({ ...args, doc: { customer: stored } })).toBe(allowed)
+      if (!stored) {
+        expect(await access?.create?.(args)).toBe(allowed)
+      }
+    },
+  )
+
+  it('leaves the secret of a cart to the server', async () => {
+    const secret = getCollection('carts').flattenedFields.find((field) => field.name === 'secret')
+    const access = secret && 'access' in secret ? secret.access : undefined
+    const args = { data: { secret: 'chosen' }, req: createReq() }
+    expect(await access?.create?.(args)).toBe(false)
+    expect(await access?.update?.(args)).toBe(false)
+    expect(await access?.read?.(args)).toBe(true)
+  })
 })

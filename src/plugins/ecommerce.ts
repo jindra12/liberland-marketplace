@@ -37,6 +37,7 @@ import type { AccessUser } from '@/access/types'
 import { toStringID } from '@/utilities/toStringID'
 import { operationalUpdatedAtField } from '@/fields/operationalUpdatedAtField'
 import { authorizeCartRequest } from '@/hooks/authorizeCartRequest'
+import { canSetCartCustomer } from '@/access/canSetCartCustomer'
 import { limitDocumentCreation } from '@/hooks/limitDocumentCreation'
 import { limitOrderItems } from '@/hooks/limitOrderItems'
 import { CARTS_PER_HOUR, ORDERS_PER_HOUR } from '@/commerce/constants'
@@ -157,9 +158,19 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
             return {
               ...secretField,
               access: {
+                // Only the server sets the secret.
+                create: () => false,
+                update: () => false,
                 // Allow filtering carts by secret in GraphQL/Local API.
                 read: () => true,
               },
+            } as Field
+          }
+
+          if ('name' in field && field.name === 'customer') {
+            return {
+              ...field,
+              access: { create: canSetCartCustomer, update: canSetCartCustomer },
             } as Field
           }
 
