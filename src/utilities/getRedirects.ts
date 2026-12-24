@@ -1,26 +1,17 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
-import { unstable_cache } from 'next/cache'
 
-export const getRedirects = async (depth = 1) => {
+/** Reads the one redirect that starts at `from`; the field is unique and indexed. */
+export const getRedirect = async (from: string) => {
   const payload = await getPayload({ config: configPromise })
 
-  const { docs: redirects } = await payload.find({
+  const { docs } = await payload.find({
     collection: 'redirects',
-    depth,
-    limit: 0,
+    depth: 1,
+    limit: 1,
     pagination: false,
+    where: { from: { equals: from } },
   })
 
-  return redirects
+  return docs[0]
 }
-
-/**
- * Returns a unstable_cache function mapped with the cache tag for 'redirects'.
- *
- * Cache all redirects together to avoid multiple fetches.
- */
-export const getCachedRedirects = () =>
-  unstable_cache(async () => getRedirects(), ['redirects'], {
-    tags: ['redirects'],
-  })

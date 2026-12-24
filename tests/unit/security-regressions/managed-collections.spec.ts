@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
 import type { PayloadRequest, TextFieldSingleValidation } from 'payload'
 import type { User } from '@/payload-types'
+import { URL_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { validateRedirectURL } from '@/fields/redirectFields'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
@@ -89,6 +90,7 @@ describe('Collections managed by administrators', () => {
     const target = getCollection('redirects').flattenedFields.find((field) => field.name === 'to')
     const field = target && 'flattenedFields' in target ? target.flattenedFields : []
     expect(field.find((entry) => entry.name === 'url')).toMatchObject({
+      maxLength: URL_INPUT_MAX_LENGTH,
       validate: validateRedirectURL,
     })
     const options = mockDeep<Parameters<TextFieldSingleValidation>[1]>({ maxLength: undefined })
