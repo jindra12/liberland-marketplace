@@ -22,6 +22,7 @@ import {
   PROFILE_FIELDS,
   PUBLIC_MCP_ENTITIES,
   PUBLIC_MCP_TOOLS,
+  PUBLIC_RECORDS_NOTE,
 } from '../constants'
 
 const getChangedFields = (args: Readonly<Record<string, unknown>>): string[] =>
@@ -134,11 +135,15 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
           text: 'Obtain explicit user confirmation and send confirmation: true before this change.',
         }
       }
-      const execute = async () => {
+      const execute = async (note?: string) => {
         const result = await withBackendClient((client) =>
           client.callTool({ name, arguments: { ...args } }),
         )
-        return { text: JSON.stringify(result.content), isError: Boolean(result.isError) }
+        const content = Array.isArray(result.content) ? result.content : []
+        return {
+          text: JSON.stringify(note ? [...content, { type: 'text', text: note }] : content),
+          isError: Boolean(result.isError),
+        }
       }
       if (!call.accountId) {
         return execute()
@@ -147,8 +152,12 @@ export const createPoppyMcp = async (payload: Payload): Promise<CompanyMcp> => {
       if (!user) {
         return { isError: true, text: 'This account is not permitted to access the marketplace.' }
       }
+      // A public read shows what any visitor sees, unless the account also shared its private records.
+      if (!scope && !call.scopes.includes('account:read')) {
+        return execute(ENTITY_READ_TOOLS.has(name) ? PUBLIC_RECORDS_NOTE : undefined)
+      }
       const request = await createLocalReq({ user: { ...user, collection: 'users' } }, payload)
-      return withMcpAccountRequest(request, execute)
+      return withMcpAccountRequest(request, () => execute())
     },
   }
 }

@@ -294,4 +294,28 @@ describe('Poppy permissions', () => {
     expect(response.text).toContain('signed in to the marketplace')
     expect(callers).toEqual([])
   })
+
+  it.each([
+    { scopes: ['marketplace:read'], caller: undefined },
+    { scopes: ['marketplace:read', 'marketplace:write'], caller: undefined },
+    { scopes: ['marketplace:read', 'account:read'], caller: ACCOUNT_ID },
+  ])('reads public records as a visitor without account:read ($scopes)', async ({ scopes, caller }) => {
+    const mcp = await createMcp()
+    const response = await mcp.call('list_entities', { entity: 'products' }, context(scopes))
+    expect(new Set(callers)).toEqual(new Set([caller]))
+    expect(response.text?.includes('account:read')).toBe(caller === undefined)
+  })
+
+  it('still refuses a banned account', async () => {
+    const payload = mockDeep<Payload>()
+    payload.findByID.mockResolvedValue(mock<User>({ id: ACCOUNT_ID, banned: true }))
+    const mcp = await createPoppyMcp(payload)
+    const response = await mcp.call(
+      'list_entities',
+      { entity: 'products' },
+      context(['marketplace:read']),
+    )
+    expect(response.isError).toBe(true)
+    expect(callers).toEqual([])
+  })
 })

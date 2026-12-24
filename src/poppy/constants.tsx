@@ -2,7 +2,8 @@ export const POPPY_SCOPE_DESCRIPTIONS = {
   'marketplace:read': 'Read public marketplace records and discover their schemas.',
   'marketplace:write':
     'Create, edit or delete marketplace content within your existing account permissions. Payout settings and company transfers also need account:write.',
-  'account:read': 'Read your private orders, saved addresses and payment-wallet capabilities.',
+  'account:read':
+    'Read your private orders, saved addresses and payment-wallet capabilities, and your unpublished listings and other details that only you can see.',
   'account:write':
     'Change your carts, orders, subscriptions, reports, saved addresses, seller fulfillment and profile (name, phone, picture and wallets) within your existing permissions. Together with marketplace:write, also change payout wallets and payment settings and, for administrators, transfer companies to another user.',
 }
@@ -69,6 +70,8 @@ export const MARKETPLACE_WRITE_TOOLS = new Set([
   'like_entity',
   'subscribe_to_entity',
 ])
+export const PUBLIC_RECORDS_NOTE =
+  'Public records only. Unpublished listings and details that only this account can see need the account:read scope.'
 /** What an agent may change on the account it works for. Sign-in details and roles stay with the marketplace itself. */
 export const PROFILE_FIELDS = ['name', 'phone', 'image', 'shippingAddress', 'wallets']
 export const ACCOUNT_CHANGE_REFUSAL = `Agents can only update the profile of the account they work for, and only these fields: ${PROFILE_FIELDS.join(', ')}. Other changes to accounts are made by a person who is signed in to the marketplace.`
