@@ -106,4 +106,21 @@ describe('Copies of a document', () => {
     expect(saved.paymentWebhookSecret).toBeUndefined()
     expect(saved.paymentWebhookUrl).toBeUndefined()
   })
+
+  it('keeps the synced calendars of a rent out of its copy', async () => {
+    const { copy, saved } = await copyAsSomebodyElse('products', {
+      name: 'Cabin',
+      availability: [{ id: 'window', from: '2027-01-02T12:00:00.000Z', until: null }],
+      blockedNights: [
+        { from: '2027-01-02T12:00:00.000Z', until: '2027-01-14T12:00:00.000Z', importId: 'airbnb' },
+      ],
+      calendarImports: [{ id: 'airbnb', label: 'Airbnb', url: 'https://calendar.example/a.ics' }],
+      listingType: 'rent',
+      location: 'Cabin',
+    })
+    expect(copy).toMatchObject({ name: 'Cabin', listingType: 'rent' })
+    expect(saved.availability).toHaveLength(1)
+    expect(saved.calendarImports ?? []).toHaveLength(0)
+    expect(saved.blockedNights ?? []).toHaveLength(0)
+  })
 })

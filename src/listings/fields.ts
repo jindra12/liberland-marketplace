@@ -215,6 +215,8 @@ export const listingFields: Field[] = [
     type: 'array',
     maxRows: MAX_CALENDAR_IMPORTS,
     access: { read: canReadCalendarImports },
+    // A copy can belong to somebody else, who syncs their own calendars.
+    disableDuplicate: true,
     labels: { singular: 'Calendar', plural: 'Calendars' },
     admin: {
       condition: showForRents,
@@ -251,6 +253,7 @@ export const listingFields: Field[] = [
     label: 'Blocked by synced calendars',
     type: 'array',
     access: { create: () => false, update: () => false },
+    disableDuplicate: true,
     admin: {
       condition: showForRents,
       readOnly: true,
