@@ -4,6 +4,7 @@ import type { PayloadRequest, TextFieldSingleValidation } from 'payload'
 import type { User } from '@/payload-types'
 import { URL_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { validateRedirectURL } from '@/fields/redirectFields'
+import { limitFormSubmissions } from '@/forms/hooks'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
   nodemailerAdapter: async () => () => ({
@@ -75,6 +76,10 @@ describe('Collections managed by administrators', () => {
     { slug: 'redirects', operation: 'read' as const },
   ])('keeps $operation on $slug public', async ({ slug, operation }) => {
     expect(await checkAccess(slug, operation)).toBe(true)
+  })
+
+  it('counts form submissions', () => {
+    expect(getCollection('form-submissions').hooks.beforeOperation).toContain(limitFormSubmissions)
   })
 
   it('shows the mail recipients of a form to administrators only', async () => {

@@ -8,6 +8,7 @@ import { betterAuthPlugin } from 'payload-auth/better-auth'
 import { jwt, oidcProvider } from 'better-auth/plugins'
 import { limitRedirectURL } from '@/fields/redirectFields'
 import { URL_INPUT_MAX_LENGTH } from '@/fields/constants'
+import { limitFormEmails, limitFormSubmissions } from '@/forms/hooks'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 
@@ -229,6 +230,7 @@ export const plugins: Plugin[] = [
     generateURL,
   }),
   formBuilderPlugin({
+    beforeEmail: limitFormEmails,
     fields: {
       payment: false,
     },
@@ -261,6 +263,7 @@ export const plugins: Plugin[] = [
     formSubmissionOverrides: {
       // Anyone may submit a form; the plugin itself refuses updates.
       access: { read: adminOnly, delete: adminOnly },
+      hooks: { beforeOperation: [limitFormSubmissions] },
     },
   }),
   marketplaceSearchPlugin,

@@ -73,7 +73,6 @@
     "emails": [
       {
         "emailFrom": "\"Payload\" <demo@payloadcms.com>",
-        "emailTo": "{{email}}",
         "subject": "You've received a new message.",
         "message": {
           "root": {
@@ -88,7 +87,7 @@
                     "format": 0,
                     "mode": "normal",
                     "style": "",
-                    "text": "Your contact form submission was successfully received.",
+                    "text": "Someone sent the contact form. The admin panel lists it under Form Submissions.",
                     "version": 1
                   }
                 ],

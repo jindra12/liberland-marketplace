@@ -36,7 +36,6 @@ export const contactForm: RequiredDataFromCollectionSlug<'forms'> = {
   emails: [
     {
       emailFrom: '"Payload" \u003Cdemo@payloadcms.com\u003E',
-      emailTo: '{{email}}',
       message: {
         root: {
           type: 'root',
@@ -50,7 +49,7 @@ export const contactForm: RequiredDataFromCollectionSlug<'forms'> = {
                   format: 0,
                   mode: 'normal',
                   style: '',
-                  text: 'Your contact form submission was successfully received.',
+                  text: 'Someone sent the contact form. The admin panel lists it under Form Submissions.',
                   version: 1,
                 },
               ],
