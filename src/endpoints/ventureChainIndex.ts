@@ -56,10 +56,10 @@ export const ventureChainIndexEndpoint: Endpoint = {
       return Response.json(snapshot, { headers: { 'Cache-Control': 'no-store' } })
     } catch (error) {
       console.error(error)
-      return Response.json(
-        { error: error instanceof Error ? error.message : 'Venture indexing failed.' },
-        { status: error instanceof APIError ? error.status : 400 },
-      )
+      // Other errors carry the blockchain provider's own details, which stay in the server log.
+      return error instanceof APIError
+        ? Response.json({ error: error.message }, { status: error.status })
+        : Response.json({ error: 'Venture indexing failed. Please retry later.' }, { status: 400 })
     }
   },
 }

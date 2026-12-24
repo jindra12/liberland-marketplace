@@ -1,6 +1,6 @@
 import { Contract } from '@ethersproject/contracts'
 import { StaticJsonRpcProvider } from '@ethersproject/providers'
-import type { PayloadRequest } from 'payload'
+import { APIError, type PayloadRequest } from 'payload'
 import { getThirdwebRpcUrlForEvmChain } from '@/crypto/thirdweb'
 import type { Startup } from '@/payload-types'
 import {
@@ -21,7 +21,7 @@ const currencyMetadata = async (provider: StaticJsonRpcProvider, address: string
   const token = new Contract(address, TOKEN_METADATA, provider)
   const [symbol, decimals] = await Promise.all([token.symbol(), token.decimals()])
   if (!Number.isSafeInteger(Number(decimals)) || Number(decimals) < 0 || Number(decimals) > 255) {
-    throw new Error(`Token ${address} returned invalid decimals.`)
+    throw new APIError(`Token ${address} returned invalid decimals.`, 400)
   }
   return { address, symbol: String(symbol), decimals: Number(decimals) }
 }
@@ -41,24 +41,27 @@ export const syncVentureIndex = async (
     deployment.deploymentBlock === null ||
     deployment.deploymentBlock === undefined
   ) {
-    throw new Error(
+    throw new APIError(
       'This deployment needs an Ethereum network, contract addresses, and its deployment block.',
+      400,
     )
   }
   const rpcUrl = chainId === 31337 ? 'http://127.0.0.1:8545' : getThirdwebRpcUrlForEvmChain(chainId)
   if (!rpcUrl) {
-    throw new Error('Thirdweb RPC is not configured for Venture indexing.')
+    throw new APIError('Thirdweb RPC is not configured for Venture indexing.', 400)
   }
   const provider = new StaticJsonRpcProvider({ url: rpcUrl, skipFetchSetup: true }, chainId)
   const latest = await provider.getBlockNumber()
   if (deployment.deploymentBlock > latest) {
-    throw new Error(
+    throw new APIError(
       'The deployment block is ahead of this network. The test fork may have been reset.',
+      400,
     )
   }
   if ((await provider.getCode(deployment.daoAddress)) === '0x') {
-    throw new Error(
+    throw new APIError(
       'The deployed DAO is not present on this network. The test fork may have been reset.',
+      400,
     )
   }
   const key = `${ventureID}:${chainId}:${deployment.daoAddress.toLowerCase()}`
