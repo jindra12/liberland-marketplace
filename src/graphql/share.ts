@@ -1,6 +1,6 @@
 import type { GraphQLExtension, PayloadRequest } from 'payload'
 
-import { createShareRepost } from '@/app/api/share/service'
+import { consumeShareQuota, createShareRepost } from '@/app/api/share/service'
 import { ShareApiError } from '@/app/api/share/utils'
 import type { ShareUser } from '@/app/api/share/utils'
 
@@ -129,6 +129,8 @@ export const shareGraphQLMutations: GraphQLExtension = (graphQL, context) => {
             },
           })
         }
+
+        await consumeShareQuota(resolverContext.req)
 
         try {
           return await createShareRepost({

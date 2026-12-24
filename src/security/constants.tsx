@@ -13,6 +13,7 @@ export const PUBLIC_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 export const PUBLIC_TRANSFER_LIMIT = { running: 8, runningPerCaller: 4, waitingPerCaller: 100 }
 export const PUBLIC_TRANSFER_RETRY_SECONDS = 15
 export const MEDIA_UPLOADS_PER_HOUR = 300
+export const SHARED_LINKS_PER_HOUR = 100
 export const MARKETPLACE_ACCESS_SCOPE = 'marketplace:access'
 export const CART_SECRET_HEADER = 'x-cart-secret'
 /** Legacy BSON-keyed tribes resolved per relationship batch; IDs past the cap stay unresolved. */
