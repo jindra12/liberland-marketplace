@@ -13,6 +13,9 @@ export const INDEX_BLOCK_PAGE_SIZE = 1000
 export const VENTURE_INDEX_CACHE_TTL_MS = 15_000
 export const VENTURE_INDEX_CACHE_MAX_BYTES = 8 * 1024 * 1024
 
+/** Calls to the hosted test fork per client; a wallet page makes a few dozen. */
+export const PUBLIC_TEST_RPC_CALLS_PER_MINUTE = 600
+export const PUBLIC_TEST_RPC_MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 export const PUBLIC_TEST_RPC_METHODS = [
   'eth_chainId', 'eth_blockNumber', 'eth_call', 'eth_estimateGas',
   'eth_gasPrice', 'eth_maxPriorityFeePerGas', 'eth_feeHistory',

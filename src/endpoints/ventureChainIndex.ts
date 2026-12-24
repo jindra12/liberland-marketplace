@@ -1,7 +1,13 @@
+import getStream, { MaxBufferError } from 'get-stream'
 import { APIError, type Endpoint } from 'payload'
 import { getVentureIndex } from '@/venture/marketService'
 import { z } from 'zod'
-import { PUBLIC_TEST_RPC_METHODS } from '@/venture/constants'
+import {
+  PUBLIC_TEST_RPC_CALLS_PER_MINUTE,
+  PUBLIC_TEST_RPC_MAX_RESPONSE_BYTES,
+  PUBLIC_TEST_RPC_METHODS,
+} from '@/venture/constants'
+import { createActionQuota } from '@/security/quota/utils'
 import { limitBackendRequest } from '@/security/utils'
 
 const publicRpcCall = z
@@ -13,6 +19,11 @@ const publicRpcCall = z
   })
   .strict()
 const publicRpcRequest = z.union([publicRpcCall, z.array(publicRpcCall).min(1).max(20)])
+const consumeTestRpcQuota = createActionQuota({
+  action: 'venture-test-rpc',
+  durationSeconds: 60,
+  points: PUBLIC_TEST_RPC_CALLS_PER_MINUTE,
+})
 
 // Disposable public test RPC, with a fixed target that cannot proxy other services.
 export const ventureTestRpcEndpoint: Endpoint = {
@@ -24,17 +35,32 @@ export const ventureTestRpcEndpoint: Endpoint = {
       if (!body.success) {
         return Response.json({ error: 'Unsupported public test RPC request.' }, { status: 400 })
       }
+      await consumeTestRpcQuota(req, Array.isArray(body.data) ? body.data.length : 1)
       const result = await fetch('http://127.0.0.1:8545', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body.data),
         signal: AbortSignal.timeout(15_000),
       })
-      return new Response(await result.text(), {
+      const answer = result.body
+        ? await getStream(result.body, { maxBuffer: PUBLIC_TEST_RPC_MAX_RESPONSE_BYTES })
+        : null
+      return new Response(answer, {
         status: result.status,
         headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       })
     } catch (error) {
+      if (error instanceof APIError) {
+        throw error
+      }
+      if (error instanceof MaxBufferError) {
+        return Response.json(
+          {
+            error: `The answer is larger than ${PUBLIC_TEST_RPC_MAX_RESPONSE_BYTES} bytes. Send fewer calls at once or ask for a smaller block range.`,
+          },
+          { status: 400 },
+        )
+      }
       console.error(error)
       return Response.json({ error: 'The hosted test fork is not running.' }, { status: 503 })
     }
