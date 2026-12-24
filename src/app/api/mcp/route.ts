@@ -2,10 +2,11 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { createBackendMcpServer } from '@/mcp/server'
 import { limitBackendRequest } from '@/security/utils'
 import { MCP_MAX_REQUEST_BYTES } from '@/security/constants'
+import { answerBeforeDeadline, refuseMcpMethod } from './utils'
 
 export const dynamic = 'force-dynamic'
 
-const handleMcpRequest = async (request: Request): Promise<Response> => {
+export const POST = async (request: Request): Promise<Response> => {
   const limited = await limitBackendRequest(request)
   if (limited) {
     return limited
@@ -15,9 +16,12 @@ const handleMcpRequest = async (request: Request): Promise<Response> => {
   const server = createBackendMcpServer(authorization)
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: MCP_MAX_REQUEST_BYTES })
   await server.connect(transport)
-  return transport.handleRequest(request)
+  try {
+    return await answerBeforeDeadline(request.signal, transport.handleRequest(request))
+  } finally {
+    await server.close()
+  }
 }
 
-export const GET = handleMcpRequest
-export const POST = handleMcpRequest
-export const DELETE = handleMcpRequest
+export const GET = refuseMcpMethod
+export const DELETE = refuseMcpMethod
