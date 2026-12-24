@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
 import { APIError, type CollectionAfterChangeHook, type PayloadRequest } from 'payload'
 
+import { MAX_COUNTED_UNITS_PER_ORDER } from '@/commerce/constants'
 import { autoConfirmOrderOnPaymentProofAdd } from '@/hooks/autoConfirmOrderOnPaymentProofAdd'
 import { applyOrderPurchaseCounts } from '@/hooks/updateProductPurchaseCount'
 import type { Order, Product } from '@/payload-types'
@@ -88,6 +89,21 @@ describe('Completion of a paid order', () => {
     saveProduct({ id: 'available', purchaseCount: 5 })
     await applyOrderPurchaseCounts('order', createReq())
     expect(readProduct('available').purchaseCount).toBe(7)
+    expect(readOrder().purchaseCountAppliedAt).toBeTruthy()
+  })
+
+  it('adds a limited number of units per order to the purchase count of a product', async () => {
+    saveOrder({ customer: 'buyer', paymentTargets: [target('product', 1_000_000)] })
+    saveProduct({ id: 'product', createdBy: 'seller', purchaseCount: 5 })
+    await applyOrderPurchaseCounts('order', createReq())
+    expect(readProduct('product').purchaseCount).toBe(5 + MAX_COUNTED_UNITS_PER_ORDER)
+  })
+
+  it("leaves the purchase count unchanged by a seller's own order", async () => {
+    saveOrder({ customer: 'seller', paymentTargets: [target('product', 1)] })
+    saveProduct({ id: 'product', createdBy: 'seller', purchaseCount: 5 })
+    await applyOrderPurchaseCounts('order', createReq())
+    expect(readProduct('product').purchaseCount).toBe(5)
     expect(readOrder().purchaseCountAppliedAt).toBeTruthy()
   })
 })

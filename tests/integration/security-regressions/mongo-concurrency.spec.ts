@@ -29,6 +29,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 
 const payload = await createMongoSecurityFixture()
 const sellerId = new Types.ObjectId()
+const buyerId = new Types.ObjectId()
 const companyId = new Types.ObjectId()
 const productIds = [new Types.ObjectId(), new Types.ObjectId()]
 const orderId = new Types.ObjectId()
@@ -61,7 +62,7 @@ beforeEach(async () => {
   await payload.db.collections.orders.collection.insertOne({
     _id: orderId,
     status: 'completed',
-    customer: sellerId,
+    customer: buyerId,
     createdAt: new Date(),
     items: productIds.map((product) => ({ product, quantity: 2 })),
     paymentProofs: productIds.map((product, index) => ({
@@ -401,7 +402,7 @@ describe('Persisted commerce concurrency', () => {
     await payload.db.collections.orders.collection.insertOne({
       _id: otherID,
       status: 'processing',
-      customer: sellerId,
+      customer: buyerId,
       items: [{ product: productIds[0], quantity: 1 }],
     })
     const user = await payload.findByID({

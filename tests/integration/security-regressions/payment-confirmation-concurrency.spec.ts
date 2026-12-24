@@ -19,6 +19,7 @@ vi.mock('@payloadcms/email-nodemailer', () => ({
 
 const payload = await createMongoSecurityFixture()
 const buyerID = new Types.ObjectId()
+const sellerID = new Types.ObjectId()
 const companyID = new Types.ObjectId()
 const productID = new Types.ObjectId()
 const orderID = new Types.ObjectId()
@@ -33,7 +34,7 @@ beforeEach(async () => {
   await payload.db.collections.companies.collection.insertOne({
     _id: companyID,
     name: 'Payable company',
-    createdBy: buyerID,
+    createdBy: sellerID,
     isPrivate: false,
     _status: 'published',
   })
@@ -41,7 +42,7 @@ beforeEach(async () => {
     _id: productID,
     name: 'Payable product',
     company: companyID,
-    createdBy: buyerID,
+    createdBy: sellerID,
     _status: 'published',
     purchaseCount: 0,
   })

@@ -1,15 +1,19 @@
 import { APIError, type CollectionAfterChangeHook, type PayloadRequest } from 'payload'
 import type { Order } from '@/payload-types'
+import { MAX_COUNTED_UNITS_PER_ORDER } from '@/commerce/constants'
 import { getOrderedProducts } from '@/commerce/utils'
+import { toStringID } from '@/utilities/toStringID'
 import { updateAtomically } from '@/utilities/atomicUpdates/utils'
 import { calculateContentRankScore } from './computeContentRanking'
 
 const countPurchase = async ({
+  buyerID,
   orderID,
   productID,
   quantity,
   req,
 }: {
+  buyerID: string | null
   orderID: string
   productID: string
   quantity: number
@@ -24,7 +28,12 @@ const countPurchase = async ({
         if (product.purchaseApplications?.includes(orderID)) {
           return null
         }
-        const total = (product.purchaseCount || 0) + quantity
+        // The count tells buyers how popular a product is with others, so a seller's own order adds nothing.
+        if (buyerID && buyerID === toStringID(product.createdBy)) {
+          return null
+        }
+        const total =
+          (product.purchaseCount || 0) + Math.min(quantity, MAX_COUNTED_UNITS_PER_ORDER)
         if (!Number.isSafeInteger(total)) {
           throw new APIError('Purchase count is too large.', 409)
         }
@@ -61,6 +70,7 @@ export const applyOrderPurchaseCounts = async (
     return
   }
   const quantities = await getOrderedProducts(order, req)
+  const buyerID = toStringID(order.customer)
   await updateAtomically({
     collection: 'orders',
     id: orderID,
@@ -70,7 +80,7 @@ export const applyOrderPurchaseCounts = async (
   })
   await Array.from(quantities).reduce(async (previous, [id, quantity]) => {
     await previous
-    await countPurchase({ orderID, productID: id, quantity, req })
+    await countPurchase({ buyerID, orderID, productID: id, quantity, req })
   }, Promise.resolve())
   await updateAtomically({
     collection: 'orders',
