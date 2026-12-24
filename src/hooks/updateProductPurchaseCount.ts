@@ -90,17 +90,27 @@ export const applyOrderPurchaseCounts = async (
   })
 }
 
+/**
+ * Raises the counts of an order that is already paid and stored. Its notifications and stock must not depend on a
+ * popularity count, so a failure is only logged; the next save or confirmation of the order resumes the count.
+ */
+export const countOrderPurchases = async (
+  orderID: string,
+  req: PayloadRequest,
+  previousStatus?: Order['status'],
+) => {
+  try {
+    await applyOrderPurchaseCounts(orderID, req, previousStatus)
+  } catch (error) {
+    req.payload.logger.error(error, `Purchase count failed for order ${orderID}`)
+  }
+}
+
 export const updateProductPurchaseCountAfterOrderValidation: CollectionAfterChangeHook<
   Order
 > = async ({ doc, previousDoc, req }) => {
   if (doc.status === 'completed') {
-    try {
-      await applyOrderPurchaseCounts(doc.id, req, previousDoc?.status)
-    } catch (error) {
-      // The order is paid and stored. Its notifications and stock must not depend on a popularity count,
-      // which the next save of the order resumes.
-      req.payload.logger.error(error, `Purchase count failed for order ${doc.id}`)
-    }
+    await countOrderPurchases(doc.id, req, previousDoc?.status)
   }
   return doc
 }

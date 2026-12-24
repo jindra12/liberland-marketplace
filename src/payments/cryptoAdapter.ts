@@ -5,6 +5,8 @@ import { toStringID } from '@/utilities/toStringID'
 import uniq from 'lodash/uniq.js'
 import { APIError, ValidationError, type GroupField, type PayloadRequest } from 'payload'
 import { recordPaymentSettlements } from '@/crypto/settlements/utils'
+import { updateAtomically } from '@/utilities/atomicUpdates/utils'
+import { CHECKOUT_SETTLEMENT } from './constants'
 
 type InitiatePaymentArgs = {
   data: unknown
@@ -158,6 +160,77 @@ const upsertTransaction = async ({
   }
 }
 
+const findCryptoTransactions = async (req: PayloadRequest, orderID: string) => {
+  const transactions = await req.payload.find({
+    collection: 'transactions',
+    where: {
+      and: [{ order: { equals: orderID } }, { paymentMethod: { equals: 'crypto' } }],
+    },
+    limit: 2,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  return transactions.docs
+}
+
+/** A closed order stays closed until an administrator reopens it. */
+const assertPayableStatus = (status: Order['status']) => {
+  if (status && status !== 'processing') {
+    throw new APIError(
+      `This order is ${status}. An administrator must set it back to processing before its payment can be confirmed.`,
+      409,
+    )
+  }
+}
+
+/** Finishes what an interrupted confirmation left open. Every step skips work that is already done. */
+const resumeCompletedOrder = async (
+  order: Pick<Order, 'id' | 'paymentProofs'>,
+  req: PayloadRequest,
+) => {
+  const { countOrderPurchases } = await import('@/hooks/updateProductPurchaseCount')
+  await countOrderPurchases(order.id, req, 'completed')
+  if (order.paymentProofs?.some((proof) => proof.chainId === CHECKOUT_SETTLEMENT.chainId)) {
+    const { applyOrderInventory } = await import('@/commerce/inventory/utils')
+    await applyOrderInventory(order.id, req)
+  }
+}
+
+/** Exactly one confirmation moves the order from processing to completed and sends its emails. */
+const completeOrder = async (orderID: string, transactionID: string, req: PayloadRequest) => {
+  const change: { previousStatus?: Order['status'] } = {}
+  const completed = await updateAtomically({
+    collection: 'orders',
+    id: orderID,
+    req,
+    update: (current): Partial<Order> | null => {
+      change.previousStatus = current.status
+      const transactions = appendTransactionToOrder({ order: current, transactionID })
+      if (current.status === 'completed') {
+        return transactions.length === current.transactions?.length ? null : { transactions }
+      }
+      assertPayableStatus(current.status)
+      return {
+        status: 'completed',
+        transactions,
+        purchaseCountStartedAt: current.purchaseCountStartedAt || new Date().toISOString(),
+      }
+    },
+  })
+  const { countOrderPurchases } = await import('@/hooks/updateProductPurchaseCount')
+  await countOrderPurchases(orderID, req, change.previousStatus)
+  if (change.previousStatus === 'completed') {
+    return
+  }
+  try {
+    const { sendOrderCompletedEmails } = await import('@/hooks/sendOrderCompletedNotifications')
+    await sendOrderCompletedEmails(completed, req)
+  } catch (error) {
+    req.payload.logger.error(error, `Order ${orderID} is completed, but its emails were not sent.`)
+  }
+}
+
 export const cryptoAdapter = () => ({
   initiatePayment: async (_args: InitiatePaymentArgs) => {
     return {
@@ -181,9 +254,24 @@ export const cryptoAdapter = () => ({
         customer: true,
         customerEmail: true,
         items: true,
-        transactions: true,
+        paymentProofs: true,
+        status: true,
       },
     })
+
+    if (order.status === 'completed') {
+      const [settled] = await findCryptoTransactions(req, payloadData.orderID)
+      if (settled) {
+        await resumeCompletedOrder(order, req)
+        return {
+          message: 'Crypto order confirmed.',
+          orderID: payloadData.orderID,
+          transactionID: settled.id,
+        }
+      }
+    } else {
+      assertPayableStatus(order.status)
+    }
 
     const customerID = toStringID(order.customer) || toStringID(req.user)
 
@@ -210,17 +298,8 @@ export const cryptoAdapter = () => ({
 
     // The caller-authorized order can contain ACL-filtered relationships. Reconcile
     // against server-owned payment records only after verifying that order's proof.
-    const priorTransactions = await req.payload.find({
-      collection: 'transactions',
-      where: {
-        and: [{ order: { equals: payloadData.orderID } }, { paymentMethod: { equals: 'crypto' } }],
-      },
-      limit: 2,
-      depth: 0,
-      overrideAccess: true,
-      req,
-    })
-    if (priorTransactions.docs.length > 1) {
+    const priorTransactions = await findCryptoTransactions(req, payloadData.orderID)
+    if (priorTransactions.length > 1) {
       throw new Error(
         'Multiple crypto transactions exist for this order; administrator review is required.',
       )
@@ -239,24 +318,10 @@ export const cryptoAdapter = () => ({
       transactionHashReference: uniq(
         verification.results.map((result) => result.transactionHash),
       ).join(','),
-      transactionID: priorTransactions.docs[0]?.id,
+      transactionID: priorTransactions[0]?.id,
     })
 
-    await req.payload.update({
-      collection: 'orders',
-      id: payloadData.orderID,
-      data: {
-        status: 'completed',
-        transactions: appendTransactionToOrder({
-          order,
-          transactionID: toStringID(transaction.id) ?? '',
-        }),
-      },
-      context: {
-        skipAutoOrderCryptoConfirm: true,
-      },
-      req,
-    })
+    await completeOrder(payloadData.orderID, transaction.id, req)
 
     if (verification.results.some((result) => result.provider === 'thirdweb')) {
       const { applyOrderInventory } = await import('@/commerce/inventory/utils')

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Types } from 'mongoose'
 import { createLocalReq, type CollectionBeforeChangeHook } from 'payload'
 import { cryptoAdapter } from '@/payments/cryptoAdapter'
-import { createMongoSecurityFixture } from './mongo/utils'
+import { createMongoSecurityFixture, interruptOrderCompletion } from './mongo/utils'
 
 // Every order verifies against the same transfer, so only its settlement claim tells them apart.
 vi.mock('@/crypto', () => ({
@@ -160,15 +160,23 @@ describe('Standalone payment confirmation recovery', () => {
     ).toMatchObject({ totalDocs: 1 })
   })
 
+  it.each(['cancelled', 'refunded'])(
+    'keeps a %s order closed when its payment is confirmed again',
+    async (status) => {
+      await confirm()
+      await payload.db.collections.orders.updateOne({ _id: orderID }, { status })
+      await expect(confirm()).rejects.toMatchObject({ status: 409 })
+      const order = await payload.findByID({
+        collection: 'orders',
+        id: orderID.toHexString(),
+        depth: 0,
+      })
+      expect(order.status).toBe(status)
+    },
+  )
+
   it('resumes the original verified payment and transaction after order completion is interrupted', async () => {
-    const failure: CollectionBeforeChangeHook = ({ data }) => {
-      if (data.status === 'completed') {
-        throw new Error('Interrupted completion')
-      }
-      return data
-    }
-    const hooks = payload.collections.orders.config.hooks.beforeChange
-    hooks.push(failure)
+    const restore = interruptOrderCompletion(payload, 'Interrupted completion')
     try {
       await expect(confirm()).rejects.toThrow('Interrupted completion')
       expect(await payload.count({ collection: 'transactions' })).toMatchObject({ totalDocs: 1 })
@@ -176,7 +184,7 @@ describe('Standalone payment confirmation recovery', () => {
         totalDocs: 1,
       })
     } finally {
-      hooks.splice(hooks.indexOf(failure), 1)
+      restore()
     }
     await confirm()
     await confirm()

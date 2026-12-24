@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook } from 'payload'
+import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
 
 import { getOrderedProducts } from '@/commerce/utils'
 import type { Company, Order, Product } from '@/payload-types'
@@ -99,25 +99,15 @@ const getOrderNotificationRecipients = async ({
   ))
 }
 
-export const sendOrderCompletedNotifications: CollectionAfterChangeHook = async ({
-  doc,
-  operation,
-  previousDoc,
-  req,
-}) => {
-  const order = doc as OrderDoc
-
-  if (!isCompletedOrder({ doc: order, operation, previousDoc: previousDoc as OrderDoc })) {
-    return doc
-  }
-
+/** Tells the sellers and the buyer. Call it once, for the change that completed the order. */
+export const sendOrderCompletedEmails = async (order: OrderDoc, req: PayloadRequest) => {
   const recipients = await getOrderNotificationRecipients({
     order,
     req,
   })
 
   if (recipients.length === 0) {
-    return doc
+    return
   }
 
   const amount = typeof order.amount === 'number' ? (order.amount / 100).toFixed(2) : 'unknown'
@@ -149,6 +139,19 @@ export const sendOrderCompletedNotifications: CollectionAfterChangeHook = async 
     req,
     subject: `Order verified: ${order.id}`,
   })
+}
+
+export const sendOrderCompletedNotifications: CollectionAfterChangeHook = async ({
+  doc,
+  operation,
+  previousDoc,
+  req,
+}) => {
+  const order = doc as OrderDoc
+
+  if (isCompletedOrder({ doc: order, operation, previousDoc: previousDoc as OrderDoc })) {
+    await sendOrderCompletedEmails(order, req)
+  }
 
   return doc
 }

@@ -18,6 +18,7 @@ describe('Retryable payment confirmation', () => {
           customer: 'buyer',
           customerEmail: 'buyer@example.test',
           amount: 1000,
+          status: 'processing',
           items: [],
           paymentProofs: [],
           paymentTargets: [],

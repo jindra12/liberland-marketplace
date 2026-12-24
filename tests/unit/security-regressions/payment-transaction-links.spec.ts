@@ -1,59 +1,27 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mock, mockDeep } from 'vitest-mock-extended'
-import type { PayloadRequest } from 'payload'
-import type { Order, Transaction } from '@/payload-types'
+import { mock } from 'vitest-mock-extended'
+import type { Transaction } from '@/payload-types'
 import { verifyTransactionOccurred } from '@/crypto'
 import { cryptoAdapter } from '@/payments/cryptoAdapter'
+import { createPaymentFixture, recipientAddress, transactionHash } from './payments/utils'
 
 vi.mock('@/crypto', () => ({ verifyTransactionOccurred: vi.fn() }))
+vi.mock('@/hooks/sendOrderCompletedNotifications', () => ({ sendOrderCompletedEmails: vi.fn() }))
+vi.mock('@/hooks/updateProductPurchaseCount', () => ({ countOrderPurchases: vi.fn() }))
 
 describe('Payment confirmation transaction linkage', () => {
   it('does not create a second transaction when caller visibility hides an existing payment record', async () => {
-    const req = mockDeep<PayloadRequest>()
-    req.payload.findByID.mockResolvedValue(
-      mock<Order>({
-        id: 'order',
-        customer: 'buyer',
-        customerEmail: 'buyer@example.test',
-        amount: 1000,
-        items: [],
-        transactions: [],
-      }),
-    )
-    // The settlement claim of the verified transfer already belongs to this order too.
-    req.payload.find.mockResolvedValue({
-      docs: [mock<Transaction>({ id: 'existing-transaction', order: 'order' })],
-      totalDocs: 1,
-      totalPages: 1,
-      page: 1,
-      hasNextPage: false,
-      hasPrevPage: false,
-      limit: 1,
-      pagingCounter: 1,
-    })
-    req.payload.create.mockResolvedValue(mock<Transaction>({ id: 'duplicate-transaction' }))
-    req.payload.update.mockResolvedValue(mock<Transaction>({ id: 'existing-transaction' }))
+    const { order, req, transactions } = createPaymentFixture({ transactions: [] })
+    transactions.push(mock<Transaction>({ id: 'existing-transaction', order: 'order' }))
     vi.mocked(verifyTransactionOccurred).mockResolvedValue({
       orderId: 'order',
       ok: true,
-      results: [
-        {
-          chain: 'ethereum',
-          ok: true,
-          recipientAddress: `0x${'11'.repeat(20)}`,
-          transactionHash: `0x${'ab'.repeat(32)}`,
-        },
-      ],
+      results: [{ chain: 'ethereum', ok: true, recipientAddress, transactionHash }],
     })
     await cryptoAdapter().confirmOrder({ data: { orderID: 'order' }, req })
     expect(req.payload.create).not.toHaveBeenCalledWith(
       expect.objectContaining({ collection: 'transactions' }),
     )
-    expect(req.payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: 'orders',
-        data: expect.objectContaining({ transactions: ['existing-transaction'] }),
-      }),
-    )
+    expect(order).toMatchObject({ status: 'completed', transactions: ['existing-transaction'] })
   })
 })
