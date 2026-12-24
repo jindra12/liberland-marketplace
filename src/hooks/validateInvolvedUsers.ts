@@ -1,3 +1,4 @@
+import castArray from 'lodash/castArray.js'
 import { APIError } from 'payload'
 import type { CollectionBeforeChangeHook } from 'payload'
 
@@ -18,9 +19,19 @@ export const validateInvolvedUsers: CollectionBeforeChangeHook = ({
   operation,
   originalDoc,
 }) => {
-  if (operation !== 'update') return data
   if (!req.user) return data
   if (req.user.role?.includes('admin')) return data
+
+  // A new venture starts without members, or with its creator; other people join it themselves.
+  if (operation === 'create') {
+    if (castArray(data.involvedUsers ?? []).some((value) => toId(value) !== String(req.user!.id))) {
+      throw new APIError(
+        'You can only add yourself as an involved user of a new venture. Other people can join it themselves.',
+        403,
+      )
+    }
+    return data
+  }
 
   const next = { ...(data ?? {}) }
 
