@@ -7,6 +7,7 @@ import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { markdownField } from '@/fields/markdownField'
 import { requireOwnCompany } from '@/hooks/requireOwnCompany'
 import { requireVerifiedEmailToCreate } from '@/hooks/requireVerifiedEmail'
+import { canDeleteCompanyContent } from '@/access/canDeleteCompanyContent'
 import { onlyOwnDocsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
 import { onlyOwnDocsOrAdminFilter } from '@/access/onlyOwnDocsOrAdmin'
 import { computeContentRanking } from '@/hooks/computeContentRanking'
@@ -105,7 +106,7 @@ export const comments: Plugin = (config: Config): Config => {
           create: authenticated,
           read: anyone,
           update: onlyOwnDocsOrAdmin,
-          delete: onlyOwnDocsOrAdmin,
+          delete: canDeleteCompanyContent,
         },
         fields: (collection.fields ?? []).filter(
           (field: Field) =>

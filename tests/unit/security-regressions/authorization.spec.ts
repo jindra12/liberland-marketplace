@@ -58,6 +58,47 @@ describe('Authorization boundaries', () => {
   )
 
   it.each([
+    { slug: 'posts', company: 'sold-company', allowed: false },
+    { slug: 'comments', company: 'sold-company', allowed: false },
+    { slug: 'posts', company: 'own-company', allowed: true },
+    { slug: 'startups', company: 'sold-company', allowed: true },
+  ])(
+    'after a transfer the author can save $slug under $company: $allowed',
+    async ({ slug, company, allowed }) => {
+      const req = mockDeep<PayloadRequest>()
+      req.user = mock<User & { collection: 'users' }>({
+        id: 'former-owner',
+        role: ['user'],
+        bot: false,
+        collection: 'users',
+      })
+      req.payload.find.mockImplementation(async (options) =>
+        mock<PaginatedDocs<Company>>({
+          docs: [],
+          totalDocs: options.where?.and?.some(
+            (clause) => !Array.isArray(clause.id) && clause.id?.equals === 'own-company',
+          )
+            ? 1
+            : 0,
+        }),
+      )
+      const data = { company, content: 'New wording' }
+      const save = requireOwnCompany(
+        Object.assign(mock<Parameters<CollectionBeforeChangeHook>[0]>(), {
+          collection: { slug },
+          req,
+          operation: 'update',
+          data,
+          originalDoc: { company: 'sold-company', createdBy: 'former-owner' },
+        }),
+      )
+      await (allowed
+        ? expect(save).resolves.toBe(data)
+        : expect(save).rejects.toMatchObject({ status: 403 }))
+    },
+  )
+
+  it.each([
     {
       label: 'banned account',
       banned: true,

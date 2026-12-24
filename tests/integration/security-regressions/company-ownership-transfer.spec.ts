@@ -25,6 +25,8 @@ const recipientIDs = [new Types.ObjectId(), new Types.ObjectId()]
 const companyID = new Types.ObjectId()
 const productID = new Types.ObjectId()
 const jobID = new Types.ObjectId()
+const postID = new Types.ObjectId()
+const commentID = new Types.ObjectId()
 const tribeID = new Types.ObjectId()
 
 beforeEach(async () => {
@@ -76,6 +78,23 @@ beforeEach(async () => {
     company: companyID,
     createdBy: ownerID,
     _status: 'published',
+  })
+  await payload.db.collections.posts.collection.insertOne({
+    _id: postID,
+    title: 'Company news',
+    slug: 'company-news',
+    content: 'Company news',
+    company: companyID,
+    createdBy: ownerID,
+    authors: [ownerID],
+    _status: 'published',
+  })
+  await payload.db.collections.comments.collection.insertOne({
+    _id: commentID,
+    content: 'Company comment',
+    company: companyID,
+    createdBy: ownerID,
+    replyPost: { relationTo: 'jobs', value: jobID },
   })
 })
 
@@ -235,6 +254,71 @@ describe('Recoverable standalone company ownership transfers', () => {
     expect([toStringID(live.createdBy), toStringID(draft.createdBy)]).toEqual(
       [recipientIDs[0], recipientIDs[0]].map(String),
     )
+  })
+
+  it('lets the current owner remove posts and comments under the company while editing stays with the author', async () => {
+    const requestAs = async (id: Types.ObjectId) =>
+      createLocalReq(
+        { user: await payload.findByID({ collection: 'users', id: String(id), depth: 0 }) },
+        payload,
+      )
+    const botID = new Types.ObjectId()
+    const botPostID = new Types.ObjectId()
+    const posts = payload.db.collections.posts.collection
+    await payload.db.collections.users.collection.insertOne({
+      _id: botID,
+      email: 'ownership-bot@example.test',
+      emailVerified: true,
+      role: ['user'],
+      bot: true,
+    })
+    await posts.insertOne({
+      _id: botPostID,
+      title: 'Bot news',
+      slug: 'bot-news',
+      content: 'Bot news',
+      company: companyID,
+      createdBy: botID,
+      authors: [botID],
+      _status: 'published',
+    })
+    await transfer()
+    const [former, current] = await Promise.all([requestAs(ownerID), requestAs(recipientIDs[0])])
+    const rejectsEdit = async (
+      req: typeof former,
+      collection: 'comments' | 'posts',
+      id: Types.ObjectId,
+    ) =>
+      expect(
+        payload.update({
+          collection,
+          id: String(id),
+          data: { content: 'Edited text' },
+          context: { disableRevalidate: true },
+          overrideAccess: false,
+          req,
+        }),
+      ).rejects.toMatchObject({ status: 403 })
+    await rejectsEdit(former, 'posts', postID)
+    await rejectsEdit(former, 'comments', commentID)
+    await rejectsEdit(current, 'posts', postID)
+    await rejectsEdit(current, 'posts', botPostID)
+    await rejectsEdit(current, 'comments', commentID)
+    expect(await posts.distinct('content')).toEqual(['Bot news', 'Company news'])
+
+    const remove = (collection: 'comments' | 'posts', id: Types.ObjectId) =>
+      payload.delete({
+        collection,
+        id: String(id),
+        context: { disableRevalidate: true },
+        overrideAccess: false,
+        req: current,
+      })
+    await remove('posts', postID)
+    await remove('posts', botPostID)
+    await remove('comments', commentID)
+    expect(await payload.count({ collection: 'posts' })).toMatchObject({ totalDocs: 0 })
+    expect(await payload.count({ collection: 'comments' })).toMatchObject({ totalDocs: 0 })
   })
 
   it('allows a new transfer after the previous one completes, preserving historical owner permissions', async () => {

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
+import { canDeleteCompanyContent } from '@/access/canDeleteCompanyContent'
 import { onlyOwnDocsOrAdmin, onlyOwnDocsOrAdminFilter } from '@/access/onlyOwnDocsOrAdmin'
 import { completenessScoreField } from '@/fields/completenessScoreField'
 import { createdByField } from '@/fields/createdByField'
@@ -33,7 +34,7 @@ export const Posts: CollectionConfig<'posts'> = {
   defaultSort: '-contentRankScore',
   access: {
     create: authenticated,
-    delete: onlyOwnDocsOrAdmin,
+    delete: canDeleteCompanyContent,
     read: authenticatedOrPublished,
     update: onlyOwnDocsOrAdmin,
   },

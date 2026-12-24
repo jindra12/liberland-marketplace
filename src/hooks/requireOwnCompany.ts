@@ -1,6 +1,7 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 
 import type { AccessUser } from '@/access/types'
+import { COMPANY_CONTENT_COLLECTIONS } from '@/ownership/constants'
 import { toStringID, type MaybeID } from '@/utilities/toStringID'
 
 type BotAccessUser = Exclude<AccessUser, null | undefined> & {
@@ -45,6 +46,7 @@ const canBotBypassOwnership = async ({
 }
 
 export const requireOwnCompany: CollectionBeforeChangeHook = async ({
+  collection,
   data,
   operation,
   originalDoc,
@@ -74,13 +76,13 @@ export const requireOwnCompany: CollectionBeforeChangeHook = async ({
   if (operation !== 'create' && !(data && 'company' in data)) {
     return data
   }
+  const keepsCompany =
+    operation === 'update' && companyID === toStringID(originalDoc?.company as MaybeID)
+  const changesCompanyContent =
+    keepsCompany && Boolean(req.user) && COMPANY_CONTENT_COLLECTIONS.has(collection.slug)
   // Payload merges unchanged relationships into update data. Joining a Venture
   // does not attach it to another company; the collection/resolver guards edits.
-  if (
-    operation === 'update' &&
-    !isBotUser(req.user) &&
-    companyID === toStringID(originalDoc?.company as MaybeID)
-  ) {
+  if (keepsCompany && !changesCompanyContent && !isBotUser(req.user)) {
     return data
   }
 
@@ -104,6 +106,13 @@ export const requireOwnCompany: CollectionBeforeChangeHook = async ({
 
   if (totalDocs > 0) {
     return data
+  }
+
+  if (changesCompanyContent) {
+    throw new APIError(
+      'You no longer own this company. Move the record to a company you own, or delete it.',
+      403,
+    )
   }
 
   throw new APIError('You can only attach records to companies you own.', 403)

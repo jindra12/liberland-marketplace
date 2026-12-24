@@ -162,6 +162,8 @@ Admins use `transferCompanyOwnership` or MCP `transfer_company`. An interrupted 
 keeps its plan in MongoDB: retry the same company and recipient to finish it. Pending
 transfers block listing edits and deletion, and reject a different recipient.
 Published content and pending drafts are preserved. This is resumable, not a database transaction.
+Posts and comments keep their author. The company's current owner can delete them but not edit them; an
+author who no longer owns the company can delete them or move them to a company they own.
 Transfer workers must share one host and temporary directory for the process lock;
 independent hosts need distributed locking before serving transfers from both.
 

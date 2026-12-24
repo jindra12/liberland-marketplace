@@ -160,6 +160,29 @@ describe('Configured collection access boundaries', () => {
     expect(await run({ req })).toBe(false)
   })
 
+  it.each(['posts', 'comments'])(
+    'lets a company owner remove %s by others, including the news bot, but edit only their own',
+    async (slug) => {
+      const access = config.collections.find((entry) => entry.slug === slug)?.access
+      const askAs = async (operation: 'delete' | 'update', role: 'admin' | 'user') => {
+        const req = mockDeep<PayloadRequest>()
+        req.user = mock<User & { collection: 'users' }>({
+          id: 'company-owner',
+          role: [role],
+          collection: 'users',
+        })
+        return access?.[operation]?.({ req })
+      }
+      const written = { createdBy: { equals: 'company-owner' } }
+      expect(await askAs('update', 'user')).toEqual(written)
+      expect(await askAs('delete', 'user')).toEqual({
+        or: [written, { 'company.createdBy': { equals: 'company-owner' } }],
+      })
+      expect(await askAs('update', 'admin')).toBe(true)
+      expect(await askAs('delete', 'admin')).toBe(true)
+    },
+  )
+
   it('starts a new comment at zero replies whatever the author submits', async () => {
     const collection = config.collections.find((entry) => entry.slug === 'comments')
     if (!collection) {
