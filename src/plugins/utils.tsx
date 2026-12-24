@@ -24,6 +24,7 @@ export const findActiveMarketplaceGrant = async (
 
   const expiresAt = Date.parse(record.accessTokenExpiresAt || '')
   if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return
+  if (record.client && !(await isActiveClient(payload, record.client, req))) return
 
   return { record, expiresAt }
 }
@@ -43,6 +44,24 @@ export const getFrontendOIDCClients = () => {
       metadata: null,
     },
   ]
+}
+
+const isFrontendClient = (clientId: string): boolean =>
+  getFrontendOIDCClients().some((client) => client.clientId === clientId)
+
+/** Disabling or deleting an application ends its access at once, not when its tokens expire. */
+const isActiveClient = async (payload: Payload, clientId: string, req?: PayloadRequest) => {
+  if (isFrontendClient(clientId)) return true
+
+  const { docs } = await payload.find({
+    collection: 'oauthApplications',
+    where: { clientId: { equals: clientId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  return Boolean(docs[0] && !docs[0].disabled)
 }
 
 /** Auth services use Payload's Local API; their stored credentials are not user-facing CRUD. */
@@ -70,9 +89,35 @@ export const rejectSessionJwtEndpoint = createAuthMiddleware(async (ctx) => {
   }
 })
 
+/** The provider's profile endpoint checks that the token's application exists, not that it is enabled. */
+const rejectDisabledClientProfile = createAuthMiddleware(async (ctx) => {
+  const token = ctx.headers?.get('authorization')?.replace('Bearer ', '')
+  if (ctx.path !== '/oauth2/userinfo' || !token) {
+    return
+  }
+  const grant = await ctx.context.adapter.findOne<{ clientId: string }>({
+    model: 'oauthAccessToken',
+    where: [{ field: 'accessToken', value: token }],
+  })
+  if (!grant || isFrontendClient(grant.clientId)) {
+    return
+  }
+  const client = await ctx.context.adapter.findOne<{ disabled?: boolean }>({
+    model: 'oauthApplication',
+    where: [{ field: 'clientId', value: grant.clientId }],
+  })
+  if (client?.disabled) {
+    throw new APIError('UNAUTHORIZED', {
+      error: 'invalid_token',
+      error_description: 'This application has been disabled.',
+    })
+  }
+})
+
 /** A password change always ends the account's other sessions, whatever the caller asked for. */
 export const beforeAuthRequest = createAuthMiddleware(async (ctx) => {
   await rejectSessionJwtEndpoint(ctx)
+  await rejectDisabledClientProfile(ctx)
   if (ctx.path === '/change-password') {
     return { context: { body: { ...ctx.body, revokeOtherSessions: true } } }
   }

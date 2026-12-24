@@ -218,6 +218,20 @@ describe('Payload OAuth client identity round trips', () => {
     expect(authenticated.user?.id).toBe(fixture.userId)
   })
 
+  it.each(['disabled', 'deleted'])(
+    'stops authenticating the tokens of an application once it is %s',
+    async (change) => {
+      const fixture = await registerMongoOAuthGrant(payload)
+      const headers = new Headers({ authorization: `Bearer ${fixture.accessToken}` })
+      expect((await payload.auth({ headers })).user?.id).toBe(fixture.userId)
+      const where = { clientId: { equals: fixture.clientId } }
+      await (change === 'disabled'
+        ? payload.update({ collection: 'oauthApplications', where, data: { disabled: true } })
+        : payload.delete({ collection: 'oauthApplications', where }))
+      expect((await payload.auth({ headers })).user).toBeNull()
+    },
+  )
+
   it('authenticates a token holder without the related account and session documents', async () => {
     const fixture = await registerMongoOAuthGrant(payload)
     const authenticated = await payload.auth({

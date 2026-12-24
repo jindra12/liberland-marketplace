@@ -7,7 +7,7 @@ import type {
   Payload,
   PayloadRequest,
 } from 'payload'
-import type { Company, OauthAccessToken, User } from '@/payload-types'
+import type { Company, OauthAccessToken, OauthApplication, User } from '@/payload-types'
 import { requireOwnCompany } from '@/hooks/requireOwnCompany'
 import { addOIDCTokenStrategy } from '@/plugins/oidcTokenStrategy'
 import { MARKETPLACE_ACCESS_SCOPE } from '@/security/constants'
@@ -93,18 +93,40 @@ describe('Authorization boundaries', () => {
       expiresAt: 'not-a-date',
       accepted: false,
     },
+    {
+      label: 'disabled application',
+      banned: false,
+      scopes: [MARKETPLACE_ACCESS_SCOPE],
+      expiresAt: '2099-01-01T00:00:00Z',
+      application: { disabled: true },
+      accepted: false,
+    },
+    {
+      label: 'deleted application',
+      banned: false,
+      scopes: [MARKETPLACE_ACCESS_SCOPE],
+      expiresAt: '2099-01-01T00:00:00Z',
+      application: null,
+      accepted: false,
+    },
   ])('enforces delegation scope, status and expiry for $label', async (scenario) => {
     const payload = mockDeep<Payload>()
-    payload.find.mockResolvedValue(
-      mock<PaginatedDocs<OauthAccessToken>>({
-        docs: [
-          mock<OauthAccessToken>({
-            user: 'mallory',
-            accessTokenExpiresAt: scenario.expiresAt,
-            scopes: scenario.scopes.join(' '),
+    const application = 'application' in scenario ? scenario.application : { disabled: false }
+    payload.find.mockImplementation(async (options) =>
+      options.collection === 'oauthApplications'
+        ? Object.assign(mock<PaginatedDocs<OauthApplication>>(), {
+            docs: application ? [mock<OauthApplication>(application)] : [],
+          })
+        : mock<PaginatedDocs<OauthAccessToken>>({
+            docs: [
+              mock<OauthAccessToken>({
+                user: 'mallory',
+                client: 'fixture-client',
+                accessTokenExpiresAt: scenario.expiresAt,
+                scopes: scenario.scopes.join(' '),
+              }),
+            ],
           }),
-        ],
-      }),
     )
     payload.findByID.mockResolvedValue(
       mock<User>({ id: 'mallory', role: ['user'], banned: scenario.banned }),
