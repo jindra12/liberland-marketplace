@@ -37,7 +37,9 @@ import type { AccessUser } from '@/access/types'
 import { toStringID } from '@/utilities/toStringID'
 import { operationalUpdatedAtField } from '@/fields/operationalUpdatedAtField'
 import { authorizeCartRequest } from '@/hooks/authorizeCartRequest'
+import { limitDocumentCreation } from '@/hooks/limitDocumentCreation'
 import { limitOrderItems } from '@/hooks/limitOrderItems'
+import { CARTS_PER_HOUR, ORDERS_PER_HOUR } from '@/commerce/constants'
 
 const nonAdminOrderUpdateKeys = new Set(['payerAddress', 'paymentProofs'])
 
@@ -168,6 +170,11 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
         ...defaultCollection.hooks,
         beforeOperation: [
           limitOrderItems,
+          limitDocumentCreation({
+            action: 'create-cart',
+            points: CARTS_PER_HOUR,
+            durationSeconds: 3600,
+          }),
           authorizeCartRequest,
           ...(defaultCollection.hooks?.beforeOperation ?? []),
         ],
@@ -340,7 +347,15 @@ export const marketplaceEcommercePlugin = ecommercePlugin({
       ),
       hooks: {
         ...defaultCollection.hooks,
-        beforeOperation: [limitOrderItems, ...(defaultCollection.hooks?.beforeOperation ?? [])],
+        beforeOperation: [
+          limitOrderItems,
+          limitDocumentCreation({
+            action: 'create-order',
+            points: ORDERS_PER_HOUR,
+            durationSeconds: 3600,
+          }),
+          ...(defaultCollection.hooks?.beforeOperation ?? []),
+        ],
         beforeChange: [
           validateItemParametersBeforeChange,
           ({ data, operation, req }) => {

@@ -1,4 +1,5 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
+import { withMcpClientHeaders } from '@/mcp/clientHeaders'
 import { createBackendMcpServer } from '@/mcp/server'
 import { limitBackendRequest } from '@/security/utils'
 import { MCP_MAX_BATCH_MESSAGES } from '@/security/constants'
@@ -31,7 +32,9 @@ export const POST = async (request: Request): Promise<Response> => {
   try {
     return await answerBeforeDeadline(
       request.signal,
-      transport.handleRequest(request, { parsedBody: message.body }),
+      withMcpClientHeaders(request.headers, () =>
+        transport.handleRequest(request, { parsedBody: message.body }),
+      ),
     )
   } finally {
     await server.close()

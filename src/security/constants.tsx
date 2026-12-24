@@ -28,6 +28,10 @@ export const MEDIA_UPLOADS_PER_HOUR = 300
 export const SHARED_LINKS_PER_HOUR = 100
 export const MARKETPLACE_ACCESS_SCOPE = 'marketplace:access'
 export const CART_SECRET_HEADER = 'x-cart-secret'
+/** Headers in which the trusted proxy names the client's network address. */
+export const CLIENT_ADDRESS_HEADERS = ['x-real-ip', 'x-vercel-forwarded-for']
+/** Shared key of requests that carry no valid client address. */
+export const UNIDENTIFIED_CLIENT_KEY = 'unidentified-client'
 /** Legacy BSON-keyed tribes resolved per relationship batch; IDs past the cap stay unresolved. */
 export const LEGACY_IDENTITY_BATCH_LIMIT = 100
 /** How long the newest stored legacy tribe ObjectId is reused before it is read again. */

@@ -1,5 +1,6 @@
 import config from '@payload-config'
 import { GRAPHQL_POST } from '@payloadcms/next/routes'
+import { getMcpClientHeaders } from './clientHeaders'
 import type { McpGraphQLError, McpGraphQLResult, McpJsonObject, McpJsonValue } from './types'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { PayloadRequest, SanitizedConfig } from 'payload'
@@ -7,7 +8,7 @@ import { configToSchema } from '@payloadcms/graphql'
 import { isObjectType } from 'graphql'
 import { createHandler } from 'graphql-http/lib/use/fetch'
 import { getServerSideURL } from '@/utilities/getURL'
-import { CART_SECRET_HEADER } from '@/security/constants'
+import { CART_SECRET_HEADER, CLIENT_ADDRESS_HEADERS } from '@/security/constants'
 
 const graphqlPost = GRAPHQL_POST(config)
 const accountRequests = new AsyncLocalStorage<PayloadRequest>()
@@ -76,6 +77,10 @@ export const executeGraphQL = async <T = Record<string, McpJsonValue | undefined
   const headers = new Headers({ 'Content-Type': 'application/json' })
   if (authorization) headers.set('Authorization', authorization)
   if (cartSecret) headers.set(CART_SECRET_HEADER, cartSecret)
+  CLIENT_ADDRESS_HEADERS.forEach((name) => {
+    const address = getMcpClientHeaders()?.get(name)
+    if (address) headers.set(name, address)
+  })
 
   const request = new Request(new URL('/api/graphql', getServerSideURL()), {
     method: 'POST',

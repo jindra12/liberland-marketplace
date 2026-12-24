@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
 import type { CollectionBeforeOperationHook, PayloadRequest } from 'payload'
 
-import { MAX_ORDER_ITEMS } from '@/commerce/constants'
+import { CARTS_PER_HOUR, MAX_ORDER_ITEMS, ORDERS_PER_HOUR } from '@/commerce/constants'
 
 vi.mock('@payloadcms/email-nodemailer', () => ({
   nodemailerAdapter: async () => () => ({
@@ -69,5 +69,20 @@ describe('Cart and order request boundaries', () => {
       startOperation(fixture.slug, fixture.operation, createReq(), items),
     ).rejects.toMatchObject({ status: 400 })
     await startOperation(fixture.slug, fixture.operation, createReq(), items.slice(1))
+  })
+
+  it.each([
+    { slug: 'carts' as const, limit: CARTS_PER_HOUR },
+    { slug: 'orders' as const, limit: ORDERS_PER_HOUR },
+  ])('limits how many $slug one caller creates per hour, not the other callers', async (fixture) => {
+    const create = (headers?: Record<string, string>) =>
+      startOperation(fixture.slug, 'create', createReq(headers), [{ product: 'product' }])
+    const address = { 'x-real-ip': '203.0.113.10' }
+    await Promise.all(Array.from({ length: fixture.limit }, () => create(address)))
+    await expect(create(address)).rejects.toMatchObject({ status: 429 })
+    await create({ 'x-real-ip': '203.0.113.11' })
+    await startOperation(fixture.slug, 'update', createReq(address), [{ product: 'product' }])
+    // Calls made by this server itself carry no client address and don't share one allowance.
+    await Promise.all(Array.from({ length: fixture.limit + 1 }, () => create()))
   })
 })

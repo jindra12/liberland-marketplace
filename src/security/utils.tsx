@@ -19,6 +19,7 @@ import {
   RESERVED_NETWORK_REQUESTS_PER_MINUTE,
   RESERVED_RAG_SEARCHES_PER_HOUR,
   RESERVED_REQUESTS_PER_MINUTE,
+  UNIDENTIFIED_CLIENT_KEY,
 } from './constants'
 import type { BackendFeature, SharedBudget } from './types'
 
@@ -123,7 +124,7 @@ const hashClientAddress = (headers: Headers, ipv6PrefixBytes: number): string =>
   const header = process.env.VERCEL === '1' ? 'x-vercel-forwarded-for' : 'x-real-ip'
   const address = headers.get(header) || ''
   if (!ipaddr.isValid(address)) {
-    return 'unidentified-client'
+    return UNIDENTIFIED_CLIENT_KEY
   }
   const parsed = ipaddr.process(address)
   const key =
