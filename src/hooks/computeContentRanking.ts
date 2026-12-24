@@ -87,13 +87,14 @@ export const calculateContentRankScore = ({
   const purchaseSignal = Math.log1p(Math.max(0, purchaseCount ?? 0))
   const subscriberSignal = Math.log1p(Math.max(0, subscriberCount ?? 0))
   const completionSignal = Math.max(0, completenessScore ?? 0)
-  const freshestSignalDate =
-    toDate(lastLikeAt) ?? toDate(publishedAt) ?? toDate(createdAt) ?? toDate(updatedAt)
+  // A date that has not come yet says nothing about freshness, so the next signal decides.
+  const freshestSignalDate = [lastLikeAt, publishedAt, createdAt, updatedAt]
+    .map(toDate)
+    .find((date) => date !== null && date.getTime() <= now.getTime())
 
-  const recencySignal =
-    freshestSignalDate === null
-      ? 0
-      : Math.exp(-((now.getTime() - freshestSignalDate.getTime()) / MS_PER_HOUR) / HALF_LIFE_HOURS)
+  const recencySignal = freshestSignalDate
+    ? Math.exp(-((now.getTime() - freshestSignalDate.getTime()) / MS_PER_HOUR) / HALF_LIFE_HOURS)
+    : 0
 
   return (
     likesSignal * 3 +
