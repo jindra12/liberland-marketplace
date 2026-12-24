@@ -1,7 +1,4 @@
 import type { VerifyOrderPaymentResult } from '@/crypto'
-import type { ProductPaymentTarget } from '@/crypto/recipient'
-import { getOrderPaymentTargetEntries } from '@/crypto/order'
-import type { PaymentProofRow } from '@/fields/orderFields'
 import { TEXTAREA_MAX_LENGTH } from '@/fields/constants'
 import type { Order } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
@@ -46,35 +43,8 @@ const group: GroupField = {
   ],
 }
 
-const buildPaymentRef = ({
-  paymentTargets,
-  paymentProofEntries,
-}: {
-  paymentTargets: ProductPaymentTarget[]
-  paymentProofEntries: PaymentProofRow[] | null | undefined
-}): string => {
-  const paymentTargetByProductID = new Map(
-    paymentTargets.map((target) => [target.productID, target]),
-  )
-
-  return uniq(
-    paymentProofEntries
-      ?.map((entry) => {
-        const productID = toStringID(entry.product)
-        if (!productID) {
-          return null
-        }
-
-        const target = paymentTargetByProductID.get(productID)
-        if (!target || !entry.chain) {
-          return null
-        }
-
-        return `${entry.chain}:${target.recipientAddress}`
-      })
-      .filter((value): value is string => Boolean(value)) || [],
-  ).join(' | ')
-}
+const buildPaymentRef = (results: VerifyOrderPaymentResult['results']): string =>
+  uniq(results.map((result) => `${result.chain}:${result.recipientAddress}`)).join(' | ')
 
 const buildVerificationErrorMessage = (result: VerifyOrderPaymentResult): string => {
   if (result.error) {
@@ -211,24 +181,10 @@ export const cryptoAdapter = () => ({
         customer: true,
         customerEmail: true,
         items: true,
-        paymentProofs: true,
-        paymentTargets: true,
         transactions: true,
       },
     })
 
-    const resolvedPaymentTargets = getOrderPaymentTargetEntries(order)
-
-    const paymentProofEntries = Array.isArray(order.paymentProofs) ? order.paymentProofs : []
-
-    const paymentRef = buildPaymentRef({
-      paymentTargets: resolvedPaymentTargets,
-      paymentProofEntries,
-    })
-
-    const transactionHashReference = uniq(
-      paymentProofEntries.map((entry) => entry.transactionHash),
-    ).join(',')
     const customerID = toStringID(order.customer) || toStringID(req.user)
 
     if (!customerID) {
@@ -249,10 +205,8 @@ export const cryptoAdapter = () => ({
       // Missing proofs and nonfinal receipts must remain retryable, not cancel a paid order.
       throw new APIError(buildVerificationErrorMessage(verification), 409)
     }
-    const thirdwebHashes = verification.results.flatMap((result) =>
-      result.provider === 'thirdweb' && result.transactionHash ? [result.transactionHash] : [],
-    )
-    await recordPaymentSettlements(req, payloadData.orderID, paymentProofEntries, thirdwebHashes)
+    // Proofs can be added while verification runs, so everything below uses what it actually checked.
+    await recordPaymentSettlements(req, payloadData.orderID, verification.results)
 
     // The caller-authorized order can contain ACL-filtered relationships. Reconcile
     // against server-owned payment records only after verifying that order's proof.
@@ -279,10 +233,12 @@ export const cryptoAdapter = () => ({
       customerEmail,
       items,
       orderID: payloadData.orderID,
-      paymentRef,
+      paymentRef: buildPaymentRef(verification.results),
       req,
       status: 'succeeded',
-      transactionHashReference,
+      transactionHashReference: uniq(
+        verification.results.map((result) => result.transactionHash),
+      ).join(','),
       transactionID: priorTransactions.docs[0]?.id,
     })
 
@@ -302,7 +258,7 @@ export const cryptoAdapter = () => ({
       req,
     })
 
-    if (thirdwebHashes.length) {
+    if (verification.results.some((result) => result.provider === 'thirdweb')) {
       const { applyOrderInventory } = await import('@/commerce/inventory/utils')
       await applyOrderInventory(payloadData.orderID, req)
     }

@@ -33,13 +33,20 @@ const createOrder = (paymentProofs: Order['paymentProofs']) =>
       stableAmount: 10,
     })),
     cryptoPrices: [
-      { chain: 'tron', nativePerStable: '4', stablePerNative: 0.25, fetchedAt: new Date().toISOString() },
+      {
+        chain: 'tron',
+        nativePerStable: '4',
+        stablePerNative: 0.25,
+        fetchedAt: new Date().toISOString(),
+      },
     ],
   })
 
 describe('Payment proof transaction hashes', () => {
   it('stores one spelling and recognizes a hash the order already holds', async () => {
-    const order = createOrder([{ product: 'first', chain: 'tron', transactionHash: `0x${tronHash}` }])
+    const order = createOrder([
+      { product: 'first', chain: 'tron', transactionHash: `0x${tronHash}` },
+    ])
     const req = mockDeep<PayloadRequest>()
     await expect(
       mergeCustomerPaymentProofs(
@@ -119,9 +126,7 @@ describe('Payment proof transaction hashes', () => {
       }
     })
     await expect(
-      recordPaymentSettlements(req, 'order', [
-        { product: 'first', chain: 'tron', transactionHash: tronHash },
-      ]),
+      recordPaymentSettlements(req, 'order', [{ chain: 'tron', transactionHash: tronHash }]),
     ).rejects.toMatchObject({ status: 409 })
     expect(req.payload.create).not.toHaveBeenCalled()
   })

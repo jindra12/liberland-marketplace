@@ -20,6 +20,7 @@ describe('Payment confirmation transaction linkage', () => {
         transactions: [],
       }),
     )
+    // The settlement claim of the verified transfer already belongs to this order too.
     req.payload.find.mockResolvedValue({
       docs: [mock<Transaction>({ id: 'existing-transaction', order: 'order' })],
       totalDocs: 1,
@@ -35,7 +36,14 @@ describe('Payment confirmation transaction linkage', () => {
     vi.mocked(verifyTransactionOccurred).mockResolvedValue({
       orderId: 'order',
       ok: true,
-      results: [],
+      results: [
+        {
+          chain: 'ethereum',
+          ok: true,
+          recipientAddress: `0x${'11'.repeat(20)}`,
+          transactionHash: `0x${'ab'.repeat(32)}`,
+        },
+      ],
     })
     await cryptoAdapter().confirmOrder({ data: { orderID: 'order' }, req })
     expect(req.payload.create).not.toHaveBeenCalledWith(
