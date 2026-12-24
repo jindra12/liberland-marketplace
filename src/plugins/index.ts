@@ -256,6 +256,10 @@ export const plugins: Plugin[] = [
         })
       },
     },
+    formSubmissionOverrides: {
+      // Anyone may submit a form; the plugin itself refuses updates.
+      access: { read: adminOnly, delete: adminOnly },
+    },
   }),
   marketplaceSearchPlugin,
   hideAdminCollections,

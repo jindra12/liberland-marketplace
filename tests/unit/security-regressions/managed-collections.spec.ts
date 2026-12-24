@@ -49,18 +49,20 @@ describe('Collections managed by administrators', () => {
     { slug: 'forms', operation: 'create' as const },
     { slug: 'forms', operation: 'update' as const },
     { slug: 'forms', operation: 'delete' as const },
+    { slug: 'form-submissions', operation: 'read' as const },
+    { slug: 'form-submissions', operation: 'delete' as const },
   ])('lets only administrators $operation $slug', async ({ slug, operation }) => {
     expect(await checkAccess(slug, operation, 'admin')).toBe(true)
     expect(await checkAccess(slug, operation, 'user')).toBe(false)
     expect(await checkAccess(slug, operation)).toBe(false)
   })
 
-  it.each([{ slug: 'forms', operation: 'read' as const }])(
-    'keeps $operation on $slug public',
-    async ({ slug, operation }) => {
-      expect(await checkAccess(slug, operation)).toBe(true)
-    },
-  )
+  it.each([
+    { slug: 'forms', operation: 'read' as const },
+    { slug: 'form-submissions', operation: 'create' as const },
+  ])('keeps $operation on $slug public', async ({ slug, operation }) => {
+    expect(await checkAccess(slug, operation)).toBe(true)
+  })
 
   it('shows the mail recipients of a form to administrators only', async () => {
     const emails = getCollection('forms').flattenedFields.find((field) => field.name === 'emails')
