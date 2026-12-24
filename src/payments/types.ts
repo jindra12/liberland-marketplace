@@ -5,6 +5,12 @@ export type PaymentNotification = {
   createdAt: string
   serverUrl: string
   sessionId: string
+  session: {
+    createdAt: string
+    expiresAt: string
+    /** Based on when the provider's confirmation arrived. The transfer itself can be older. */
+    confirmedAfterExpiry: boolean
+  }
   companyId: string
   productId: string | null
   quantity: number

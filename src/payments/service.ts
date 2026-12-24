@@ -213,6 +213,11 @@ export const acceptThirdwebPayment = async (req: PayloadRequest, rawBody: string
     createdAt: now,
     serverUrl: getServerSideURL(),
     sessionId: session.publicId,
+    session: {
+      createdAt: session.createdAt,
+      expiresAt: session.expiresAt,
+      confirmedAfterExpiry: Date.parse(now) > Date.parse(session.expiresAt),
+    },
     companyId: toStringID(session.company)!,
     productId: toStringID(session.product),
     quantity: session.quantity,
