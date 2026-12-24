@@ -10,6 +10,7 @@ import {
 import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
 import { getNotificationDocumentTitle, renderItemUpdateEmail } from '@/utilities/notificationDiff'
 import { getServerSideURL } from '@/utilities/getURL'
+import { claimTribeNewsMail, queueTribeSummary } from '@/newsletter/tribeNews'
 import { deliverNotificationEmail } from '@/newsletter/utils'
 
 type ParentNotificationDoc = Company | Identity
@@ -136,6 +137,22 @@ export const sendRelatedItemPublishedNotifications = <TDoc extends ChildNotifica
       collection: parentCollection,
       doc: parentDoc,
     })
+    const unsubscribeURL = buildNotificationSubscriptionUnsubscribeURL({
+      targetCollection: parentCollection,
+      targetID: parentID,
+      serverUrl: parentDoc.serverURL ?? getServerSideURL(),
+    })
+
+    if (parentCollection === 'identities' && !(await claimTribeNewsMail(req, parentID))) {
+      await queueTribeSummary(req, {
+        id: parentID,
+        name: parentTitle,
+        recipients: recipients.map(({ email }) => email),
+        unsubscribeURL,
+      })
+      return doc
+    }
+
     const eyebrow = `New ${NOTIFICATION_TARGET_LABELS[childCollection]}`
     const intro = `A new ${NOTIFICATION_TARGET_LABELS[childCollection].toLowerCase()} was published under the ${NOTIFICATION_TARGET_LABELS[parentCollection].toLowerCase()} you follow: ${parentTitle}.`
 
@@ -155,11 +172,7 @@ export const sendRelatedItemPublishedNotifications = <TDoc extends ChildNotifica
           docID: String(doc.id),
           intro,
           title: childTitle,
-          unsubscribeURL: buildNotificationSubscriptionUnsubscribeURL({
-            targetCollection: parentCollection,
-            targetID: parentID,
-            serverUrl: parentDoc.serverURL ?? getServerSideURL(),
-          }),
+          unsubscribeURL,
         })
 
         return deliverNotificationEmail(req, {

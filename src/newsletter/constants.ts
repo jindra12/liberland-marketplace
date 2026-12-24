@@ -9,6 +9,11 @@ export const NOTIFICATION_TARGET_OPTIONS = [
   { label: 'Tribe', value: 'identities' },
 ] as const
 
+/** New companies mailed to a tribe's followers one by one per window. Later ones share one mail. */
+export const TRIBE_NEWS_WINDOW_SECONDS = 86_400
+export const TRIBE_NEWS_MAILS_PER_AUTHOR = 3
+export const TRIBE_NEWS_MAILS_PER_TRIBE = 10
+
 export type NotificationTargetCollection = (typeof NOTIFICATION_TARGET_OPTIONS)[number]['value']
 
 export const NOTIFICATION_TARGET_LABELS: Record<NotificationTargetCollection, string> = {
