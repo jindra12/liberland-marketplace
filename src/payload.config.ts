@@ -64,6 +64,7 @@ import { InformationRequests } from './collections/InformationRequests'
 import { PoppyProtocolState } from './collections/PoppyProtocolState'
 import { ensurePoppyIndexes } from './poppy/collection/utils'
 import { getTrustedBrowserOrigins, stripErrorStackInProduction } from './security/utils'
+import { logDatabaseActivity } from './security/logging/utils'
 import { isAdminUser } from './access/admin'
 
 const filename = fileURLToPath(import.meta.url)
@@ -147,13 +148,7 @@ export default buildConfig({
       if (!payloadDebug) return
 
       mongoose.set('debug', (collectionName, method, query, doc, options) => {
-        console.log('[mongo] mongoose', {
-          collectionName,
-          method,
-          query,
-          doc,
-          options,
-        })
+        logDatabaseActivity('mongoose', { collectionName, method }, { query, doc, options })
       })
 
       const client = adapter.connection.getClient()
@@ -166,11 +161,11 @@ export default buildConfig({
           event.commandName === 'update' ||
           event.commandName === 'find'
         ) {
-          console.log('[mongo] commandStarted', {
-            commandName: event.commandName,
-            databaseName: event.databaseName,
-            command: event.command,
-          })
+          logDatabaseActivity(
+            'commandStarted',
+            { commandName: event.commandName, databaseName: event.databaseName },
+            { command: event.command },
+          )
         }
       })
       client.on('commandSucceeded', (event) => {
@@ -179,21 +174,24 @@ export default buildConfig({
           event.commandName === 'update' ||
           event.commandName === 'find'
         ) {
-          console.log('[mongo] commandSucceeded', {
-            commandName: event.commandName,
-            duration: event.duration,
-            reply: event.reply,
-          })
+          logDatabaseActivity(
+            'commandSucceeded',
+            { commandName: event.commandName, duration: event.duration },
+            { reply: event.reply },
+          )
         }
       })
       client.on('commandFailed', (event) => {
-        console.log('[mongo] commandFailed', {
-          commandName: event.commandName,
-          duration: event.duration,
-          failure: event.failure,
-          requestId: event.requestId,
-          connectionId: event.connectionId,
-        })
+        logDatabaseActivity(
+          'commandFailed',
+          {
+            commandName: event.commandName,
+            duration: event.duration,
+            failureName: event.failure.name,
+            requestId: event.requestId,
+          },
+          { failure: event.failure, connectionId: event.connectionId },
+        )
       })
     },
   }),
