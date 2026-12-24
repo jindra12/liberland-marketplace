@@ -92,7 +92,7 @@ const globalSearches = new RateLimiterMemory({
   duration: 3600,
 })
 
-const getClientKey = (headers: Headers): string => {
+export const getClientKey = (headers: Headers): string => {
   // nginx overwrites X-Real-IP; the Node server must remain behind trusted ingress.
   const header = process.env.VERCEL === '1' ? 'x-vercel-forwarded-for' : 'x-real-ip'
   const address = headers.get(header) || ''
