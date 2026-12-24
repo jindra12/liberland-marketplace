@@ -3,6 +3,11 @@ export const PAYMENT_QUOTE_VALIDITY_MS = 60 * 60 * 1000
 /** One transfer pays for a product. The rest is room for corrected or repeated submissions. */
 export const PAYMENT_PROOFS_PER_PRODUCT = 20
 
+/** How many ordered products one customer can have looked up at the chain providers per hour. */
+export const PAYMENT_LOOKUPS_PER_HOUR = 1000
+/** One verification never counts for more, so large orders can be verified repeatedly as well. */
+export const PAYMENT_LOOKUPS_PER_ATTEMPT = 100
+
 /** What a payment proof must hold after normalizeTransactionHash, per chain. */
 export const TRANSACTION_HASH_FORMATS = {
   ethereum: {

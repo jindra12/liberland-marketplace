@@ -7,6 +7,7 @@ import { APIError, ValidationError, type GroupField, type PayloadRequest } from 
 import { recordPaymentSettlements } from '@/crypto/settlements/utils'
 import { updateAtomically } from '@/utilities/atomicUpdates/utils'
 import { CHECKOUT_SETTLEMENT } from './constants'
+import { countPaymentLookups } from './quota'
 
 type InitiatePaymentArgs = {
   data: unknown
@@ -20,6 +21,8 @@ type ConfirmOrderArgs = {
   ordersSlug?: string
   req: PayloadRequest
   transactionsSlug?: string
+  /** The server already holds a verified receipt for this order, so the customer's quota does not apply. */
+  verifiedReceipt?: boolean
 }
 
 const group: GroupField = {
@@ -242,7 +245,7 @@ export const cryptoAdapter = () => ({
     }
   },
 
-  confirmOrder: async ({ data, req }: ConfirmOrderArgs) => {
+  confirmOrder: async ({ data, req, verifiedReceipt }: ConfirmOrderArgs) => {
     const { verifyTransactionOccurred } = await import('@/crypto')
     const payloadData = data as { orderID: string }
 
@@ -292,6 +295,9 @@ export const cryptoAdapter = () => ({
       throw new APIError('Missing customer email for transaction.', 409)
     }
 
+    if (!verifiedReceipt) {
+      await countPaymentLookups(order, req)
+    }
     const verification = await verifyTransactionOccurred(payloadData.orderID)
     if (!verification.ok) {
       // Missing proofs and nonfinal receipts must remain retryable, not cancel a paid order.
