@@ -88,6 +88,7 @@ export const Companies: CollectionConfig = {
       type: 'json',
       admin: { hidden: true },
       access: { create: () => false, read: () => false, update: () => false },
+      disableDuplicate: true,
     },
     serverURLField(),
     {
