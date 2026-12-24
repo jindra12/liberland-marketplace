@@ -9,6 +9,7 @@ SERVER_URL="${SERVER_URL:-https://backend.nswap.io}"
 SILENT="${SILENT:-false}"
 TEST_DATA="${TEST_DATA:-false}"
 TEST_DATA_DIR="${TEST_DATA_DIR:-testdata}"
+TEST_ADMIN_PASSWORD_GENERATED="false"
 REUSE_ENV_FILE="${REUSE_ENV_FILE:-${REUSE_EXISTING_ENV:-}}"
 BLOCK_NON_ADMIN_CONTENT_CREATION="${BLOCK_NON_ADMIN_CONTENT_CREATION:-}"
 CLEAN_SOURCE_AFTER_DEPLOY="${CLEAN_SOURCE_AFTER_DEPLOY:-true}"
@@ -48,6 +49,7 @@ Environment overrides:
 - SILENT: set to true to skip the syndication draft submission
 - TEST_DATA: set to true to seed the database from ./testdata
 - TEST_DATA_DIR: fixture directory relative to the installer script, defaults to testdata
+- TEST_ADMIN_PASSWORD: password of the seeded test admin; generated and shown once when unset
 - REUSE_ENV_FILE: env file to reuse values from before prompting
 - CLEAN_SOURCE_AFTER_DEPLOY: set to false to keep the cloned source checkout after deploy
 EOF
@@ -341,6 +343,37 @@ prepare_test_data() {
   echo "Test data fixtures copied to: $TESTDATA_DEPLOY_DIR"
 }
 
+prepare_test_admin_password() {
+  if [[ "$TEST_DATA" != "true" ]]; then
+    return 0
+  fi
+
+  # A value from the shell or --reuse-env replaces the one kept from the previous deploy.
+  TEST_ADMIN_PASSWORD="${REQUESTED_TEST_ADMIN_PASSWORD:-${TEST_ADMIN_PASSWORD:-}}"
+  if [[ -z "$TEST_ADMIN_PASSWORD" ]]; then
+    TEST_ADMIN_PASSWORD="$(generate_secret)"
+    TEST_ADMIN_PASSWORD_GENERATED="true"
+  fi
+
+  if [[ ! "$TEST_ADMIN_PASSWORD" =~ ^[A-Za-z0-9_-]{16,128}$ ]]; then
+    echo "Error: TEST_ADMIN_PASSWORD must be 16 to 128 letters, digits, '-' or '_'." >&2
+    exit 1
+  fi
+}
+
+print_test_admin_password() {
+  if [[ "$TEST_DATA" != "true" ]]; then
+    return 0
+  fi
+
+  echo "Test admin: see 'Test login' in ${TEST_DATA_DIR:-testdata}/README.md"
+  if [[ "$TEST_ADMIN_PASSWORD_GENERATED" == "true" ]]; then
+    echo "Test admin password (shown once): $TEST_ADMIN_PASSWORD"
+  else
+    echo "Test admin password: TEST_ADMIN_PASSWORD in the runtime env file"
+  fi
+}
+
 reindex_search_if_needed() {
   if [[ "$TEST_DATA" != "true" ]]; then
     return 0
@@ -493,8 +526,10 @@ mkdir -p "$DEPLOY_DIR"
 
 PUBLIC_IP="$(detect_public_ip)"
 ensure_reuse_env_loaded
+REQUESTED_TEST_ADMIN_PASSWORD="${TEST_ADMIN_PASSWORD:-}"
 ensure_generated_env_loaded
 prepare_test_data
+prepare_test_admin_password
 DEFAULT_SUBDOMAIN="marketplace"
 DEFAULT_DOMAIN="$(make_nip_domain "$PUBLIC_IP" "$DEFAULT_SUBDOMAIN")"
 
@@ -760,6 +795,10 @@ PORT=$(quote_env_value "$PORT")
 CRON_HOST=$(quote_env_value "$CRON_HOST")
 EOF
 
+if [[ "$TEST_DATA" == "true" ]]; then
+  write_env_line TEST_ADMIN_PASSWORD "$TEST_ADMIN_PASSWORD"
+fi
+
 cat > "$MONGO_INIT_FILE" <<'EOF'
 const appDbName = process.env.MONGO_APP_DB_NAME
 const appUser = process.env.MONGO_APP_USER
@@ -836,6 +875,7 @@ if [[ "$TEST_DATA" == "true" ]]; then
   cat > "$MONGO_SEED_FILE" <<'EOF'
 const fs = require('fs')
 const path = require('path')
+const { randomBytes, scryptSync } = require('crypto')
 
 const dbName = process.env.MONGO_APP_DB_NAME
 const dataDir = '/testdata'
@@ -846,6 +886,28 @@ const collections = fs
 
 if (!dbName) {
   throw new Error('Missing MONGO_APP_DB_NAME.')
+}
+
+const testAdminPassword = process.env.TEST_ADMIN_PASSWORD
+
+if (!testAdminPassword) {
+  throw new Error('Missing TEST_ADMIN_PASSWORD.')
+}
+
+// The fixtures contain no usable password. The hash format is Better Auth's: "<salt>:<scrypt key>".
+const withTestPassword = (account) => {
+  if (account.providerId !== 'credential') {
+    return account
+  }
+
+  const salt = randomBytes(16).toString('hex')
+  const key = scryptSync(testAdminPassword.normalize('NFKC'), salt, 64, {
+    N: 16384,
+    r: 16,
+    p: 1,
+    maxmem: 128 * 16384 * 16 * 2,
+  })
+  return { ...account, password: `${salt}:${key.toString('hex')}` }
 }
 
 const appDb = db.getSiblingDB(dbName)
@@ -867,11 +929,13 @@ for (const fileName of collections) {
   }
 
   const collectionName = fileName === 'searches.json' ? 'search' : path.basename(fileName, '.json')
-  const documents = parseFixture(raw)
+  const fixtures = parseFixture(raw)
 
-  if (!Array.isArray(documents)) {
+  if (!Array.isArray(fixtures)) {
     throw new Error(`Fixture file is not an array: ${fileName}`)
   }
+
+  const documents = collectionName === 'accounts' ? fixtures.map(withTestPassword) : fixtures
 
   appDb.getCollection(collectionName).deleteMany({})
 
@@ -894,6 +958,7 @@ EOF
       MONGO_APP_DB_NAME: \${MONGO_APP_DB_NAME}
       MONGO_APP_USER: \${MONGO_APP_USER}
       MONGO_APP_PASSWORD: \${MONGO_APP_PASSWORD}
+      TEST_ADMIN_PASSWORD: \${TEST_ADMIN_PASSWORD}
     volumes:
       - ./testdata:/testdata:ro
       - ./mongo-seed.js:/mongo-seed.js:ro
@@ -1205,3 +1270,4 @@ echo "Installer source: ${SERVER_URL%/}/deploy-space"
 echo "MongoDB database: $MONGO_APP_DB_NAME"
 echo "App user: $MONGO_APP_USER"
 echo "Runtime env file: $RUNTIME_ENV_FILE"
+print_test_admin_password
