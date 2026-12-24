@@ -1,6 +1,7 @@
 import lodash from 'lodash'
 import type { SupportedChain } from './types'
 import { getPayloadInstance } from './payload'
+import { normalizeTransactionHash } from './utils'
 
 type HasHashBeenUsedInput = {
   chain: SupportedChain
@@ -14,6 +15,7 @@ export const hasHashBeenUsed = async ({
   transactionHash,
 }: HasHashBeenUsedInput): Promise<boolean> => {
   const payload = await getPayloadInstance()
+  const hash = normalizeTransactionHash(chain, transactionHash)
   // Match chain and hash in the same proof row. An unverified claim is not a reservation.
   // Use the Mongoose model so configured identifier types are cast by the adapter.
   const existing = await payload.db.collections.orders.exists({
@@ -22,9 +24,11 @@ export const hasHashBeenUsed = async ({
     paymentProofs: {
       $elemMatch: {
         chain,
-        transactionHash: chain === 'solana'
-          ? transactionHash
-          : new RegExp(`^${lodash.escapeRegExp(transactionHash)}$`, 'i'),
+        // Older rows can hold another spelling of the same hash.
+        transactionHash:
+          chain === 'solana'
+            ? hash
+            : new RegExp(`^\\s*(0x)?${lodash.escapeRegExp(hash.replace(/^0x/, ''))}\\s*$`, 'i'),
       },
     },
   })

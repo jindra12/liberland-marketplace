@@ -5,7 +5,7 @@ import type { Order } from '@/payload-types'
 import type { PaymentProofRow } from '@/fields/orderFields'
 import { TEXT_INPUT_MAX_LENGTH } from '@/fields/constants'
 import { toStringID } from '@/utilities/toStringID'
-import { normalizeTransactionHash } from '../utils'
+import { normalizeTransactionHash, parseTransactionHash } from '../utils'
 import { resolveProductIDsForItems } from '../recipient'
 
 const proofKey = (row: PaymentProofRow) =>
@@ -27,14 +27,13 @@ export const mergeCustomerPaymentProofs = async (
       throw new APIError('A payment proof must refer to a product in this order.', 400)
     }
     const chain = z.enum(['ethereum', 'solana', 'tron']).parse(row.chain)
-    const transactionHash = normalizeTransactionHash(
-      chain,
-      z.string().min(1).max(TEXT_INPUT_MAX_LENGTH).parse(row.transactionHash),
-    )
-    const key = proofKey({ product, chain, transactionHash })
+    const submittedHash = z.string().min(1).max(TEXT_INPUT_MAX_LENGTH).parse(row.transactionHash)
+    const key = proofKey({ product, chain, transactionHash: submittedHash })
+    // Clients send the stored rows back with the new ones, so known rows are skipped before validation.
     if (keys.has(key)) {
       return rows
     }
+    const transactionHash = parseTransactionHash(chain, submittedHash)
     keys.add(key)
     return [
       ...rows,

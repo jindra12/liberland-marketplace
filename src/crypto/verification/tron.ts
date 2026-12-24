@@ -71,6 +71,15 @@ export const verifyTronNativeTransfer = async (
       }
     }
 
+    if (tx?.txID?.toLowerCase() !== input.transactionHash) {
+      return {
+        chain: 'tron',
+        ok: false,
+        transactionHash: input.transactionHash,
+        error: 'The TRON network returned a different transaction than the one submitted.',
+      }
+    }
+
     if (!hasMatchingOrderReferenceHex({ actual: tx?.raw_data?.data, orderId: input.orderId })) {
       return {
         chain: 'tron',
