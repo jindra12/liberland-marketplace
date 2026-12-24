@@ -28,6 +28,11 @@ import {
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
 import { slugField } from 'payload'
+import {
+  RELATED_POSTS_COMPLEXITY,
+  RELATED_POSTS_MAX,
+  RELATED_POSTS_MAX_DEPTH,
+} from './constants'
 
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
@@ -156,6 +161,9 @@ export const Posts: CollectionConfig<'posts'> = {
                 }
               },
               hasMany: true,
+              maxRows: RELATED_POSTS_MAX,
+              maxDepth: RELATED_POSTS_MAX_DEPTH,
+              graphQL: { complexity: RELATED_POSTS_COMPLEXITY },
               relationTo: ['companies', 'jobs', 'posts', 'products', 'identities', 'startups'],
             },
             {
