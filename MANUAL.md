@@ -89,4 +89,4 @@ bash deploy-space.sh --server https://mirror.example.com
 
 When the script finishes, it prints the public domain, the admin URL, and the installer URL.
 
-Open the admin URL in your browser and finish the app setup there.
+The installer asks for the email address of the first administrator (`INITIAL_ADMIN_EMAIL`). Sign up at `/signup` on the new site with that address, confirm the verification email, then open the admin URL and finish the app setup there. Sign-ups with any other address become regular users.

@@ -44,6 +44,7 @@ Environment overrides:
 - SYNDICATION_NAME: optional name used when creating the syndication draft
 - SYNDICATION_DESCRIPTION: optional description used when creating the syndication draft
 - BLOCK_NON_ADMIN_CONTENT_CREATION: set to true to make the server a no-permission server
+- INITIAL_ADMIN_EMAIL: address whose sign-up becomes the first administrator
 - SILENT: set to true to skip the syndication draft submission
 - TEST_DATA: set to true to seed the database from ./testdata
 - TEST_DATA_DIR: fixture directory relative to the installer script, defaults to testdata
@@ -542,6 +543,11 @@ APP_DOMAIN="$(make_nip_domain "$PUBLIC_IP" "$APP_SUBDOMAIN")"
 
 prompt_secret_or_env CHATGPT_KEY CHATGPT_KEY "OpenAI API key for the default bot user"
 
+if [[ "$SILENT" != "true" && -z "$REUSE_ENV_FILE" ]]; then
+  prompt_value_or_env INITIAL_ADMIN_EMAIL INITIAL_ADMIN_EMAIL "Email address of the first administrator" ""
+fi
+INITIAL_ADMIN_EMAIL="${INITIAL_ADMIN_EMAIL:-}"
+
 PAYLOAD_SECRET="${PAYLOAD_SECRET:-$(generate_secret)}"
 BETTER_AUTH_SECRET="${BETTER_AUTH_SECRET:-$(generate_secret)}"
 CRON_SECRET="${CRON_SECRET:-$(generate_secret)}"
@@ -629,6 +635,7 @@ set_and_export PAYLOAD_DEBUG "$PAYLOAD_DEBUG"
 set_and_export PAYLOAD_ENABLE_LIVE_PREVIEW "$PAYLOAD_ENABLE_LIVE_PREVIEW"
 set_and_export PAYLOAD_LOG_LEVEL "$PAYLOAD_LOG_LEVEL"
 set_and_export BLOCK_NON_ADMIN_CONTENT_CREATION "$BLOCK_NON_ADMIN_CONTENT_CREATION"
+set_and_export INITIAL_ADMIN_EMAIL "$INITIAL_ADMIN_EMAIL"
 set_and_export SMTP_HOST "$SMTP_HOST"
 set_and_export SMTP_PORT "$SMTP_PORT"
 set_and_export SMTP_USER "$SMTP_USER"
@@ -698,6 +705,7 @@ PAYLOAD_DEBUG=$(quote_env_value "$PAYLOAD_DEBUG")
 PAYLOAD_ENABLE_LIVE_PREVIEW=$(quote_env_value "$PAYLOAD_ENABLE_LIVE_PREVIEW")
 PAYLOAD_LOG_LEVEL=$(quote_env_value "$PAYLOAD_LOG_LEVEL")
 BLOCK_NON_ADMIN_CONTENT_CREATION=$(quote_env_value "$BLOCK_NON_ADMIN_CONTENT_CREATION")
+INITIAL_ADMIN_EMAIL=$(quote_env_value "$INITIAL_ADMIN_EMAIL")
 SMTP_HOST=$(quote_env_value "$SMTP_HOST")
 SMTP_PORT=$(quote_env_value "$SMTP_PORT")
 SMTP_USER=$(quote_env_value "$SMTP_USER")
@@ -1187,6 +1195,11 @@ echo "Compose project: $COMPOSE_PROJECT_NAME"
 echo "Domain: https://$APP_DOMAIN"
 echo "App port: $APP_PORT"
 echo "Admin: https://$APP_DOMAIN/admin"
+echo "If this server has no administrator yet:"
+if [[ -z "$INITIAL_ADMIN_EMAIL" ]]; then
+  echo "  Set INITIAL_ADMIN_EMAIL to your address and run the installer again."
+fi
+echo "  Sign up at https://$APP_DOMAIN/signup with the address in INITIAL_ADMIN_EMAIL."
 echo "Installer: https://$APP_DOMAIN/deploy-space"
 echo "Installer source: ${SERVER_URL%/}/deploy-space"
 echo "MongoDB database: $MONGO_APP_DB_NAME"

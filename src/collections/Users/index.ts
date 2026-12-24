@@ -10,7 +10,7 @@ import { userWalletsField } from '@/fields/userWalletsField'
 import { createDefaultBotUser } from '@/hooks/createDefaultBotUser'
 import { createDefaultCompany } from '@/hooks/createDefaultCompany'
 import { populateReportedLinks } from './hooks/populateReportedLinks'
-import { sanitizeUserCreateData } from './utils'
+import { isInitialAdministrator, sanitizeUserCreateData } from './utils'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -40,16 +40,7 @@ export const Users: CollectionConfig = {
         }
 
         if (operation === 'create') {
-          const existing = await req.payload.find({
-            collection: 'users',
-            limit: 1,
-            pagination: false,
-            where: {
-              bot: {
-                not_equals: true,
-              },
-            },
-          })
+          const initialAdministrator = await isInitialAdministrator({ email: data.email, req })
 
           const sanitized = sanitizeUserCreateData({
             data: data as {
@@ -57,13 +48,13 @@ export const Users: CollectionConfig = {
               emailVerified?: boolean
               role?: string[]
             },
-            existingUserCount: existing.totalDocs,
+            initialAdministrator,
             isAdmin: isAdminUser(req.user),
             verifiedByAuthService: Boolean(req.context[BETTER_AUTH_CONTEXT_KEY]),
           })
           return {
             ...sanitized,
-            initialAdministrator: existing.totalDocs === 0 ? 'initial-administrator' : undefined,
+            initialAdministrator: initialAdministrator ? 'initial-administrator' : undefined,
           }
         }
         return data

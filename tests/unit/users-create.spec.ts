@@ -9,7 +9,7 @@ describe('Users create sanitization', () => {
         bot: true,
         role: ['admin'],
       },
-      existingUserCount: 1,
+      initialAdministrator: false,
       isAdmin: false,
     })
 
@@ -21,7 +21,7 @@ describe('Users create sanitization', () => {
     const result = sanitizeUserCreateData({
       data: {
       },
-      existingUserCount: 0,
+      initialAdministrator: true,
       isAdmin: false,
     })
 

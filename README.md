@@ -31,6 +31,17 @@ It provides the collections, APIs, auth, payment, publishing, and syndication da
 
 ## Deployment
 
+### First administrator
+
+Set `INITIAL_ADMIN_EMAIL` before a new production server is reachable, then sign up at `/signup` with
+that address and confirm the verification email. That account becomes the administrator; every other
+sign-up is a regular user. Without the variable, no sign-up becomes an administrator in production.
+Outside production (`pnpm dev`, tests) the first account still does. The variable has no effect once an
+administrator exists, so running servers need no change.
+
+If a verification email arrives before you signed up, somebody else used your address. Don't open its
+link: choose **Forgot password** on `/login` to set your own password first.
+
 ### AI repost deduplication
 
 The bot compares a company's recent titles using Porter2 keyword stems before publishing.
