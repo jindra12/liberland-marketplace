@@ -81,6 +81,8 @@ export type SearchReindexService = {
       }
     }) => Promise<SearchCategoryDoc | null>
     replace: (docs: SearchReindexDoc[]) => Promise<void>
+    /** Take the entries of these records out of the live index. */
+    remove: (collection: SearchIndexedCollectionSlug, ids: string[]) => Promise<void>
     logger: {
       info: (message: string) => void
     }

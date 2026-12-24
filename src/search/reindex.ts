@@ -1,7 +1,7 @@
 import type { Search } from '@/payload-types'
 import type { PayloadRequest } from 'payload'
 import { buildSearchKeywords } from './keywords'
-import { replaceSearchIndex } from './replacement/utils'
+import { removeSearchEntries, replaceSearchIndex } from './replacement/utils'
 import { toStringID } from '@/utilities/toStringID'
 
 import { indexedCollections } from './constants'
@@ -16,6 +16,7 @@ export const createSearchReindexService = (req: PayloadRequest): SearchReindexSe
   req,
   payload: {
     replace: (docs) => replaceSearchIndex(req, docs),
+    remove: (collection, ids) => removeSearchEntries(req, collection, ids),
     find: (args) => req.payload.find({ ...args, req }),
     findByID: (args) => req.payload.findByID({ ...args, req }),
     logger: req.payload.logger,
@@ -160,6 +161,31 @@ const prepareSearchCollection = async (
   )
 }
 
+/**
+ * Records may be unpublished or deleted while the index is rebuilt, after they were read. The rebuilt index is live by
+ * now, so later changes reach it on their own.
+ */
+const removeWithdrawnDocs = async (
+  service: SearchReindexService,
+  collection: SearchIndexedCollectionSlug,
+  indexed: SearchReindexDoc[],
+): Promise<string[]> => {
+  if (indexed.length === 0) {
+    return []
+  }
+  const docs = await loadAllDocs(service, collection)
+  const publishedIDs = new Set(
+    docs.filter((doc) => doc._status !== 'draft').map((doc) => String(doc.id)),
+  )
+  const withdrawn = indexed
+    .map((entry) => String(toStringID(entry.doc.value)))
+    .filter((id) => !publishedIDs.has(id))
+  if (withdrawn.length > 0) {
+    await service.payload.remove(collection, withdrawn)
+  }
+  return withdrawn
+}
+
 export const reindexSearch = async (
   service: SearchReindexService,
 ): Promise<Array<{ collection: SearchIndexedCollectionSlug; count: number }>> => {
@@ -173,5 +199,12 @@ export const reindexSearch = async (
     ),
   )
   await service.payload.replace(prepared.flatMap((item) => item.docs))
-  return prepared.map((item) => ({ collection: item.collection, count: item.docs.length }))
+  return prepared.reduce(
+    async (previous, { collection, docs }) => {
+      const counts = await previous
+      const withdrawn = await removeWithdrawnDocs(service, collection, docs)
+      return [...counts, { collection, count: docs.length - withdrawn.length }]
+    },
+    Promise.resolve<Array<{ collection: SearchIndexedCollectionSlug; count: number }>>([]),
+  )
 }
