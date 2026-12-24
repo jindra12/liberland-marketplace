@@ -110,6 +110,48 @@ describe('Order status during payment confirmation', () => {
     expect(applyOrderInventory).toHaveBeenCalledWith('order', fixture.req)
   })
 
+  it('deducts the stock of an order paid in native coins once, when it completes', async () => {
+    const fixture = createPaymentFixture()
+    await confirmTwiceAtOnce(fixture)
+    await confirm(fixture)
+    expect(applyOrderInventory).toHaveBeenCalledTimes(1)
+    expect(applyOrderInventory).toHaveBeenCalledWith('order', fixture.req)
+  })
+
+  it('leaves the stock of a native order alone when it was completed earlier', async () => {
+    const fixture = createPaymentFixture({ status: 'completed' })
+    await confirm(fixture)
+    await confirm(fixture)
+    expect(applyOrderInventory).not.toHaveBeenCalled()
+  })
+
+  it('confirms a paid order as usual when its stock has run out and logs the shortfall', async () => {
+    const shortfall = new Error('Insufficient inventory')
+    vi.mocked(applyOrderInventory).mockRejectedValueOnce(shortfall)
+    const fixture = createPaymentFixture()
+    await expect(confirm(fixture)).resolves.toEqual({
+      message: 'Crypto order confirmed.',
+      orderID: 'order',
+      transactionID: 'transaction',
+    })
+    expect(fixture.order.status).toBe('completed')
+    expect(sendOrderCompletedEmails).toHaveBeenCalledTimes(1)
+    expect(fixture.req.payload.logger.error.mock.calls).toEqual([
+      [shortfall, expect.stringContaining('Order order is paid and completed')],
+    ])
+  })
+
+  it('reports a shortfall to the hosted checkout job, which retries it', async () => {
+    vi.mocked(applyOrderInventory).mockRejectedValueOnce(new Error('Insufficient inventory'))
+    vi.mocked(verifyTransactionOccurred).mockResolvedValue({
+      ...verified,
+      results: verified.results.map((result) => ({ ...result, provider: 'thirdweb' as const })),
+    })
+    const fixture = createPaymentFixture()
+    await expect(confirm(fixture)).rejects.toThrow('Insufficient inventory')
+    expect(fixture.order.status).toBe('completed')
+  })
+
   it('keeps an order completed when its emails cannot be sent', async () => {
     vi.mocked(sendOrderCompletedEmails).mockRejectedValueOnce(new Error('Mail server is down'))
     const fixture = createPaymentFixture()

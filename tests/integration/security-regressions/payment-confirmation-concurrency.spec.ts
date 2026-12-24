@@ -78,6 +78,8 @@ beforeEach(async () => {
     createdBy: sellerID,
     _status: 'published',
     purchaseCount: 0,
+    inventory: 5,
+    unlimitedInventory: false,
   })
   await createOrder(orderID, true)
 })
@@ -113,6 +115,7 @@ const assertSettledOnce = async () => {
     depth: 0,
   })
   expect(product.purchaseCount).toBe(2)
+  expect(product.inventory).toBe(3)
 }
 
 describe('Standalone payment confirmation recovery', () => {

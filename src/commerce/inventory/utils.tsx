@@ -29,16 +29,14 @@ const buildTargets = (items: NonNullable<Order['items']>): InventoryTarget[] =>
       .values(),
   )
 
+/** Same rule as the stock check at order creation: only products marked as limited have stock to deduct. */
 const isUnlimited = async (
   target: InventoryTarget,
   doc: Product | Variant,
   req: PayloadRequest,
 ) => {
-  if (target.collection === 'products' && 'unlimitedInventory' in doc) {
-    return Boolean(doc.unlimitedInventory)
-  }
-  if (!('product' in doc)) {
-    return false
+  if (target.collection === 'products' || !('product' in doc)) {
+    return !('unlimitedInventory' in doc) || doc.unlimitedInventory !== false
   }
   const parentID = toStringID(doc.product)
   if (!parentID) {
@@ -53,7 +51,7 @@ const isUnlimited = async (
   if (!product) {
     throw new APIError('An ordered inventory item no longer exists.', 409)
   }
-  return Boolean(product.unlimitedInventory)
+  return product.unlimitedInventory !== false
 }
 
 export const applyOrderInventory = async (orderID: string, req: PayloadRequest) => {
@@ -88,7 +86,10 @@ export const applyOrderInventory = async (orderID: string, req: PayloadRequest) 
       !(await isUnlimited(target, doc, req)) &&
       (doc.inventory || 0) < target.quantity
     ) {
-      throw new APIError('Insufficient inventory. Retry this order after replenishing stock.', 409)
+      throw new APIError(
+        'Insufficient inventory. The order stays completed: replenish the stock, then run Update Inventory on it.',
+        409,
+      )
     }
   }, Promise.resolve())
   const updated = await targets.reduce(async (previous, target) => {

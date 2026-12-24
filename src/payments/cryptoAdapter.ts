@@ -197,7 +197,10 @@ const resumeCompletedOrder = async (
   }
 }
 
-/** Exactly one confirmation moves the order from processing to completed and sends its emails. */
+/**
+ * Exactly one confirmation moves the order from processing to completed and sends its emails.
+ * Returns whether this one did.
+ */
 const completeOrder = async (orderID: string, transactionID: string, req: PayloadRequest) => {
   const change: { previousStatus?: Order['status'] } = {}
   const completed = await updateAtomically({
@@ -221,7 +224,7 @@ const completeOrder = async (orderID: string, transactionID: string, req: Payloa
   const { countOrderPurchases } = await import('@/hooks/updateProductPurchaseCount')
   await countOrderPurchases(orderID, req, change.previousStatus)
   if (change.previousStatus === 'completed') {
-    return
+    return false
   }
   try {
     const { sendOrderCompletedEmails } = await import('@/hooks/sendOrderCompletedNotifications')
@@ -229,6 +232,7 @@ const completeOrder = async (orderID: string, transactionID: string, req: Payloa
   } catch (error) {
     req.payload.logger.error(error, `Order ${orderID} is completed, but its emails were not sent.`)
   }
+  return true
 }
 
 export const cryptoAdapter = () => ({
@@ -321,11 +325,25 @@ export const cryptoAdapter = () => ({
       transactionID: priorTransactions[0]?.id,
     })
 
-    await completeOrder(payloadData.orderID, transaction.id, req)
+    const completedNow = await completeOrder(payloadData.orderID, transaction.id, req)
 
-    if (verification.results.some((result) => result.provider === 'thirdweb')) {
+    const hasThirdwebReceipt = verification.results.some((result) => result.provider === 'thirdweb')
+    // An order that was completed before may have had its stock adjusted by hand. Update Inventory covers it.
+    if (completedNow || hasThirdwebReceipt) {
       const { applyOrderInventory } = await import('@/commerce/inventory/utils')
-      await applyOrderInventory(payloadData.orderID, req)
+      try {
+        await applyOrderInventory(payloadData.orderID, req)
+      } catch (error) {
+        // The job behind a Thirdweb receipt retries until the stock is deducted, so it needs the error.
+        if (hasThirdwebReceipt) {
+          throw error
+        }
+        // The payment was accepted, so the buyer must not see a failure and pay again.
+        req.payload.logger.error(
+          error,
+          `Order ${payloadData.orderID} is paid and completed, but its stock was not deducted. Run Update Inventory on it.`,
+        )
+      }
     }
 
     return {
