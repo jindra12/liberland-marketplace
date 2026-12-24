@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Config } from 'payload'
 
 import { createdByField } from '@/fields/createdByField'
+import { isAdminUser } from '@/access/admin'
 import { onlyOwnVersionsOrAdmin } from '@/access/onlyOwnDocsOrAdmin'
 import { guardCompanyOwnershipChange, guardCompanyOwnershipDelete } from '@/ownership/hooks'
 
@@ -37,6 +38,10 @@ const setCreatedBy: CollectionBeforeChangeHook = ({ operation, data, req, origin
   return next
 }
 
+/** Sellers always own the products they add; administrators and server code may name another owner. */
+const setProductCreatedBy: CollectionBeforeChangeHook = (args) =>
+  !args.req.user || isAdminUser(args.req.user) ? args.data : setCreatedBy(args)
+
 export const addCreatedBy = (config: Config): Config => ({
   ...config,
   collections: (config.collections ?? []).map((collection: CollectionConfig) => {
@@ -65,7 +70,12 @@ export const protectHistoricalVersions = (config: Config): Config => ({
     ...collection,
     hooks: {
       ...collection.hooks,
-      beforeChange: [guardCompanyOwnershipChange, ...(collection.hooks?.beforeChange ?? [])],
+      beforeChange: [
+        guardCompanyOwnershipChange,
+        // The ecommerce plugin adds products after `addCreatedBy` has run.
+        ...(collection.slug === 'products' ? [setProductCreatedBy] : []),
+        ...(collection.hooks?.beforeChange ?? []),
+      ],
       beforeDelete: [guardCompanyOwnershipDelete, ...(collection.hooks?.beforeDelete ?? [])],
     },
     access: {

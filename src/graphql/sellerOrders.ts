@@ -3,6 +3,7 @@ import type { Where } from 'payload'
 import type { Types } from 'mongoose'
 import { GRAPHQL_MAX_INT } from 'graphql'
 
+import { isAdminUser } from '@/access/admin'
 import type { Order, Product } from '@/payload-types'
 import { toStringID } from '@/utilities/toStringID'
 import { updateAtomically } from '@/utilities/atomicUpdates/utils'
@@ -201,11 +202,14 @@ const getUserID = (user: SellerOrdersRequest['user']): string | null => {
   return String(user.id)
 }
 
-/** Products whose orders a seller handles. */
-const getOwnedProductsWhere = (userID: string): Where => ({
-  createdBy: {
-    equals: userID,
-  },
+/** Products whose orders a seller handles. Those of a company go to whoever owns the company now. */
+const getOwnedProductsWhere = (userID: string, isAdmin: boolean): Where => ({
+  and: [
+    { createdBy: { equals: userID } },
+    ...(isAdmin
+      ? []
+      : [{ or: [{ company: { exists: false } }, { 'company.createdBy': { equals: userID } }] }]),
+  ],
 })
 
 const loadProductCatalog = async ({
@@ -223,7 +227,7 @@ const loadProductCatalog = async ({
     }
   }
 
-  const ownedByUserWhere = getOwnedProductsWhere(userID)
+  const ownedByUserWhere = getOwnedProductsWhere(userID, isAdminUser(req.user))
 
   const productDocs = await chunk(Array.from(new Set(productIDs)), 100).reduce(
     async (previous, ids) => {
@@ -315,7 +319,7 @@ const findProofPage = async ({
     '_id',
     await products.buildQuery({
       payload: req.payload,
-      where: { and: [getOwnedProductsWhere(userID), { deletedAt: { exists: false } }] },
+      where: { and: [getOwnedProductsWhere(userID, isAdminUser(req.user)), { deletedAt: { exists: false } }] },
     }),
   )
   // Older rows hold the product's ID as text.
