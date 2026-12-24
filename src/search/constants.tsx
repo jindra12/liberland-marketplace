@@ -60,6 +60,10 @@ export const SEARCH_MIN_WORD_LENGTH = 2
 
 export const SEARCH_KEYWORDS_MAX_LENGTH = 10000
 
+/** Characters of a search that are read, and distinct words it can ask for. Text past either limit is ignored. */
+export const SEARCH_TEXT_MAX_LENGTH = 500
+export const SEARCH_MAX_TERMS = 32
+
 /** A word in the title counts three times as much as one found only in the description. */
 export const SEARCH_TITLE_TERM_WEIGHT = 3
 export const SEARCH_DESCRIPTION_TERM_WEIGHT = 1
