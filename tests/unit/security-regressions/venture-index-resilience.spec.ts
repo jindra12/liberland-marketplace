@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { StaticJsonRpcProvider } from '@ethersproject/providers'
+import {
+  INDEX_MAX_NEW_POOLS,
+  INDEX_TOKEN_BATCH_SIZE,
+  MAX_CONTRACT_DEPLOYMENTS,
+  ZERO_ADDRESS,
+} from '@/venture/constants'
+import { mergeDeploymentRecords } from '@/venture/deploymentUtils'
 import { syncVentureIndex } from '@/venture/indexUtils'
 import { createProposalEvent, createVentureIndexFixture, encodeProposal } from './venture-index/utils'
 
@@ -76,6 +83,39 @@ describe('Venture indexing resilience', () => {
     expect(result.lastBlock).toBe(100)
     expect(fixture.req.payload.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ lastBlock: 100 }) }),
+    )
+  })
+
+  it('reads a limited number of pools per page and always includes the exchange pool', async () => {
+    const pools = Array.from({ length: INDEX_MAX_NEW_POOLS * 3 }, (_, index) => ({
+      id: `0x${(index + 1).toString(16).padStart(64, '0')}`,
+      currency0: `0x${(index + 1).toString(16).padStart(40, '0')}`,
+    }))
+    const exchangePool = { id: `0x${'e'.repeat(64)}`, currency0: ZERO_ADDRESS }
+    const fixture = createVentureIndexFixture(undefined, {
+      exchangePoolId: exchangePool.id,
+      pools: [...pools, exchangePool],
+    })
+    const result = await syncVentureIndex(fixture.req, 'venture', fixture.deployment)
+    expect(result.pools).toHaveLength(INDEX_MAX_NEW_POOLS)
+    expect(result.pools.map((pool) => pool.id)).toContain(exchangePool.id)
+    expect(result.lastBlock).toBe(100)
+    // One read per listed token; the venture's own token is shared by every pool.
+    expect(fixture.reads.symbols).toBeLessThanOrEqual(INDEX_MAX_NEW_POOLS + 1)
+    expect(fixture.reads.highest).toBeLessThanOrEqual(INDEX_TOKEN_BATCH_SIZE)
+  })
+
+  it('limits the registered deployments of one venture without blocking saves at the limit', () => {
+    const records = Array.from({ length: MAX_CONTRACT_DEPLOYMENTS }, (_, index) => ({
+      id: String(index),
+      chain: 'ethereum' as const,
+      chainId: '1',
+      tokenAddress: `0x${index.toString(16).padStart(40, '0')}`,
+    }))
+    const another = { ...records[0], id: 'another', tokenAddress: `0x${'f'.repeat(40)}` }
+    expect(mergeDeploymentRecords(records, records)).toHaveLength(MAX_CONTRACT_DEPLOYMENTS)
+    expect(() => mergeDeploymentRecords(records, [another])).toThrow(
+      `at most ${MAX_CONTRACT_DEPLOYMENTS}`,
     )
   })
 })

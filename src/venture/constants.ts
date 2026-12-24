@@ -11,6 +11,12 @@ export const TOKEN_METADATA = [
 export const CONTRACT_ADDRESS = /^0x[\da-fA-F]{40}$/
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 export const INDEX_BLOCK_PAGE_SIZE = 1000
+/** New pools read from one block page; each one can need the metadata of another token. */
+export const INDEX_MAX_NEW_POOLS = 100
+/** Tokens whose metadata is read at the same time. */
+export const INDEX_TOKEN_BATCH_SIZE = 5
+/** Every deployment is indexed separately, from its own deployment block. */
+export const MAX_CONTRACT_DEPLOYMENTS = 50
 export const VENTURE_INDEX_CACHE_TTL_MS = 15_000
 export const VENTURE_INDEX_CACHE_MAX_BYTES = 8 * 1024 * 1024
 

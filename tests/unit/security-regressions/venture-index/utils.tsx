@@ -46,7 +46,11 @@ export const createProposalEvent = (log: ReturnType<typeof encodeProposal>): Eve
 
 export const createVentureIndexFixture = (
   brokenMethod?: 'symbol' | 'decimals',
-  options: { proposals?: Event[] } = {},
+  options: {
+    exchangePoolId?: string
+    pools?: Array<{ currency0: string; id: string }>
+    proposals?: Event[]
+  } = {},
 ) => {
   const req = mockDeep<PayloadRequest>()
   req.payload.find.mockResolvedValue(
@@ -59,6 +63,7 @@ export const createVentureIndexFixture = (
     daoAddress: `0x${'11'.repeat(20)}`,
     tokenAddress: `0x${'22'.repeat(20)}`,
     poolManagerAddress: `0x${'33'.repeat(20)}`,
+    exchangePoolId: options.exchangePoolId,
   })
   const hostileToken = `0x${'44'.repeat(20)}`
   const provider = mockDeep<StaticJsonRpcProvider>()
@@ -69,10 +74,14 @@ export const createVentureIndexFixture = (
   )
   vi.mocked(StaticJsonRpcProvider).mockImplementation(() => provider)
   const eventInterface = ContractFactory.getInterface(POOL_EVENTS)
-  const events = [ZERO_ADDRESS, hostileToken].map((currency0, index) => {
+  const pools = options.pools ?? [
+    { id: `0x${'1'.repeat(64)}`, currency0: ZERO_ADDRESS },
+    { id: `0x${'2'.repeat(64)}`, currency0: hostileToken },
+  ]
+  const events = pools.map((pool) => {
     const encoded = eventInterface.encodeEventLog(eventInterface.getEvent('Initialize'), [
-      `0x${String(index + 1).repeat(64)}`,
-      currency0,
+      pool.id,
+      pool.currency0,
       deployment.tokenAddress,
       3000,
       60,
@@ -84,6 +93,15 @@ export const createVentureIndexFixture = (
       args: eventInterface.decodeEventLog('Initialize', encoded.data, encoded.topics),
     })
   })
+  const reads = { active: 0, highest: 0, symbols: 0 }
+  const readSymbol = async () => {
+    reads.symbols += 1
+    reads.active += 1
+    reads.highest = Math.max(reads.highest, reads.active)
+    await Promise.resolve()
+    reads.active -= 1
+    return 'FIX'
+  }
   vi.mocked(Contract).mockImplementation((address) => {
     if (address === deployment.poolManagerAddress) {
       return Object.assign(mock<Contract>(), {
@@ -98,7 +116,7 @@ export const createVentureIndexFixture = (
       })
     }
     const token = Object.assign(mock<Contract>(), {
-      symbol: vi.fn().mockResolvedValue('FIX'),
+      symbol: vi.fn(readSymbol),
       decimals: vi.fn().mockResolvedValue(18),
     })
     if (address === hostileToken && brokenMethod) {
@@ -106,5 +124,5 @@ export const createVentureIndexFixture = (
     }
     return token
   })
-  return { req, deployment, provider, goodPoolId: `0x${'1'.repeat(64)}` }
+  return { req, deployment, provider, reads, goodPoolId: `0x${'1'.repeat(64)}` }
 }

@@ -1,3 +1,7 @@
+import chunk from 'lodash/chunk.js'
+import sortBy from 'lodash/sortBy.js'
+import uniq from 'lodash/uniq.js'
+import uniqBy from 'lodash/uniqBy.js'
 import { Contract, type Event } from '@ethersproject/contracts'
 import { StaticJsonRpcProvider } from '@ethersproject/providers'
 import { APIError, type PayloadRequest } from 'payload'
@@ -7,6 +11,8 @@ import {
   CONTRACT_ADDRESS,
   DAO_EVENTS,
   INDEX_BLOCK_PAGE_SIZE,
+  INDEX_MAX_NEW_POOLS,
+  INDEX_TOKEN_BATCH_SIZE,
   POOL_EVENTS,
   TOKEN_METADATA,
   ZERO_ADDRESS,
@@ -27,6 +33,34 @@ const currencyMetadata = async (provider: StaticJsonRpcProvider, address: string
   return { address, symbol: String(symbol), decimals: Number(decimals) }
 }
 
+/** Reads every token once, a few at a time, however many pools use it. */
+const readCurrencies = async (provider: StaticJsonRpcProvider, addresses: string[]) =>
+  chunk(uniq(addresses), INDEX_TOKEN_BATCH_SIZE).reduce(async (previous, batch) => {
+    const currencies = await previous
+    const results = await Promise.allSettled(
+      batch.map((address) => currencyMetadata(provider, address)),
+    )
+    batch.forEach((address, index) => currencies.set(address, results[index]))
+    return currencies
+  }, Promise.resolve(new Map<string, PromiseSettledResult<IndexedPool['currency0']>>()))
+
+/** Throws when the event does not decode: its arguments are missing, or reading one of them fails. */
+const readPool = (event: Event): Pick<IndexedPool, 'id' | 'key'> => {
+  if (!event.args) {
+    throw new Error('The pool event does not match its signature.')
+  }
+  return {
+    id: String(event.args.id),
+    key: {
+      currency0: String(event.args.currency0),
+      currency1: String(event.args.currency1),
+      fee: Number(event.args.fee),
+      tickSpacing: Number(event.args.tickSpacing),
+      hooks: String(event.args.hooks),
+    },
+  }
+}
+
 /** Throws when the event does not decode: its arguments are missing, or reading one of them fails. */
 const readProposal = (event: Event): IndexedProposal => {
   if (!event.args) {
@@ -40,6 +74,27 @@ const readProposal = (event: Event): IndexedProposal => {
     values: Array.from(event.args[3], String),
     calldatas: Array.from(event.args.calldatas),
   }
+}
+
+/** Leaves out the events that `read` rejects and reports them once, with the first reason. */
+const decodeEvents = <T>(
+  events: Event[],
+  read: (event: Event) => T,
+  onSkipped: (skipped: number, reason: Error) => void,
+): T[] => {
+  const failures: Error[] = []
+  const decoded = events.flatMap((event) => {
+    try {
+      return [read(event)]
+    } catch (error) {
+      failures.push(error instanceof Error ? error : new Error(String(error)))
+      return []
+    }
+  })
+  if (failures.length > 0) {
+    onSkipped(failures.length, failures[0])
+  }
+  return decoded
 }
 
 export const syncVentureIndex = async (
@@ -134,50 +189,49 @@ export const syncVentureIndex = async (
     ),
     dao.queryFilter(dao.filters.ProposalCreated(), fromBlock, toBlock),
   ])
-  const poolResults = await Promise.allSettled(
-    [...firstPools, ...secondPools].map(async (event): Promise<IndexedPool> => {
-      const args = event.args!
-      const currency0 = await currencyMetadata(provider, String(args.currency0))
-      const currency1 = await currencyMetadata(provider, String(args.currency1))
-      return {
-        id: String(args.id),
-        key: {
-          currency0: currency0.address,
-          currency1: currency1.address,
-          fee: Number(args.fee),
-          tickSpacing: Number(args.tickSpacing),
-          hooks: String(args.hooks),
-        },
-        currency0,
-        currency1,
-      }
-    }),
+  const logSkippedEvents = (skipped: number, err: Error) =>
+    req.payload.logger.error({
+      err,
+      ventureID,
+      skipped,
+      msg: 'Skipping Venture events that could not be decoded.',
+    })
+  const indexedPoolIDs = new Set(previousPools.map((pool) => pool.id))
+  const newPools = uniqBy(
+    decodeEvents([...firstPools, ...secondPools], readPool, logSkippedEvents),
+    'id',
+  ).filter((pool) => !indexedPoolIDs.has(pool.id))
+  // The deployment's own exchange pool comes first, so a page full of other pools never displaces it.
+  const selectedPools = sortBy(
+    newPools,
+    (pool) => pool.id !== deployment.exchangePoolId?.toLowerCase(),
+  ).slice(0, INDEX_MAX_NEW_POOLS)
+  if (selectedPools.length < newPools.length) {
+    req.payload.logger.warn({
+      ventureID,
+      skipped: newPools.length - selectedPools.length,
+      msg: 'Skipping Venture pools: too many were opened in one block page.',
+    })
+  }
+  const currencies = await readCurrencies(
+    provider,
+    selectedPools.flatMap((pool) => [pool.key.currency0, pool.key.currency1]),
   )
-  const discoveredPools = poolResults.flatMap((result, index) => {
-    if (result.status === 'fulfilled') {
-      return [result.value]
+  const discoveredPools = selectedPools.flatMap((pool): IndexedPool[] => {
+    const currency0 = currencies.get(pool.key.currency0)!
+    const currency1 = currencies.get(pool.key.currency1)!
+    if (currency0.status === 'fulfilled' && currency1.status === 'fulfilled') {
+      return [{ ...pool, currency0: currency0.value, currency1: currency1.value }]
     }
     req.payload.logger.error({
-      err: result.reason,
+      err: [currency0, currency1].find((currency) => currency.status === 'rejected')?.reason,
       ventureID,
-      poolID: String([...firstPools, ...secondPools][index].args?.id),
+      poolID: pool.id,
       msg: 'Skipping an unusable Venture pool: token metadata could not be read. No token decimals were assumed.',
     })
     return []
   })
-  const discoveredProposals = proposalEvents.flatMap((event) => {
-    try {
-      return [readProposal(event)]
-    } catch (error) {
-      req.payload.logger.error({
-        err: error,
-        ventureID,
-        transactionHash: event.transactionHash,
-        msg: 'Skipping a Venture proposal that could not be decoded.',
-      })
-      return []
-    }
-  })
+  const discoveredProposals = decodeEvents(proposalEvents, readProposal, logSkippedEvents)
   const pools = Array.from(
     new Map([...previousPools, ...discoveredPools].map((pool) => [pool.id, pool])).values(),
   )
