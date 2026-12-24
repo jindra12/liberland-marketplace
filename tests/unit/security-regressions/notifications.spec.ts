@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mock, mockDeep } from 'vitest-mock-extended'
-import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
+import type { CollectionAfterChangeHook, PayloadRequest, TypeWithVersion } from 'payload'
+import { en } from 'payload/i18n/en'
 import type { Company, Product } from '@/payload-types'
 import { sendItemUpdateNotifications } from '@/hooks/sendItemUpdateNotifications'
 import { sendOrderCompletedNotifications } from '@/hooks/sendOrderCompletedNotifications'
 import { buildFrontendDocumentURL } from '@/utilities/notificationDiff'
 
 const { getRecipients, buildEmail, sendEmails } = vi.hoisted(() => ({
-  getRecipients: vi.fn(async () => []),
+  getRecipients: vi.fn(async (): Promise<{ email: string }[]> => []),
   buildEmail: vi.fn(async () => ({ html: '', text: '' })),
   sendEmails: vi.fn(),
 }))
@@ -38,6 +39,72 @@ describe('Publication and purchase notifications', () => {
       }),
     )
     expect(getRecipients).not.toHaveBeenCalled()
+  })
+
+  it('recognises a draft save when the caller selected fields without the status', async () => {
+    await sendItemUpdateNotifications('companies')(
+      Object.assign(mock<Parameters<CollectionAfterChangeHook<Company>>[0]>(), {
+        req: mockDeep<PayloadRequest>(),
+        operation: 'update',
+        previousDoc: { id: 'company', name: 'Public name', _status: 'published' as const },
+        data: { name: 'Unfinished name', _status: 'draft' as const },
+        doc: { id: 'company', name: 'Unfinished name' },
+      }),
+    )
+    expect(getRecipients).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { label: 'the published version before the draft', earlier: ['First public text'], mails: 1 },
+    { label: 'nothing on the first publication', earlier: [], mails: 0 },
+  ])('compares a publication with $label', async ({ earlier, mails }) => {
+    getRecipients.mockResolvedValueOnce([{ email: 'follower@example.test' }])
+    const company = (description: string) =>
+      mock<Company>({ id: 'company', name: 'Company', description, _status: 'published' })
+    const req = mockDeep<PayloadRequest>()
+    Object.assign(req.payload.config, {
+      collections: [
+        {
+          slug: 'companies',
+          fields: [
+            { name: 'name', type: 'text' },
+            { name: 'description', type: 'textarea' },
+          ],
+        },
+      ],
+      i18n: { fallbackLanguage: 'en', supportedLanguages: { en }, translations: {} },
+      localization: false,
+    })
+    req.payload.findByID.mockResolvedValue({ ...company('New public text') })
+    req.payload.findVersions.mockResolvedValue(
+      Object.assign(mock<Awaited<ReturnType<typeof req.payload.findVersions>>>(), {
+        docs: ['New public text', ...earlier].map((text) =>
+          Object.assign(mock<TypeWithVersion<Company>>(), { version: { ...company(text) } }),
+        ),
+      }),
+    )
+    await sendItemUpdateNotifications('companies')(
+      Object.assign(mock<Parameters<CollectionAfterChangeHook<Company>>[0]>(), {
+        req,
+        operation: 'update',
+        previousDoc: { ...company('Unfinished text'), _status: 'draft' as const },
+        data: { ...company('New public text') },
+        doc: { ...company('New public text') },
+      }),
+    )
+    expect(req.payload.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({
+        overrideAccess: false,
+        req: expect.objectContaining({ user: null }),
+      }),
+    )
+    const texts = req.payload.sendEmail.mock.calls.map(([mail]) => String(mail.text))
+    expect(texts).toHaveLength(mails)
+    texts.forEach((text) => {
+      expect(text).toContain('Before: First public text')
+      expect(text).toContain('After: New public text')
+      expect(text).not.toContain('Unfinished')
+    })
   })
 
   it('notification links contain the source-qualified canonical company path', () => {
