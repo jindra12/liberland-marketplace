@@ -73,7 +73,7 @@ export const hostedCheckoutGraphQLQueries: GraphQLExtension = (graphQL) => {
         args: { sessionId: string },
         context: { req: PayloadRequest },
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'checkout')
         const session = await findCheckoutSession(context.req, z.uuid().parse(args.sessionId))
         return publicCheckoutSession(session)
       },
@@ -96,7 +96,7 @@ export const hostedCheckoutGraphQLMutations: GraphQLExtension = (graphQL) => {
         args: { orderId: string; recipient: string },
         context: { req: PayloadRequest },
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'checkout')
         return publicCheckoutSession(
           await createOrderCheckoutSession(context.req, args.orderId, args.recipient),
         )
@@ -110,7 +110,7 @@ export const hostedCheckoutGraphQLMutations: GraphQLExtension = (graphQL) => {
         args: { sessionId: string },
         context: { req: PayloadRequest },
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'checkout')
         const session = await findCheckoutSession(context.req, z.uuid().parse(args.sessionId))
         return publicCheckoutSession(await verifyOrderCheckoutSession(context.req, session))
       },
@@ -123,7 +123,7 @@ export const hostedCheckoutGraphQLMutations: GraphQLExtension = (graphQL) => {
         args: { input: z.input<typeof createCheckoutSchema> },
         context: { req: PayloadRequest },
       ) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'checkout')
         // Merchant signatures cover canonical input, independent of GraphQL field order.
         return createCheckoutSession(context.req, stringify(args.input))
       },

@@ -7,7 +7,7 @@ import { answerBeforeDeadline, readMcpBody, refuseMcpMethod } from './utils'
 export const dynamic = 'force-dynamic'
 
 export const POST = async (request: Request): Promise<Response> => {
-  const limited = await limitBackendRequest(request)
+  const limited = await limitBackendRequest(request, 'mcp')
   if (limited) {
     return limited
   }
@@ -19,7 +19,7 @@ export const POST = async (request: Request): Promise<Response> => {
   const batched = Array.isArray(message.body)
     ? Math.min(message.body.length, MCP_MAX_BATCH_MESSAGES) - 1
     : 0
-  const batchLimited = batched > 0 ? await limitBackendRequest(request, batched) : null
+  const batchLimited = batched > 0 ? await limitBackendRequest(request, 'mcp', batched) : null
   if (batchLimited) {
     return batchLimited
   }

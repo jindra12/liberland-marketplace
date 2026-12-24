@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 export const GET = async (request: Request): Promise<Response> => {
-  const limited = await limitBackendRequest(request)
+  const limited = await limitBackendRequest(request, 'sitemaps')
   if (limited) {
     return limited
   }

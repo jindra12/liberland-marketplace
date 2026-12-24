@@ -43,7 +43,7 @@ export const semanticSearchGraphQLQueries: GraphQLExtension = (graphQL) => {
         limit: { type: GraphQLInt },
       },
       resolve: async (_source: null, args: RagSearchRequest, context: { req: PayloadRequest }) => {
-        await protectGraphQLRequest(context.req)
+        await protectGraphQLRequest(context.req, 'ai-search')
         const input = searchInput.parse(args)
         try {
           const { searchRag } = await import('./service')

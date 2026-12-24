@@ -109,7 +109,7 @@ export const tribeGraphQLQueries: GraphQLExtension = (graphQL, context) => {
         },
       },
       resolve: async (_source: unknown, args: TribeNetworkArgs, resolverContext: GraphQLContext) => {
-        await protectGraphQLRequest(resolverContext.req)
+        await protectGraphQLRequest(resolverContext.req, 'tribes')
         const network = await getTribeNetwork({ req: resolverContext.req, tribeId: args.tribeId })
         const tribes = await resolverContext.req.payload.find({
           collection: 'identities',
@@ -137,7 +137,7 @@ export const tribeGraphQLQueries: GraphQLExtension = (graphQL, context) => {
     TribeCompanies: {
       args: feedArgs,
       resolve: async (_source: unknown, args: TribeFeedArgs, resolverContext: GraphQLContext) => {
-        await protectGraphQLRequest(resolverContext.req)
+        await protectGraphQLRequest(resolverContext.req, 'tribes')
 
         return findTribeRankedDocs({
           args,
@@ -154,7 +154,7 @@ export const tribeGraphQLQueries: GraphQLExtension = (graphQL, context) => {
     TribeJobs: {
       args: feedArgs,
       resolve: async (_source: unknown, args: TribeFeedArgs, resolverContext: GraphQLContext) => {
-        await protectGraphQLRequest(resolverContext.req)
+        await protectGraphQLRequest(resolverContext.req, 'tribes')
 
         return findTribeRankedDocs({
           args,
@@ -169,7 +169,7 @@ export const tribeGraphQLQueries: GraphQLExtension = (graphQL, context) => {
     TribePosts: {
       args: feedArgs,
       resolve: async (_source: unknown, args: TribeFeedArgs, resolverContext: GraphQLContext) => {
-        await protectGraphQLRequest(resolverContext.req)
+        await protectGraphQLRequest(resolverContext.req, 'tribes')
 
         return findTribeRankedDocs({
           args,
@@ -184,7 +184,7 @@ export const tribeGraphQLQueries: GraphQLExtension = (graphQL, context) => {
     TribeProducts: {
       args: feedArgs,
       resolve: async (_source: unknown, args: TribeFeedArgs, resolverContext: GraphQLContext) => {
-        await protectGraphQLRequest(resolverContext.req)
+        await protectGraphQLRequest(resolverContext.req, 'tribes')
 
         return findTribeRankedDocs({
           args,
@@ -201,7 +201,7 @@ export const tribeGraphQLQueries: GraphQLExtension = (graphQL, context) => {
     TribeStartups: {
       args: feedArgs,
       resolve: async (_source: unknown, args: TribeFeedArgs, resolverContext: GraphQLContext) => {
-        await protectGraphQLRequest(resolverContext.req)
+        await protectGraphQLRequest(resolverContext.req, 'tribes')
 
         return findTribeRankedDocs({
           args,

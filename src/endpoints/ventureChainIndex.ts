@@ -72,7 +72,7 @@ export const ventureChainIndexEndpoint: Endpoint = {
   method: 'get',
   handler: async (req) => {
     try {
-      const limited = await limitBackendRequest(req)
+      const limited = await limitBackendRequest(req, 'ventures')
       if (limited) {
         return limited
       }

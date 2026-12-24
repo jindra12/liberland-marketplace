@@ -27,7 +27,7 @@ const parseRequest = async (request: Request): Promise<RagSearchRequest> => {
 }
 
 const handleSearch = async (request: Request): Promise<Response> => {
-  const limited = await limitBackendRequest(request)
+  const limited = await limitBackendRequest(request, 'ai-search')
   if (limited) {
     return limited
   }

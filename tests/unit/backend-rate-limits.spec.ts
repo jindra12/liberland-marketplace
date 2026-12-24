@@ -6,6 +6,9 @@ import {
   CLIENT_REQUESTS_PER_MINUTE,
   GLOBAL_RAG_SEARCHES_PER_HOUR,
   GLOBAL_REQUESTS_PER_MINUTE,
+  NETWORK_REQUESTS_PER_MINUTE,
+  RESERVED_NETWORK_REQUESTS_PER_MINUTE,
+  RESERVED_REQUESTS_PER_MINUTE,
 } from '@/security/constants'
 
 const createPayloadRequest = vi.hoisted(() => vi.fn<() => Promise<{ headers: Headers }>>())
@@ -16,7 +19,8 @@ vi.mock('payload', () => ({ createPayloadRequest }))
 vi.mock('@/ai/rag/service', () => ({ searchRag }))
 vi.mock('@/mcp/server', () => ({ createBackendMcpServer }))
 
-const clientHeaders = (client: number): Headers => new Headers({ 'x-real-ip': `2001:db8::${client}` })
+const clientHeaders = (client: number): Headers =>
+  new Headers({ 'x-real-ip': `198.18.${Math.floor(client / 256)}.${client % 256}` })
 const requestFor = (client: number): Request => new Request('https://backend.example/api/mcp', { headers: clientHeaders(client) })
 
 describe('backend AI and MCP limits', () => {
@@ -55,9 +59,43 @@ describe('backend AI and MCP limits', () => {
 
   it('caps total traffic even when callers vary their client identity', async () => {
     const { limitBackendRequest } = await import('@/security/utils')
-    const allowed = await Promise.all(Array.from({ length: GLOBAL_REQUESTS_PER_MINUTE }, (_, index) => limitBackendRequest(requestFor(index))))
+    const total = GLOBAL_REQUESTS_PER_MINUTE + RESERVED_REQUESTS_PER_MINUTE
+    const allowed = await Promise.all(Array.from({ length: total }, (_, index) => limitBackendRequest(requestFor(index), 'mcp')))
     expect(allowed.every((response) => response === null)).toBe(true)
-    expect((await limitBackendRequest(requestFor(GLOBAL_REQUESTS_PER_MINUTE)))?.status).toBe(429)
+    expect((await limitBackendRequest(requestFor(total), 'mcp'))?.status).toBe(429)
+  })
+
+  it('keeps serving other features and new callers when a few busy clients use up one feature', async () => {
+    const { limitBackendRequest } = await import('@/security/utils')
+    const busyClients = (2 * GLOBAL_REQUESTS_PER_MINUTE) / CLIENT_REQUESTS_PER_MINUTE
+    const responses = await Promise.all(
+      Array.from({ length: busyClients * CLIENT_REQUESTS_PER_MINUTE }, (_, index) =>
+        limitBackendRequest(requestFor(index % busyClients), 'mcp'),
+      ),
+    )
+    expect(responses.some((response) => response?.status === 429)).toBe(true)
+
+    const visitor = requestFor(busyClients)
+    expect(await limitBackendRequest(visitor, 'checkout')).toBeNull()
+    const visits = await Promise.all(
+      Array.from({ length: RESERVED_NETWORK_REQUESTS_PER_MINUTE }, () => limitBackendRequest(visitor, 'mcp')),
+    )
+    expect(visits.every((response) => response === null)).toBe(true)
+    expect((await limitBackendRequest(visitor, 'mcp'))?.status).toBe(429)
+  })
+
+  it('limits all client networks of one IPv6 site together', async () => {
+    const { limitBackendRequest } = await import('@/security/utils')
+    const requestFrom = (address: string) =>
+      new Request('https://backend.example/api/mcp', { headers: { 'x-real-ip': address } })
+    const allowed = await Promise.all(
+      Array.from({ length: NETWORK_REQUESTS_PER_MINUTE }, (_, index) =>
+        limitBackendRequest(requestFrom(`2001:db8:1:${index.toString(16)}::1`)),
+      ),
+    )
+    expect(allowed.every((response) => response === null)).toBe(true)
+    expect((await limitBackendRequest(requestFrom('2001:db8:1:ffff::1')))?.status).toBe(429)
+    expect(await limitBackendRequest(requestFrom('2001:db8:2::1'))).toBeNull()
   })
 
   it('limits paid RAG work per client and per verified user across client IPs', async () => {

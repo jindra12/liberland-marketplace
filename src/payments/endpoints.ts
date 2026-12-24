@@ -11,7 +11,10 @@ import {
 
 const handleCheckout: (action: 'create' | 'read' | 'thirdweb') => Endpoint['handler'] =
   (action) => async (req) => {
-    const limited = await limitBackendRequest(req)
+    const limited = await limitBackendRequest(
+      req,
+      action === 'thirdweb' ? 'payment-callbacks' : 'checkout',
+    )
     if (limited) {
       return limited
     }

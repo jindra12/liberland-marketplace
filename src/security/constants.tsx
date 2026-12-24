@@ -1,5 +1,11 @@
 export const CLIENT_REQUESTS_PER_MINUTE = 120
+/** One IPv6 site (/48) holds 65,536 client networks (/64). For IPv4 the client limit is reached first. */
+export const NETWORK_REQUESTS_PER_MINUTE = 600
+/** Shared by all callers of one feature, so a flood of one feature leaves the others alone. */
 export const GLOBAL_REQUESTS_PER_MINUTE = 1200
+/** Once a feature's shared budget is used up, each network may still take this many requests from the feature's reserve. */
+export const RESERVED_NETWORK_REQUESTS_PER_MINUTE = 30
+export const RESERVED_REQUESTS_PER_MINUTE = 2400
 export const CLIENT_RAG_SEARCHES_PER_HOUR = 40
 export const GLOBAL_RAG_SEARCHES_PER_HOUR = 400
 export const MCP_MAX_REQUEST_BYTES = 256 * 1024
