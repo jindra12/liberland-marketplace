@@ -82,3 +82,6 @@ export const SEARCH_DEFAULT_PAGE_SIZE = 10
 /** Conditions one search filter may hold and how deep and/or groups may nest. The website sends three on one level. */
 export const SEARCH_WHERE_MAX_CLAUSES = 100
 export const SEARCH_WHERE_MAX_DEPTH = 10
+
+/** Matches one search reads to rank by relevance. A longer list keeps its own order after the ranked ones. */
+export const SEARCH_RANKED_MATCHES_MAX = 500

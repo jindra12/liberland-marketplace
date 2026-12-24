@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mockDeep } from 'vitest-mock-extended'
-import type { PaginatedDocs, PayloadRequest, Where } from 'payload'
+import type { PaginatedDocs, PayloadRequest, SanitizedCollectionConfig, Where } from 'payload'
 
 import { buildSearchKeywords, parseSearchQuery } from '@/search/keywords'
 import {
@@ -206,6 +206,14 @@ describe('search ranking', () => {
 })
 
 describe('search hooks', () => {
+  const collection = mockDeep<SanitizedCollectionConfig>({
+    flattenedFields: [
+      { name: 'title', type: 'text' },
+      { name: 'keywords', type: 'textarea' },
+      { name: 'expiresAt', type: 'date' },
+    ],
+  })
+
   const createReq = (docs: Array<{ id: string; title: string }>) => {
     const req = mockDeep<PayloadRequest>()
     req.payload.db.find.mockResolvedValue({
@@ -234,9 +242,10 @@ describe('search hooks', () => {
     }
     await normalizeSearchQuery({
       args,
-      collection: mockDeep(),
+      collection,
       context: {},
       operation: 'read',
+      overrideAccess: true,
       req,
     })
     return args
