@@ -1,6 +1,6 @@
-import type { Field } from 'payload'
+import type { SingleRelationshipField } from 'payload'
 
-export const createdByField: Field = ({
+export const createdByField: SingleRelationshipField = ({
   name: 'createdBy',
   type: 'relationship',
   relationTo: 'users',
