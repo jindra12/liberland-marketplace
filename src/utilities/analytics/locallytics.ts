@@ -6,6 +6,7 @@ import {
   type LocallyticsEventInput,
 } from 'locallytics'
 import type { Filter } from 'mongodb'
+import { ANALYTICS_RETENTION_MS } from './constants'
 import {
   ensureAnalyticsSchema,
   getAnalyticsCollection,
@@ -87,6 +88,7 @@ const toStoredEvent = (event: LocallyticsEventInput): StoredEventDocument => {
 
   return {
     event_day: toEventDay(timestamp),
+    expires_at: new Date(timestamp + ANALYTICS_RETENTION_MS),
     metadata: metadata ?? null,
     route: getMetadataRoute(metadata),
     session_id: sessionId,

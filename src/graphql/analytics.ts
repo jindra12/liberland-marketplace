@@ -1,5 +1,8 @@
 import type { GraphQLExtension, PayloadRequest } from 'payload'
+import { createActionQuota } from '@/security/quota/utils'
+import { ANALYTICS_BYTES_PER_POINT, ANALYTICS_POINTS_PER_HOUR } from '@/utilities/analytics/constants'
 import {
+  type AnalyticsTrackInput,
   analyticsTrackInputSchema,
   trackAnalyticsRequest,
 } from '@/utilities/analytics/tracking'
@@ -11,6 +14,15 @@ type AnalyticsTrackMutationArgs = {
 type AnalyticsTrackMutationContext = {
   req: PayloadRequest
 }
+
+const consumeAnalyticsQuota = createActionQuota({
+  action: 'analytics-event',
+  points: ANALYTICS_POINTS_PER_HOUR,
+  durationSeconds: 60 * 60,
+})
+
+const getEventPoints = (input: AnalyticsTrackInput): number =>
+  Math.ceil(Buffer.byteLength(JSON.stringify(input)) / ANALYTICS_BYTES_PER_POINT)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -107,6 +119,8 @@ export const analyticsGraphQLMutations: GraphQLExtension = (graphQL) => {
             },
           })
         }
+
+        await consumeAnalyticsQuota(context.req, getEventPoints(parsed.data))
 
         try {
           return await trackAnalyticsRequest({

@@ -6,6 +6,8 @@ const ANALYTICS_COLLECTION_NAME = 'locallytics_events'
 export type AnalyticsEventDocument = {
   _id?: ObjectId
   event_day: string
+  /** When MongoDB deletes the event. Events stored before this existed have none and stay. */
+  expires_at?: Date
   metadata: EventMetadata | null
   route: null | string
   session_id: null | string
@@ -73,6 +75,10 @@ export const ensureAnalyticsSchema = async () => {
         collection.createIndex({ visitor_id: 1 }, { name: 'idx_locallytics_events_visitor_id' }),
         collection.createIndex({ event_day: 1 }, { name: 'idx_locallytics_events_event_day' }),
         collection.createIndex({ route: 1 }, { name: 'idx_locallytics_events_route' }),
+        collection.createIndex(
+          { expires_at: 1 },
+          { name: 'idx_locallytics_events_expires_at', expireAfterSeconds: 0 },
+        ),
         // The search demand report reads one event type over a time window.
         collection.createIndex(
           { type: 1, timestamp: -1 },
